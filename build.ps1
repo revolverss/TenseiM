@@ -41,9 +41,9 @@ if ($LASTEXITCODE) { throw 'Ошибка сборки' }
 
 foreach ($l in Get-ChildItem "$r\lib") { $d = "$out\$($l.Name)"; if (-not (Test-Path $d) -or (Get-FileHash $d).Hash -ne (Get-FileHash $l.FullName).Hash) { Copy-Item $l.FullName $d -Force } }
 Get-ChildItem "$out\TenseiM.old*.exe" | Remove-Item -Force -ErrorAction SilentlyContinue
-& "$r\shield\make.ps1"
-foreach ($d in 'ui', 'shield') {
+& "$r\shield\make.ps1"; & "$r\tor\get.ps1"
+foreach ($d in 'ui', 'shield', 'tor') {
     New-Item -ItemType Directory -Force "$out\$d" | Out-Null
-    Copy-Item "$r\$d\*" "$out\$d" -Recurse -Force
+    Copy-Item "$r\$d\*" "$out\$d" -Recurse -Force -Exclude get.ps1
 }
 "Готово: $out\TenseiM.exe"

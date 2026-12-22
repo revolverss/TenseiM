@@ -1,31 +1,43 @@
 'use strict';
-// Кнопка VPN: установка Proton VPN, его окошко и честный показ, включён ли он сейчас.
-let vpnS = { have: false, busy: false }, vpnOn = false, vpnAt = 0, vpnWarn = 0;
+// Встроенный VPN: одна кнопка и выбор страны. Состояние приходит от браузера, здесь только показ.
+let vpnS = { state: 'off', cc: '', list: [], live: false }, vpnPage = 'main', vpnFind = '';
+const landNames = new Intl.DisplayNames(['ru'], { type: 'region' }), land = cc => cc ? landNames.of(cc.toUpperCase()) : 'Любая страна';
 const bVpn = h('button', { type: 'button', class: 'ib g', id: 'bVpn', 'data-pop': 1, 'aria-label': 'VPN', onclick: () => vpnTap() }, h('span', {}, 'VPN'));
 bDl.before(bVpn);
-function drawVpn() { bVpn.hidden = !S.vpnBtn; bVpn.classList.toggle('live', !!vpnOn); bVpn.title = !vpnS.have ? 'VPN: подключить' : vpnOn ? 'VPN включён' : vpnOn === null ? 'VPN: состояние видно в окошке' : 'VPN выключен'; bVpn.setAttribute('aria-label', bVpn.title); }
-// Состояние спрашиваем у движка через блокировщик: видно настоящее подключение, а не то, что было нажато
-async function vpnAsk() {
-  vpnAt = Date.now(); let m = null;
-  if (vpnS.have && shieldId) try { m = await chrome.runtime.sendMessage(shieldId, { vpn: 1 }); } catch { }
-  // Блокировщик выключен: спросить некого, и мы не притворяемся, что VPN выключен
-  const on = !vpnS.have ? false : m == null ? null : m === 'fixed_servers' || m === 'pac_script'; if (on !== vpnOn) { vpnOn = on; vpnWarn = 0; } drawVpn(); vpnPriv();
+function drawVpn() {
+  const s = vpnS.state; bVpn.hidden = !S.vpnBtn && s === 'off' && !vpnS.live; // включённый VPN не прячем
+  bVpn.classList.toggle('live', s === 'on'); bVpn.classList.toggle('wait', s === 'wait'); bVpn.classList.toggle('still', s === 'wait' && S.anim === 'off'); bVpn.classList.toggle('bad', s === 'error');
+  bVpn.title = s === 'on' ? 'VPN включён: ' + land(vpnS.real) : s === 'wait' ? 'VPN подключается' : s === 'error' ? 'VPN не подключился' : 'VPN выключен'; bVpn.setAttribute('aria-label', bVpn.title);
 }
-function vpnPriv() { const t = cur(); if (vpnOn !== false && t?.priv && vpnWarn !== t.id) { vpnWarn = t.id; toast('Приватные вкладки идут мимо VPN: сайты увидят твой настоящий адрес', 'Понятно', () => { }); } }
-function vpnTap() {
-  if (vpnS.have) { closePop(); const r = bVpn.getBoundingClientRect(); send('vpn', { x: Math.min(innerWidth - 8, r.right + 60), y: r.bottom + 6 }); return; }
-  if (openPop('vpn', under(bVpn, 330), 330, [h('div', { class: 'sform', id: 'vpnBox' })], 'site-pop')) vpnFill();
-}
-function vpnFill(error) {
-  const b = $('vpnBox'); if (!b) return;
-  b.replaceChildren(...[h('b', {}, 'Бесплатный VPN'), h('p', { class: 'sub' }, 'TenseiM скачает официальное расширение Proton VPN из магазина Chrome (около 3 МБ) и проверит его подпись.'),
-    h('p', { class: 'sub' }, 'Нужен бесплатный аккаунт Proton. Вход идёт на сайте Proton, TenseiM не видит пароль. Защищён только браузер, приватные вкладки идут мимо VPN.'), error ? h('p', { class: 'err' }, 'Не получилось: ' + error) : null,
-    btn(vpnS.busy ? `Скачиваю… ${Math.max(0, vpnS.step || 0)}%` : error ? 'Попробовать ещё раз' : 'Скачать Proton VPN', () => { if (!vpnS.busy) send('vpnGet'); })].filter(Boolean));
+function vpnTap() { vpnPage = 'main'; vpnFind = ''; if (openPop('vpn', under(bVpn, 320), 320, [h('div', { id: 'vpnBox' })], 'vpn-pop')) { bVpn.classList.add('on'); vpnFill(); } }
+const flag = cc => h('i', { class: 'land' }, cc ? cc.toUpperCase() : icon('open'));
+function vpnFill() {
+  const b = $('vpnBox'); if (!b) return; const s = vpnS.state;
+  if (vpnPage === 'list') { vpnLands(b); return; }
+  const say = s === 'on' ? ['VPN включён', 'Сайты видят: ' + land(vpnS.real) + (vpnS.ip ? ', ' + vpnS.ip : '') + (vpnS.cc && vpnS.real !== vpnS.cc ? '. Свободного сервера в выбранной стране не нашлось' : '')]
+    : s === 'wait' ? [vpnS.step >= 100 ? 'Меняю адрес…' : 'Подключаюсь…', vpnS.step >= 100 ? 'Несколько секунд' : (vpnS.step || 0) + '%. Первый раз это может занять до минуты']
+    : s === 'error' ? ['Не получилось', vpnS.error[0].toUpperCase() + vpnS.error.slice(1).replace(/\.$/, '') + '.' + (vpnS.live ? ' Сайты закрыты, чтобы не показать твой настоящий адрес.' : '')] : ['VPN выключен', 'Сайты видят твой настоящий адрес'];
+  const big = h('button', { type: 'button', class: 'vpn-go ' + s, 'aria-label': s === 'off' || s === 'error' ? 'Включить VPN' : 'Выключить VPN', 'aria-pressed': String(s === 'on'), onclick: () => send(s === 'off' || s === 'error' ? 'vpnOn' : 'vpnOff', { cc: vpnS.cc }) }, icon('power'));
+  big.style.setProperty('--p', s === 'on' ? 100 : s === 'wait' ? Math.max(6, vpnS.step || 0) : 0);
+  b.replaceChildren(...[big, h('b', { role: 'status' }, say[0]), h('p', { class: 'sub' + (s === 'error' ? ' err' : '') }, say[1]),
+    h('button', { type: 'button', class: 'vpn-row g', onclick: () => { vpnPage = 'list'; vpnFill(); } }, flag(vpnS.cc), h('span', {}, h('small', {}, 'Страна'), land(vpnS.cc)), icon('fwd')),
+    s === 'on' ? h('div', { class: 'btns' }, btn('Новый адрес', () => send('vpnCc', { cc: vpnS.cc })), btn('Обновить страницу', () => { closePop(); send('reload'); })) : null,
+    s === 'error' && vpnS.live ? btn('Выключить VPN', () => send('vpnOff')) : null,
+    h('p', { class: 'sub note' }, 'Бесплатно, через сеть Tor. Медленнее обычного, некоторые сайты просят проверку или не пускают. Защищён только браузер.')].filter(Boolean));
   sendLayout();
 }
-ON.vpn = m => { const was = vpnS; vpnS = m; if (popKey === 'vpn') { if (m.have) { closePop(); if (was.busy) vpnTap(); } else vpnFill(m.error); } bVpn.classList.toggle('on', !!m.open); vpnAsk(); if (cur()?.url === 'tensei:settings' && was.have !== m.have) drawSettings(false); };
-const vpnTabs = ON.tabs, vpnShield = ON.shield;
-ON.tabs = m => { vpnTabs(m); drawVpn(); vpnPriv(); if (vpnS.have && Date.now() - vpnAt > 20000) vpnAsk(); };
-ON.shield = m => { vpnShield(m); vpnAsk(); };
-addEventListener('focus', () => { if (vpnS.have) vpnAsk(); });
-const vpnRow = () => vpnS.have ? opt('Proton VPN', 'Удаление выйдет из аккаунта Proton в браузере, сайты снова будут открываться напрямую.', h('div', { class: 'btns' }, btn('Удалить VPN', () => send('vpnDrop')))) : null;
+function vpnLands(b) {
+  const q = vpnFind.trim().toLowerCase(), all = [...new Set([...vpnS.list, vpnS.cc].filter(Boolean))].map(cc => [cc, land(cc)]).sort((x, y) => x[1].localeCompare(y[1], 'ru'));
+  const pick = cc => { vpnPage = 'main'; vpnFind = ''; if (cc !== vpnS.cc) { vpnS.cc = cc; send('vpnCc', { cc }); } vpnFill(); };
+  const row = (cc, name) => h('button', { type: 'button', class: 'vpn-row g', 'aria-pressed': String(cc === vpnS.cc), onclick: () => pick(cc) }, flag(cc), h('span', {}, name), cc === vpnS.cc ? icon('tick') : null);
+  const rows = () => { const r = all.filter(x => !vpnFind.trim() || x[1].toLowerCase().includes(vpnFind.trim().toLowerCase())).map(x => row(...x)); return [...(vpnFind.trim() ? [] : [row('', 'Любая страна (быстрее всего)')]), ...r, ...(r.length ? [] : [h('p', { class: 'sub' }, 'Такой страны сейчас нет')])]; };
+  const list = h('div', { class: 'vpn-list' }, rows()), find = h('input', { class: 'field', type: 'text', placeholder: 'Найти страну', 'aria-label': 'Найти страну', value: vpnFind, oninput: e => { vpnFind = e.target.value; list.replaceChildren(...rows()); } });
+  b.replaceChildren(h('div', { class: 'vpn-head' }, ib('back', 'Назад к VPN', () => { vpnPage = 'main'; vpnFind = ''; vpnFill(); }), h('b', {}, 'Страна')), find, list); sendLayout(); find.focus();
+}
+ON.vpn = m => {
+  const was = vpnS; vpnS = m; drawVpn(); if (popKey === 'vpn' && vpnPage === 'main') vpnFill(); if (was.state === m.state) return;
+  if (m.state === 'on' && popKey !== 'vpn') toast('VPN включён: ' + land(m.real), 'Обновить страницу', () => send('reload'));
+  if (m.state === 'error' && popKey !== 'vpn') toast('VPN: ' + m.error, 'Открыть', () => { if (popKey !== 'vpn') vpnTap(); });
+  if (m.state === 'off' && was.state === 'wait') toast('VPN выключен, сайты видят твой настоящий адрес');
+};
+const vpnTabs = ON.tabs; ON.tabs = m => { vpnTabs(m); drawVpn(); };

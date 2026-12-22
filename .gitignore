@@ -6,3 +6,5 @@ profile/
 *.old*.exe
 *.tmp
 /setup/out/
+# Tor скачивает tor\get.ps1
+/tor/bin/

@@ -1,236 +1,340 @@
-// VPN: официальное расширение Proton VPN. Скачивается по кнопке из магазина Chrome, подпись проверяется, окошко открывается под кнопкой.
-// Логин и пароль Proton вводятся только на сайте Proton, TenseiM их не видит.
+// Встроенный VPN на сети Tor: tor.exe работает рядом с браузером и закрывается вместе с ним.
+// Обычные вкладки направляет своё расширение (tor\ext), приватные открываются в отдельном движке с тем же каналом.
+// Если Tor остановился, сайты не открываются, а не идут напрямую.
 using System;
 using System.Collections.Generic;
-using System.Drawing;
+using System.Diagnostics;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using System.Net;
-using System.Security.Cryptography;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
-using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.WinForms;
 
 namespace TenseiM
 {
-    // Файл расширения из магазина Chrome: адрес, проверка подписи, распаковка
-    static class Crx
+    // Один запущенный tor.exe и разговор с ним. Методы ждут ответа, поэтому вызываются не из окна.
+    sealed class Tor
     {
-        static HttpWebRequest Ask(string id)
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern uint GetShortPathName(string path, StringBuilder to, uint size);
+        readonly string bin, data; public readonly int Socks, Tunnel;
+        Process p; TcpClient link; StreamReader rd; StreamWriter wr; readonly object gate = new object();
+        public Action Died;
+
+        public Tor(string bin, string data) { this.bin = bin; this.data = data; Socks = Free(); do Tunnel = Free(); while (Tunnel == Socks); }
+        static int Free() { var l = new TcpListener(IPAddress.Loopback, 0); l.Start(); int n = ((IPEndPoint)l.LocalEndpoint).Port; l.Stop(); return n; }
+
+        // Tor понимает только пути в кодировке Windows, поэтому необычные имена папок заменяем короткими
+        static string Safe(string path)
+        {
+            if (Encoding.Default.GetString(Encoding.Default.GetBytes(path)) != path) { var s = new StringBuilder(600); if (GetShortPathName(path, s, 600) > 0) path = s.ToString(); }
+            return "\"" + path.Replace('\\', '/') + "\"";
+        }
+
+        // way: "" напрямую, obfs4 или snowflake - обходные пути для сетей, где Tor закрыт
+        public void Start(string cc, string way)
+        {
+            Stop(); Directory.CreateDirectory(data);
+            string port = Path.Combine(data, "control.txt"); if (File.Exists(port)) File.Delete(port);
+            var t = new List<string> { "DataDirectory " + Safe(data), "GeoIPFile " + Safe(Path.Combine(bin, "geoip")), "SocksPort 127.0.0.1:" + Socks, "HTTPTunnelPort 127.0.0.1:" + Tunnel, "ControlPort auto", "ControlPortWriteToFile " + Safe(port),
+                "CookieAuthentication 1", "ClientOnly 1", "AvoidDiskWrites 1", "__OwningControllerProcess " + Process.GetCurrentProcess().Id };
+            if (cc != "") { t.Add("ExitNodes {" + cc + "}"); t.Add("StrictNodes 1"); }
+            if (way != "")
+            {
+                t.Add("UseBridges 1"); t.Add("ClientTransportPlugin obfs4,snowflake exec lyrebird.exe");
+                t.AddRange(File.ReadAllLines(Path.Combine(bin, "bridges.txt")).Where(x => x.StartsWith(way + " ")).Select(x => "Bridge " + x));
+            }
+            string rc = Path.Combine(data, "torrc"), none = Path.Combine(data, "none"); File.WriteAllLines(rc, t, Encoding.Default); File.WriteAllText(none, "");
+            var i = new ProcessStartInfo(Path.Combine(bin, "tor.exe"), "-f " + Safe(rc) + " --defaults-torrc " + Safe(none) + " --quiet") { WorkingDirectory = bin, UseShellExecute = false, CreateNoWindow = true };
+            Process q = new Process { StartInfo = i, EnableRaisingEvents = true };
+            q.Exited += delegate { if (p == q && Died != null) Died(); };
+            p = q; q.Start();
+        }
+
+        public bool Alive { get { Process q = p; try { return q != null && !q.HasExited; } catch { return false; } } }
+
+        public void Stop()
+        {
+            Process q = p; p = null;
+            lock (gate) { try { if (link != null) link.Close(); } catch { } link = null; }
+            if (q == null) return;
+            try { if (!q.HasExited) { q.Kill(); q.WaitForExit(3000); } } catch { }
+            q.Dispose();
+        }
+
+        void Connect()
+        {
+            string f = Path.Combine(data, "control.txt"); if (!File.Exists(f)) throw new IOException("Tor ещё не готов");
+            Match m = Regex.Match(File.ReadAllText(f), @"PORT=127\.0\.0\.1:(\d+)"); if (!m.Success) throw new IOException("Tor ещё не готов");
+            var c = new TcpClient(); c.Connect(IPAddress.Loopback, int.Parse(m.Groups[1].Value)); c.ReceiveTimeout = c.SendTimeout = 10000;
+            rd = new StreamReader(c.GetStream(), Encoding.ASCII); wr = new StreamWriter(c.GetStream(), Encoding.ASCII) { NewLine = "\r\n", AutoFlush = true }; link = c;
+            string key = BitConverter.ToString(File.ReadAllBytes(Path.Combine(data, "control_auth_cookie"))).Replace("-", "");
+            if (!Send("AUTHENTICATE " + key).Last().StartsWith("250")) { link = null; c.Close(); throw new IOException("Tor не ответил"); }
+        }
+
+        List<string> Send(string q)
+        {
+            wr.WriteLine(q); var all = new List<string>();
+            while (true)
+            {
+                string l = rd.ReadLine(); if (l == null) throw new IOException("Tor закрыл связь");
+                if (l.Length > 3 && l[3] == '+') { string m; while ((m = rd.ReadLine()) != null && m != ".") all.Add(m); continue; }
+                all.Add(l); if (l.Length > 3 && l[3] == ' ') return all;
+            }
+        }
+
+        List<string> Ask(string q)
+        {
+            lock (gate)
+            {
+                try { if (link == null) Connect(); return Send(q); }
+                catch { if (link != null) link.Close(); link = null; throw; }
+            }
+        }
+
+        public int Step() { try { Match m = Regex.Match(string.Join(" ", Ask("GETINFO status/bootstrap-phase")), @"PROGRESS=(\d+)"); return m.Success ? int.Parse(m.Groups[1].Value) : 0; } catch { return 0; } }
+
+        // Новый выход. Прежние соединения закрываем сами: иначе Tor ещё какое-то время ходит через старую страну.
+        public void Route(string cc)
+        {
+            if (!Ask(cc == "" ? "RESETCONF ExitNodes StrictNodes" : "SETCONF ExitNodes={" + cc + "} StrictNodes=1").Last().StartsWith("250")) throw new Exception("Tor не принял страну");
+            Ask("SIGNAL NEWNYM");
+            foreach (string l in Ask("GETINFO circuit-status")) { Match m = Regex.Match(l, @"^(?:250[-+ ]circuit-status=)?(\d+) [A-Z]"); if (m.Success) Ask("CLOSECIRCUIT " + m.Groups[1].Value); }
+        }
+
+        Dictionary<string, string> Lands(IEnumerable<string> ips)
+        {
+            var d = new Dictionary<string, string>(); string[] all = ips.Distinct().ToArray();
+            for (int i = 0; i < all.Length; i += 100)
+                foreach (string l in Ask("GETINFO " + string.Join(" ", all.Skip(i).Take(100).Select(x => "ip-to-country/" + x)))) { Match m = Regex.Match(l, @"ip-to-country/([0-9.]+)=([a-z]{2})$"); if (m.Success) d[m.Groups[1].Value] = m.Groups[2].Value; }
+            return d;
+        }
+
+        // Страны, где сейчас работают хотя бы три выходных сервера: с одним-двумя подключение слишком ненадёжно
+        public string[] Countries()
+        {
+            var ips = new List<string>(); string ip = "";
+            foreach (string l in Ask("GETINFO ns/all"))
+                if (l.StartsWith("r ")) { string[] a = l.Split(' '); ip = a.Length > 6 ? a[6] : ""; }
+                else if (l.StartsWith("s ")) { string[] a = l.Split(' '); if (ip != "" && a.Contains("Exit") && a.Contains("Running") && !a.Contains("BadExit")) ips.Add(ip); }
+            var land = Lands(ips);
+            return ips.Where(land.ContainsKey).GroupBy(x => land[x]).Where(g => g.Count() >= 3).Select(g => g.Key).OrderBy(x => x).ToArray();
+        }
+
+        // Каким адресом нас видят сайты: спрашиваем через сам Tor. [адрес, страна]
+        public string[] Where()
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            HttpWebRequest q = (HttpWebRequest)WebRequest.Create("https://clients2.google.com/service/update2/crx?response=redirect&prodversion=140.0&acceptformat=crx3&x=id%3D" + id + "%26uc");
-            q.UserAgent = "TenseiM"; q.Timeout = 15000; q.ReadWriteTimeout = 30000; return q;
-        }
-
-        // Номер свежей версии виден в имени файла, сам файл для этого не скачивается
-        public static Version Latest(string id)
-        {
-            HttpWebRequest q = Ask(id); q.Method = "HEAD";
-            using (WebResponse r = q.GetResponse())
-            {
-                Match m = Regex.Match(r.ResponseUri.AbsolutePath, @"_(\d+)_(\d+)_(\d+)_(\d+)\.crx$");
-                return m.Success ? new Version(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value), int.Parse(m.Groups[4].Value)) : null;
-            }
-        }
-
-        public static byte[] Download(string id, Action<int> step)
-        {
-            using (WebResponse r = Ask(id).GetResponse()) using (Stream s = r.GetResponseStream()) using (MemoryStream m = new MemoryStream())
-            {
-                long size = r.ContentLength; byte[] b = new byte[65536]; int n, last = -1;
-                while ((n = s.Read(b, 0, b.Length)) > 0)
-                {
-                    m.Write(b, 0, n); if (m.Length > 40 << 20) throw new Exception("файл слишком большой");
-                    int p = size > 0 ? (int)(m.Length * 100 / size) : 0; if (p != last) step(last = p);
-                }
-                return m.ToArray();
-            }
-        }
-
-        static int VarInt(byte[] b, ref int p) { int r = 0, s = 0; byte x; do { x = b[p++]; r |= (x & 127) << s; s += 7; } while ((x & 128) != 0 && s < 35); return r; }
-        static IEnumerable<KeyValuePair<int, byte[]>> Fields(byte[] b)
-        {
-            int p = 0;
-            while (p < b.Length)
-            {
-                int tag = VarInt(b, ref p); if ((tag & 7) != 2) throw new Exception("непонятный заголовок файла");
-                int n = VarInt(b, ref p); if (n < 0 || n > b.Length - p) throw new Exception("файл повреждён");
-                byte[] v = new byte[n]; Buffer.BlockCopy(b, p, v, 0, n); p += n; yield return new KeyValuePair<int, byte[]>(tag >> 3, v);
-            }
-        }
-        static string IdOf(byte[] key) { using (SHA256 h = SHA256.Create()) return string.Concat(h.ComputeHash(key).Take(16).Select(x => "" + (char)('a' + (x >> 4)) + (char)('a' + (x & 15)))); }
-
-        // Возвращает архив, только если он подписан ключом расширения с этим номером
-        public static byte[] Verify(byte[] f, string id)
-        {
-            if (f.Length < 16 || Encoding.ASCII.GetString(f, 0, 4) != "Cr24" || BitConverter.ToInt32(f, 4) != 3) throw new Exception("это не файл расширения");
-            int n = BitConverter.ToInt32(f, 8); if (n <= 0 || n > f.Length - 12) throw new Exception("файл повреждён");
-            byte[] head = new byte[n]; Buffer.BlockCopy(f, 12, head, 0, n);
-            byte[] zip = new byte[f.Length - 12 - n]; Buffer.BlockCopy(f, 12 + n, zip, 0, zip.Length);
-            var all = Fields(head).ToArray(); byte[] signed = all.Where(x => x.Key == 10000).Select(x => x.Value).FirstOrDefault() ?? new byte[0];
-            byte[] text = Encoding.ASCII.GetBytes("CRX3 SignedData\0").Concat(BitConverter.GetBytes(signed.Length)).Concat(signed).Concat(zip).ToArray();
-            foreach (var proof in all.Where(x => x.Key == 2))
-            {
-                var parts = Fields(proof.Value).ToDictionary(x => x.Key, x => x.Value);
-                if (!parts.ContainsKey(1) || !parts.ContainsKey(2) || parts[1].Length != 294 || IdOf(parts[1]) != id) continue;
-                // Ключ RSA-2048 лежит в стандартной обёртке: 33 байта заголовка, 256 байт числа, последние 3 байта - показатель
-                RSAParameters k = new RSAParameters { Modulus = parts[1].Skip(33).Take(256).ToArray(), Exponent = parts[1].Skip(291).ToArray() };
-                using (var rsa = new RSACryptoServiceProvider(new CspParameters(24) { Flags = CspProviderFlags.CreateEphemeralKey }))
-                {
-                    rsa.ImportParameters(k);
-                    if (rsa.VerifyData(text, CryptoConfig.MapNameToOID("SHA256"), parts[2])) return zip;
-                }
-            }
-            throw new Exception("подпись файла не совпала");
-        }
-
-        public static void Unpack(byte[] zip, string to)
-        {
-            string full = Path.GetFullPath(to); if (Directory.Exists(full)) Directory.Delete(full, true);
-            using (ZipArchive a = new ZipArchive(new MemoryStream(zip)))
-                foreach (ZipArchiveEntry e in a.Entries)
-                {
-                    string rel = e.FullName.Replace('/', '\\'); if (rel.EndsWith("\\") || rel.StartsWith("_metadata\\")) continue;
-                    string x = Path.GetFullPath(Path.Combine(full, rel)); if (!x.StartsWith(full + "\\")) throw new Exception("неожиданный файл в архиве");
-                    Directory.CreateDirectory(Path.GetDirectoryName(x)); e.ExtractToFile(x, true);
-                }
-        }
-        public static string VersionIn(string folder)
-        {
-            try { return (string)new JavaScriptSerializer { MaxJsonLength = 1 << 24 }.Deserialize<Dictionary<string, object>>(File.ReadAllText(Path.Combine(folder, "manifest.json")))["version"]; } catch { return null; }
+            var q = (HttpWebRequest)WebRequest.Create("https://check.torproject.org/api/ip"); q.UserAgent = "Mozilla/5.0"; q.Timeout = q.ReadWriteTimeout = 12000; q.KeepAlive = false; q.Proxy = new WebProxy("127.0.0.1", Tunnel);
+            string text; using (WebResponse r = q.GetResponse()) using (var s = new StreamReader(r.GetResponseStream())) text = s.ReadToEnd();
+            var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(text); string ip = d["IP"] as string ?? "";
+            if (!(d["IsTor"] is bool) || !(bool)d["IsTor"]) throw new Exception("соединение идёт не через Tor");
+            string cc; return new[] { ip, Lands(new[] { ip }).TryGetValue(ip, out cc) ? cc : "" };
         }
     }
 
     partial class Shell
     {
-        const string VpnId = "jplgfhpmjnbigmhklmmbgecoobifkmpa", VpnHome = "chrome-extension://" + VpnId + "/";
-        CoreWebView2BrowserExtension vpn; Form vpnWin; bool vpnBusy; DateTime vpnClosed;
-        string VpnDir { get { return Path.Combine(dir, "vpn"); } }
+        Tor tor; CoreWebView2BrowserExtension vpnExt; CoreWebView2Environment privEnv;
+        // vpnWant: человек включил VPN. vpnLive: сайты уже направлены в Tor.
+        bool vpnWant, vpnLive; int vpnRun, vpnStep, vpnFalls; string vpnState = "off", vpnCc = "", vpnWay = "", vpnIp = "", vpnReal = "", vpnError = "";
+        string[] vpnList = "at ba bg ca ch cz de dk fi fr gb hk hr hu id is it lt lu md my nl no pl ro rs se sg tw ua us za".Split(' ');
+        Task vpnSetup; IWebProxy webProxy;
+        string TorBin { get { return Path.Combine(root, "tor", "bin"); } }
 
-        void PostVpn(string error = null, int step = -1) { Post(new { t = "vpn", have = vpn != null, busy = vpnBusy, step = step, error = error, open = vpnWin != null }); }
+        void PostVpn() { Post(new { t = "vpn", state = vpnState, step = vpnStep, cc = vpnCc, ip = vpnIp, real = vpnReal, error = vpnError, live = vpnLive, list = vpnList }); }
+        void SaveVpn() { Save("vpn.json", new { on = vpnWant, cc = vpnCc, way = vpnWay, list = vpnList }); }
+        void SetVpn(string state, string error = "") { vpnState = state; vpnError = error; PostVpn(); }
 
-        string VpnFolder()
+        void ReadVpn()
         {
-            if (!Directory.Exists(VpnDir)) return null;
-            return Directory.GetDirectories(VpnDir).Where(x => Crx.VersionIn(x) != null).OrderByDescending(x => new Version(Crx.VersionIn(x))).FirstOrDefault();
+            var d = Read<Dictionary<string, object>>("vpn.json"); if (d == null) return;
+            vpnWant = Bool(d, "on", false); string cc = Str(d, "cc", ""), way = Str(d, "way", ""); object l;
+            if (Regex.IsMatch(cc, "^([a-z]{2})?$")) vpnCc = cc; if (way == "obfs4" || way == "snowflake") vpnWay = way;
+            if (d.TryGetValue("list", out l) && l is System.Collections.IEnumerable && !(l is string)) { string[] a = ((System.Collections.IEnumerable)l).OfType<string>().Where(x => Regex.IsMatch(x, "^[a-z]{2}$")).ToArray(); if (a.Length > 0) vpnList = a; }
+            if (vpnWant) { MakeTor(); vpnState = "wait"; Through(true); } // собственные запросы браузера тоже сразу идут в Tor
         }
+        void MakeTor() { if (tor != null) return; tor = new Tor(TorBin, Path.Combine(dir, "tor")); tor.Died += () => { try { BeginInvoke((Action)TorDied); } catch { } }; }
+
+        // Обновления, раздачи и значки сайтов браузер загружает сам: им нужен тот же канал
+        void Through(bool on) { if (webProxy == null) webProxy = WebRequest.DefaultWebProxy; WebRequest.DefaultWebProxy = on ? new WebProxy("127.0.0.1", tor.Tunnel) : webProxy; }
 
         async Task SetupVpn()
         {
             try
             {
+                if (!vpnWant && shieldTask != null) await shieldTask;
+                await AttachVpn(); await PointAt(vpnWant ? tor.Socks : 0); vpnLive = vpnWant;
+            }
+            catch (Exception ex) { if (vpnWant) SetVpn("error", ex.Message); else Toast("VPN не готов: " + ex.Message); }
+            PostVpn(); if (vpnWant && vpnLive) Dial();
+            try
+            {
                 if (shieldTask != null) await shieldTask; await OnlyOurs();
-                string from = VpnFolder(), at = Path.Combine(VpnDir, "at.txt");
-                vpn = (await ui.CoreWebView2.Profile.GetBrowserExtensionsAsync()).FirstOrDefault(x => x.Id == VpnId);
-                if (from == null) { if (vpn != null) { await vpn.RemoveAsync(); vpn = null; } PostVpn(); return; }
-                // Папку браузера перенесли или расширение пропало: подключаем заново, вход при этом сохраняется
-                if (vpn == null || !File.Exists(at) || File.ReadAllText(at) != from) await AttachVpn(from);
-                foreach (string old in Directory.GetDirectories(VpnDir)) if (old != from) try { Directory.Delete(old, true); } catch { }
-                PostVpn();
-                await FreshVpn(from);
+                string old = Path.Combine(dir, "vpn"); if (Directory.Exists(old)) Directory.Delete(old, true); // Proton VPN из прежних версий
             }
-            catch (Exception ex) { PostVpn(); Toast("VPN не запустился: " + ex.Message); }
+            catch { }
         }
 
-        async Task AttachVpn(string from)
+        async Task AttachVpn()
         {
-            vpn = await ui.CoreWebView2.Profile.AddBrowserExtensionAsync(from);
-            if (vpn.Id != VpnId) { await vpn.RemoveAsync(); vpn = null; throw new Exception("это не Proton VPN"); }
-            File.WriteAllText(Path.Combine(VpnDir, "at.txt"), from);
+            string from = Path.Combine(root, "tor", "ext"), mark = Path.Combine(dir, "tor.txt");
+            string stamp = from + "|" + string.Join("|", Directory.GetFiles(from).OrderBy(x => x).Select(x => new FileInfo(x).Length + ":" + File.GetLastWriteTimeUtc(x).Ticks)) + "|", was = File.Exists(mark) ? File.ReadAllText(mark) : "";
+            foreach (var x in (await ui.CoreWebView2.Profile.GetBrowserExtensionsAsync()).Where(x => x.Name == "TenseiM VPN").ToArray())
+                if (vpnExt == null && was == stamp + x.Id) vpnExt = x; else await x.RemoveAsync();
+            if (vpnExt == null) { vpnExt = await ui.CoreWebView2.Profile.AddBrowserExtensionAsync(from); File.WriteAllText(mark, stamp + vpnExt.Id); }
+            if (!vpnExt.IsEnabled) await vpnExt.EnableAsync(true);
         }
 
-        // Раз в день смотрим, не вышла ли новая версия расширения
-        async Task FreshVpn(string from)
+        // Меняет путь сайтов и проверяет, что движок его действительно применил
+        async Task PointAt(int port)
         {
-            string mark = Path.Combine(VpnDir, "checked.txt");
-            if (File.Exists(mark) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(mark)).TotalHours < 24) return;
-            try
+            string why = "движок не ответил";
+            for (int i = 0; i < 6; i++)
             {
-                await Task.Delay(20000);
-                Version now = await Task.Run(() => Crx.Latest(VpnId)), mine = new Version(Crx.VersionIn(from) + ".0");
-                File.WriteAllText(mark, "" + now);
-                if (now == null || now <= mine || vpnBusy || vpnWin != null || vpn == null) return;
-                await AttachVpn(await FetchVpn(false));
-            }
-            catch { } // не вышло сейчас, попробуем в следующий запуск
-        }
-
-        async Task<string> FetchVpn(bool show)
-        {
-            string home = VpnDir;
-            Action<int> step = p => { if (show) try { BeginInvoke((Action)(() => { if (vpnBusy) PostVpn(null, p); })); } catch { } };
-            return await Task.Run(() =>
-            {
-                byte[] zip = Crx.Verify(Crx.Download(VpnId, step), VpnId); string tmp = Path.Combine(home, "new~");
-                Directory.CreateDirectory(home); Crx.Unpack(zip, tmp); string v = Crx.VersionIn(tmp);
-                if (v == null || !Regex.IsMatch(v, @"^\d+(\.\d+){1,3}$")) throw new Exception("непонятная версия расширения");
-                string to = Path.Combine(home, v); if (Directory.Exists(to)) Directory.Delete(to, true);
-                Directory.Move(tmp, to); return to;
-            });
-        }
-
-        async void GetVpn()
-        {
-            if (vpnBusy || vpn != null) { PostVpn(); return; }
-            vpnBusy = true; PostVpn(null, 0); string error = null;
-            try { await AttachVpn(await FetchVpn(true)); }
-            catch (Exception ex) { error = ex.Message; }
-            vpnBusy = false; PostVpn(error);
-        }
-
-        async void DropVpn()
-        {
-            try { CloseVpn(); if (vpn != null) await vpn.RemoveAsync(); vpn = null; if (Directory.Exists(VpnDir)) Directory.Delete(VpnDir, true); PostVpn(); Toast("Proton VPN удалён, сайты открываются напрямую"); }
-            catch (Exception ex) { PostVpn(); Toast("Не удалось удалить VPN: " + ex.Message); }
-        }
-
-        void CloseVpn() { if (vpnWin != null) vpnWin.Close(); }
-
-        // x, y: правый верхний угол окошка в координатах интерфейса
-        async void OpenVpn(double x, double y)
-        {
-            if (vpn == null) { PostVpn(); return; }
-            if (vpnWin != null) { CloseVpn(); return; }
-            if ((DateTime.UtcNow - vpnClosed).TotalMilliseconds < 350) return; // этот же щелчок по кнопке уже закрыл окошко
-            Size size = new Size((int)(370 * dpr), (int)(600 * dpr));
-            Point at = PointToScreen(new Point((int)(x * dpr) - size.Width, (int)(y * dpr)));
-            at.X = Math.Max(Left + 8, at.X);
-            Form f = vpnWin = new Form { FormBorderStyle = FormBorderStyle.None, ShowInTaskbar = false, StartPosition = FormStartPosition.Manual, Text = "Proton VPN", BackColor = Color.FromArgb(22, 20, 28), KeyPreview = true, Bounds = new Rectangle(at, size) };
-            WebView2 v = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = f.BackColor };
-            f.Controls.Add(v);
-            f.HandleCreated += delegate { int round = 2; Native.DwmSetWindowAttribute(f.Handle, 33, ref round, 4); };
-            f.Deactivate += delegate { if (vpnWin == f) f.Close(); };
-            f.FormClosed += delegate { vpnWin = null; vpnClosed = DateTime.UtcNow; BeginInvoke((Action)(() => { v.Dispose(); f.Dispose(); })); PostVpn(); };
-            v.KeyDown += (s, a) => { if (a.KeyCode == Keys.Escape) { a.Handled = true; f.Close(); } };
-            f.Show(this); f.Bounds = new Rectangle(at, size); PostVpn();
-            try
-            {
-                await v.EnsureCoreWebView2Async(env);
-                if (vpnWin != f) return;
-                CoreWebView2 c = v.CoreWebView2;
-                c.Settings.AreDefaultContextMenusEnabled = false; c.Settings.IsStatusBarEnabled = false; c.Settings.AreHostObjectsAllowed = false; c.Settings.IsZoomControlEnabled = false;
-                // Вход и помощь Proton открываются обычной вкладкой TenseiM. Смену подключения сразу показываем на кнопке.
-                await c.AddScriptToExecuteOnDocumentCreatedAsync("if(location.origin+'/'==='" + VpnHome + "'){const say=o=>chrome.webview.postMessage(o);chrome.tabs.create=(o,cb)=>{say({open:String(o&&o.url||'')});const r={id:-1};cb&&cb(r);return Promise.resolve(r)};chrome.proxy.settings.onChange.addListener(()=>say({changed:1}))}");
-                Action<string> tab = u => { if (!u.StartsWith("https://")) return; BeginInvoke((Action)(() => { CloseVpn(); NewTab(u, false, true); })); };
-                c.WebMessageReceived += (s, a) =>
+                if (i > 0) await Task.Delay(400);
+                try
                 {
-                    if (!a.Source.StartsWith(VpnHome)) return;
-                    var m = js.Deserialize<Dictionary<string, object>>(a.WebMessageAsJson);
-                    if (m.ContainsKey("changed")) PostVpn(); else tab(Str(m, "open", ""));
-                };
-                c.NewWindowRequested += (s, a) => { a.Handled = true; tab(a.Uri); };
-                c.NavigationStarting += (s, a) => { if (!a.Uri.StartsWith(VpnHome)) { a.Cancel = true; tab(a.Uri); } };
-                c.WindowCloseRequested += (s, a) => BeginInvoke((Action)(() => { if (vpnWin == f) f.Close(); }));
-                c.Navigate(VpnHome + "popup.html");
-                v.Focus();
+                    string ask = "chrome.runtime.sendMessage('" + vpnExt.Id + "',{port:" + port + "})";
+                    Task<string> go = ui.CoreWebView2.CallDevToolsProtocolMethodAsync("Runtime.evaluate", js.Serialize(new { expression = ask, awaitPromise = true, returnByValue = true }));
+                    if (await Task.WhenAny(go, Task.Delay(5000)) != go) continue;
+                    var res = js.Deserialize<Dictionary<string, object>>(await go)["result"] as Dictionary<string, object>; object v; if (res == null || !res.TryGetValue("value", out v)) continue;
+                    var d = v as Dictionary<string, object>; if (d == null) continue;
+                    if ((int)Num(d, "port", -1) == port && Str(d, "bad", "?") == "" && (port == 0 || Str(d, "rtc", "") == "disable_non_proxied_udp")) return;
+                    why = "движок не принял настройку" + (Str(d, "bad", "") == "" ? "" : ": " + Str(d, "bad", ""));
+                }
+                catch (Exception ex) { why = ex.Message; }
             }
-            catch (Exception ex) { if (vpnWin == f) { f.Close(); Toast("Окно VPN не открылось: " + ex.Message); } }
+            throw new Exception(why);
+        }
+
+        // Ни одна вкладка не открывается, пока путь не направлен в Tor
+        async Task WaitVpn()
+        {
+            if (vpnWant && !vpnLive && vpnSetup != null) await vpnSetup;
+            if (vpnWant && !vpnLive && vpnState == "error") throw new Exception("VPN не включился. Нажми кнопку VPN наверху.");
+        }
+
+        // Приватным вкладкам расширения недоступны, поэтому у них свой движок, который умеет ходить только через Tor
+        async Task<CoreWebView2Environment> EnvFor(bool priv)
+        {
+            if (!priv || !vpnLive) return env;
+            if (privEnv == null)
+            {
+                var o = new CoreWebView2EnvironmentOptions { Language = "ru", ScrollBarStyle = CoreWebView2ScrollbarStyle.FluentOverlay };
+                o.AdditionalBrowserArguments = "--proxy-server=\"socks5://127.0.0.1:" + tor.Socks + "\" --proxy-bypass-list=\"<local>;127.0.0.1/8;[::1];10.0.0.0/8;172.16.0.0/12;192.168.0.0/16\" --host-resolver-rules=\"MAP * ~NOTFOUND , EXCLUDE 127.0.0.1\" --force-webrtc-ip-handling-policy --webrtc-ip-handling-policy=disable_non_proxied_udp";
+#if TEST
+                o.AdditionalBrowserArguments += " --remote-debugging-port=9334";
+#endif
+                var made = await CoreWebView2Environment.CreateAsync(null, Path.Combine(dir, "engine-private"), o); if (privEnv == null) privEnv = made;
+            }
+            return privEnv;
+        }
+        int[] EngineIds() { var ids = env.GetProcessInfos().Select(p => p.ProcessId).ToList(); try { if (privEnv != null) ids.AddRange(privEnv.GetProcessInfos().Select(p => p.ProcessId)); } catch { } return ids.ToArray(); }
+
+        // Приватные вкладки переезжают в другой движок: страницы откроются заново
+        void MovePrivate()
+        {
+            foreach (Tab t in tabs.Where(x => x.Private && !x.Internal).ToArray()) { bool shown = OnView(t); if (t.View != null) Unload(t); if (shown) { t.Loading = true; t.Asleep = false; Open(t, t.Url); } }
+        }
+
+        async void VpnOn(string cc)
+        {
+            if (vpnState == "wait" || vpnState == "on") { if (cc != vpnCc) VpnRoute(cc); else PostVpn(); return; }
+            if (Regex.IsMatch(cc, "^([a-z]{2})?$")) vpnCc = cc;
+            vpnFalls = 0; SetVpn("wait");
+            try { MakeTor(); if (vpnSetup != null) await vpnSetup; if (vpnExt == null) await AttachVpn(); if (vpnWant && !vpnLive) { await PointAt(tor.Socks); vpnLive = true; } }
+            catch (Exception ex) { SetVpn("error", ex.Message); return; }
+            Dial();
+        }
+
+        // Подключение. Если прямой путь закрыт, пробуем обходные.
+        async void Dial()
+        {
+            int run = ++vpnRun; Tor t = tor; string cc = vpnLive ? vpnCc : "", failed = null; /* сайты ещё не идут через Tor: сначала сеть, потом страна */ vpnStep = 0; vpnIp = vpnReal = ""; SetVpn("wait");
+            try
+            {
+                if (!File.Exists(Path.Combine(TorBin, "tor.exe"))) throw new Exception("нет файла tor.exe. Возможно, его удалил антивирус. Установи TenseiM заново.");
+                string way = null;
+                foreach (string w in new[] { vpnWay, "", "obfs4", "snowflake" }.Distinct())
+                {
+                    for (int again = 0; again < 7; again++)
+                    {
+                        DateTime moved = DateTime.UtcNow; int step = 0, limit = w == "" ? 15 : w == "obfs4" ? 25 : 45; bool early = true;
+                        await Task.Run(() => t.Start(cc, w));
+                        while (run == vpnRun && t.Alive && step < 100 && (DateTime.UtcNow - moved).TotalSeconds < limit)
+                        {
+                            await Task.Delay(250); int now = await Task.Run(() => t.Step()); if (run != vpnRun) return;
+                            if (now > step) { step = now; moved = DateTime.UtcNow; early = false; vpnStep = Math.Min(99, step); PostVpn(); }
+                        }
+                        if (run != vpnRun) return;
+                        if (step >= 100) { way = w; break; }
+                        if (t.Alive || !early) break;
+                        await Task.Delay(3000); if (run != vpnRun) return; // прежний Tor ещё закрывается и держит папку
+                    }
+                    if (way != null) break;
+                }
+                if (way == null) throw new Exception(NetworkInterface.GetIsNetworkAvailable() ? "сеть не пускает в Tor даже обходными путями" : "нет интернета");
+                vpnWay = way;
+                if (cc != vpnCc) await Task.Run(() => t.Route(vpnCc));
+                if (!vpnLive) { await PointAt(t.Socks); if (run != vpnRun) { return; } vpnLive = true; }
+                vpnWant = true; Through(true); SaveVpn(); MovePrivate(); PostVpn(); // сайты уже в безопасности, дальше уточняем адрес
+                await Locate(t, run);
+            }
+            catch (Exception ex) { failed = ex.Message; }
+            if (run != vpnRun) return;
+            if (failed != null) { vpnRun++; await Task.Run(() => t.Stop()); SetVpn("error", failed); return; }
+            vpnFalls = 0;
+            try { string[] list = await Task.Run(() => t.Countries()); if (run == vpnRun && list.Length > 5) { vpnList = list; SaveVpn(); PostVpn(); } } catch { }
+        }
+
+        async Task Locate(Tor t, int run)
+        {
+            string[] at = null; string cc = vpnCc, bad = ""; DateTime began = DateTime.UtcNow;
+            for (int i = 0; i < 4; i++)
+            {
+                at = null; Task<string[]> ask = Task.Run(() => t.Where()); // свой предел: у запроса через посредника он не срабатывает
+                try { if (await Task.WhenAny(ask, Task.Delay(12000)) == ask) at = await ask; else bad = "нет ответа"; } catch (Exception ex) { bad = ex.Message; at = null; }
+                if (run != vpnRun) return;
+                if (at != null && (cc == "" || at[1] == cc) || (DateTime.UtcNow - began).TotalSeconds > 11) break;
+                if (i < 3) { await Task.Run(() => t.Route(cc)); if (run != vpnRun) return; }
+            }
+            if (at == null) throw new Exception(cc == "" ? "Tor подключился, но сайты не отвечают (" + bad + ")" : "в этой стране сейчас нет свободного сервера, выбери другую");
+            vpnIp = at[0]; vpnReal = at[1]; vpnStep = 100; SetVpn("on");
+        }
+
+        // Другая страна или новый адрес в той же
+        async void VpnRoute(string cc)
+        {
+            if (!Regex.IsMatch(cc, "^([a-z]{2})?$")) return;
+            vpnCc = cc; if (vpnState != "on") { SaveVpn(); if (vpnState == "error" && vpnLive || vpnState == "wait") Dial(); else PostVpn(); return; }
+            int run = ++vpnRun; Tor t = tor; vpnStep = 100; vpnIp = vpnReal = ""; SetVpn("wait"); SaveVpn();
+            try { await Task.Run(() => t.Route(cc)); await Locate(t, run); }
+            catch (Exception ex) { if (run == vpnRun) SetVpn("error", ex.Message); }
+        }
+
+        async void VpnOff()
+        {
+            int run = ++vpnRun; bool was = vpnLive; SetVpn("wait");
+            try { if (vpnSetup != null) await vpnSetup; if (was) await PointAt(0); }
+            catch (Exception ex) { if (run == vpnRun) SetVpn("error", "не удалось выключить: " + ex.Message); return; }
+            vpnWant = vpnLive = false; vpnIp = vpnReal = ""; if (webProxy != null) Through(false); SaveVpn();
+            if (was) MovePrivate();
+            if (tor != null) { Tor t = tor; await Task.Run(() => t.Stop()); }
+            if (run == vpnRun) SetVpn("off");
+        }
+
+        void TorDied()
+        {
+            if (IsDisposed || vpnState != "on" || tor.Alive) return; // во время подключения за этим следит Dial
+            if (++vpnFalls > 3) { vpnRun++; SetVpn("error", "Tor несколько раз остановился"); return; }
+            Dial();
         }
     }
 }

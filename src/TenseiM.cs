@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("2.4.0.0")]
+[assembly: AssemblyVersion("2.5.0.0")]
 
 namespace TenseiM
 {
@@ -324,7 +324,7 @@ namespace TenseiM
             UiAnswered();
             if (uiReady) { SendInit(); SendSys(); if (shieldReady) Post(new { t = "shield", id = shield.Id }); PostDock(); PostVpn(); dlDirty = true; Kick(); Unhold(0); LayoutAll(); return; }
             uiReady = true;
-            shieldTask = SetupShield(); SetupVpn().ContinueWith(x => { });
+            ReadVpn(); shieldTask = SetupShield(); vpnSetup = SetupVpn();
             held = startUrl == null; // сайт начнёт открываться, когда приветствие уже нарисовано
             var ses = Read<Dictionary<string, object>>("session.json");
             if (ses != null && ses.ContainsKey("tabs"))
@@ -467,7 +467,8 @@ namespace TenseiM
 
         async Task<bool> MakeView(Tab t)
         {
-            if (t.View != null) return false; // уже создаётся
+            await WaitVpn(); CoreWebView2Environment home = await EnvFor(t.Private);
+            if (t.Closed || t.View != null) return false; // уже создаётся
             if (!t.Private && spare != null)
             {
                 WebView2 s = spare; spare = null;
@@ -483,9 +484,9 @@ namespace TenseiM
             Controls.Add(v);
             v.SendToBack();
             v.Bounds = PageRect();
-            CoreWebView2ControllerOptions o = env.CreateCoreWebView2ControllerOptions();
+            CoreWebView2ControllerOptions o = home.CreateCoreWebView2ControllerOptions();
             o.IsInPrivateModeEnabled = t.Private;
-            await v.EnsureCoreWebView2Async(env, o);
+            await v.EnsureCoreWebView2Async(home, o);
             if (t.Closed || t.View != v) { v.Dispose(); return false; }
             Wire(t, v);
             if (t.Private) await ShieldPrivate(v.CoreWebView2);
@@ -549,7 +550,6 @@ namespace TenseiM
             };
             c.NewWindowRequested += async (s, a) =>
             {
-                if (a.Uri.StartsWith(VpnHome)) { a.Handled = true; return; } // страницу приветствия Proton заменяет его окошко
                 if (!a.IsUserInitiated && Bool(settings, "popups", true)) { a.Handled = true; Toast("Заблокировано всплывающее окно"); return; }
                 if (Regex.IsMatch(a.Uri, "^(tensei|edge|chrome|view-source|devtools):", RegexOptions.IgnoreCase) || a.Uri.StartsWith("file:") && !t.Url.StartsWith("file:")) { a.Handled = true; return; }
                 CoreWebView2Deferral d = a.GetDeferral();
@@ -761,7 +761,7 @@ namespace TenseiM
             try
             {
                 var ids = new List<int> { Process.GetCurrentProcess().Id };
-                try { ids.AddRange(env.GetProcessInfos().Select(p => p.ProcessId)); } catch { }
+                try { ids.AddRange(EngineIds()); } catch { }
                 return lastUsage = await Task.Run(() =>
                 {
                     double mem = 0, cpu = 0;
@@ -837,9 +837,9 @@ namespace TenseiM
                     case "dock": if (Str(m, "url", "") != "") OpenDock(Str(m, "url", "")); else HideDock(); break;
                     case "dockAct": if (dock != null && dock.Core != null) { if (Str(m, "act", "") == "reload") dock.Core.Reload(); else if (Str(m, "act", "") == "home") dock.Core.Navigate(dock.Home); else if (Str(m, "act", "") == "tab") { string du = dock.Url; HideDock(); NewTab(du, false, true); } } break;
                     case "dockDrop": Tab gone = docks.FirstOrDefault(x => x.Home == Str(m, "url", "")); if (gone != null) { if (gone == dock) HideDock(); CloseDock(gone); } break;
-                    case "vpn": OpenVpn(Num(m, "x", 0), Num(m, "y", 0)); break;
-                    case "vpnGet": GetVpn(); break;
-                    case "vpnDrop": DropVpn(); break;
+                    case "vpnOn": VpnOn(Str(m, "cc", vpnCc)); break;
+                    case "vpnOff": VpnOff(); break;
+                    case "vpnCc": VpnRoute(Str(m, "cc", "")); break;
                     case "pip": Pip(t, false); break;
                     case "news": SendNews(Bool(m, "force", false)); break;
                     case "shot": await Shot(); break;
@@ -1284,7 +1284,7 @@ namespace TenseiM
             SaveAll();
             Rectangle b = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
             Save("window.json", new { x = b.X, y = b.Y, w = b.Width, h = b.Height, max = WindowState == FormWindowState.Maximized });
-            uiReady = false;
+            uiReady = false; vpnRun++; if (tor != null) tor.Stop();
             try { saver.Wait(5000); } catch { }
             base.OnFormClosing(e);
         }

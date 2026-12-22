@@ -168,11 +168,11 @@ namespace TenseiM
             return Sure(fake ? "Файл притворяется другим" : "Запуск программы", Path.GetFileName(file) + from + "\n\n" + (fake ? "Имя похоже на картинку или документ, но на самом деле это другой файл. Так часто прячут вирусы." : "Этот файл может менять компьютер. Открывай его, только если доверяешь сайту и сам его скачивал.") + "\n\nОткрыть?");
         }
 
-        // В браузере живут только два расширения: свой блокировщик и Proton VPN. Подложенное чужой программой удаляется.
+        // В браузере живут только два расширения: свой блокировщик и свой VPN. Подложенное чужой программой удаляется.
         async Task OnlyOurs()
         {
             foreach (var x in await ui.CoreWebView2.Profile.GetBrowserExtensionsAsync())
-                if (x.Id != VpnId && (shield == null || x.Id != shield.Id) && !BuiltIn.Contains(x.Id)) { string n = x.Name; await x.RemoveAsync(); Toast("Удалено постороннее расширение: " + n); }
+                if ((vpnExt == null || x.Id != vpnExt.Id) && (shield == null || x.Id != shield.Id) && !BuiltIn.Contains(x.Id)) { string n = x.Name; await x.RemoveAsync(); Toast(n.StartsWith("Proton VPN") ? "Вместо Proton VPN теперь свой VPN: кнопка наверху" : "Удалено постороннее расширение: " + n); }
         }
         // Просмотр PDF и служебные части самого движка
         static readonly HashSet<string> BuiltIn = new HashSet<string> { "mhjfbmdgcfjbbpaeojofohoefgiehjai", "dgiklkfkllikcanfonkcabmbdfmgleag", "ghbmnnjooekpmoecnnnilnnbdlolhkhi" };

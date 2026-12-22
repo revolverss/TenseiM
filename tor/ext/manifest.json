@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "TenseiM VPN",
+  "version": "1.0",
+  "description": "Направляет сайты через Tor, пока VPN включён. Ничего не видит и не меняет на страницах.",
+  "permissions": ["proxy", "privacy"],
+  "background": { "service_worker": "bg.js" },
+  "externally_connectable": { "matches": ["https://ui.tenseim.invalid/*"] }
+}

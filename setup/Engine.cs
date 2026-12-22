@@ -18,7 +18,7 @@ namespace TenseiSetup
     {
         public const string Name = "TenseiM";
         const string Tail = ".old~", Gone = "Uninstall.exe", Entry = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\TenseiM";
-        static readonly string[] Files = { "TenseiM.exe", "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll", "WebView2Loader.dll", "WebView2-LICENSE.txt", "LICENSE.txt", "README.md" }, Dirs = { "ui", "shield" };
+        static readonly string[] Files = { "TenseiM.exe", "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll", "WebView2Loader.dll", "WebView2-LICENSE.txt", "LICENSE.txt", "README.md" }, Dirs = { "ui", "shield", "tor" };
 
         static string Place(Environment.SpecialFolder f)
         {

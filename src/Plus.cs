@@ -403,7 +403,7 @@ namespace TenseiM
         readonly HashSet<int> calmed = new HashSet<int>();
         void Calm(bool on)
         {
-            IEnumerable<int> ids; try { ids = on ? env.GetProcessInfos().Select(p => p.ProcessId).ToArray() : calmed.ToArray(); } catch { return; }
+            IEnumerable<int> ids; try { ids = on ? EngineIds() : calmed.ToArray(); } catch { return; }
             foreach (int id in ids)
                 try
                 {

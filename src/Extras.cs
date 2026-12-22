@@ -214,6 +214,6 @@ namespace TenseiM
             try { Directory.Delete(work, true); } catch { }
         }
 
-        public static void Clean(string root) { try { foreach (string x in Directory.GetFiles(root, "*" + Tail)) try { File.Delete(x); } catch { } } catch { } }
+        public static void Clean(string root) { try { foreach (string x in new[] { root, Path.Combine(root, "tor", "bin") }.Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d, "*" + Tail))) try { File.Delete(x); } catch { } } catch { } }
     }
 }
