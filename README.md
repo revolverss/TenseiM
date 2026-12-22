@@ -13,6 +13,13 @@
 
 Нужны 64-битная Windows и [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (в Windows 11 он уже есть).
 
+1. Скачай `TenseiM.zip` со страницы [последней версии](https://github.com/revolverss/TenseiM/releases/latest) и распакуй в любую папку.
+2. Открой `TenseiM.exe`. Windows может предупредить о неизвестном издателе: у программы нет платной цифровой подписи.
+
+При обновлении замени файлы, а папку `profile` оставь: в ней история, закладки и настройки.
+
+## Сборка из исходного кода
+
 1. Скачай репозиторий: Code → Download ZIP, распакуй.
 2. Запусти сборку в PowerShell из папки проекта:
 
