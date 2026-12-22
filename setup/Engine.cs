@@ -150,9 +150,9 @@ namespace TenseiSetup
             string exe = Path.Combine(root, "TenseiM.exe"), gone = Path.Combine(root, Gone);
             using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Entry))
             {
-                k.SetValue("DisplayName", Name); k.SetValue("Publisher", Name); k.SetValue("DisplayIcon", exe + ",0"); k.SetValue("InstallLocation", root);
+                k.SetValue("DisplayName", Name); k.SetValue("Publisher", "AETHRON"); k.SetValue("DisplayVersion", Short(Mine)); k.SetValue("DisplayIcon", exe + ",0"); k.SetValue("InstallLocation", root);
                 k.SetValue("UninstallString", "\"" + gone + "\""); k.SetValue("QuietUninstallString", "\"" + gone + "\" --silent"); k.SetValue("URLInfoAbout", "https://github.com/revolverss/TenseiM");
-                k.SetValue("NoModify", 1, RegistryValueKind.DWord); k.SetValue("NoRepair", 1, RegistryValueKind.DWord); // номер версии не пишем: браузер обновляет себя сам
+                k.SetValue("NoModify", 1, RegistryValueKind.DWord); k.SetValue("NoRepair", 1, RegistryValueKind.DWord); // после самообновления номер версии поправляет сам браузер (WinLink.Repair)
                 k.SetValue("EstimatedSize", (int)(Files.Select(f => new FileInfo(Path.Combine(root, f))).Where(f => f.Exists).Sum(f => f.Length) / 1024 + Dirs.Select(d => Path.Combine(root, d)).Where(Directory.Exists).SelectMany(d => Directory.EnumerateFiles(d, "*", SearchOption.AllDirectories)).Sum(f => new FileInfo(f).Length) / 1024), RegistryValueKind.DWord);
             }
             if (desk) Link(Desk, exe); if (menu) Link(Menu, exe);

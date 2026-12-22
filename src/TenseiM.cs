@@ -103,6 +103,14 @@ namespace TenseiM
                 Match a = Regex.Match(Get(Run, "TenseiM") as string ?? "", "^\"([^\"]+)\""), b = Regex.Match(Get(Prog + @"\shell\open\command", "") as string ?? "", "^\"([^\"]+)\"");
                 if (a.Success && !File.Exists(a.Groups[1].Value)) Put(Run, "TenseiM", Quoted + " --autostart");
                 if (b.Success && !File.Exists(b.Groups[1].Value)) Register();
+                // Список программ Windows: после самообновления показываем новый номер версии
+                const string entry = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\TenseiM"; string home = Get(entry, "InstallLocation") as string;
+                if (home != null && string.Equals(home.TrimEnd('\\'), Path.GetDirectoryName(Exe), StringComparison.OrdinalIgnoreCase))
+                {
+                    Version v = Updater.Mine; string now = v.Build > 0 ? v.ToString(3) : v.ToString(2);
+                    if (Get(entry, "DisplayVersion") as string != now) Put(entry, "DisplayVersion", now);
+                    if (Get(entry, "Publisher") as string != "AETHRON") Put(entry, "Publisher", "AETHRON");
+                }
             }
             catch { }
         }

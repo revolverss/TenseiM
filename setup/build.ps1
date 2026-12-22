@@ -25,7 +25,7 @@ try {
     if (!$ver) { throw 'Не нашёл номер версии' }
     $fx = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"; $w = "$fx\WPF"
     function Build($name, $title, $extra) {
-        [IO.File]::WriteAllText("$tmp\ver.cs", "using System.Reflection; [assembly: AssemblyVersion(`"$ver`")] [assembly: AssemblyTitle(`"$title`")] [assembly: AssemblyProduct(`"TenseiM`")] [assembly: AssemblyCompany(`"TenseiM`")]", (New-Object Text.UTF8Encoding $false))
+        [IO.File]::WriteAllText("$tmp\ver.cs", "using System.Reflection; [assembly: AssemblyVersion(`"$ver`")] [assembly: AssemblyTitle(`"$title`")] [assembly: AssemblyProduct(`"TenseiM`")] [assembly: AssemblyCompany(`"AETHRON`")]", (New-Object Text.UTF8Encoding $false))
         $kind = if ($Test) { 'exe' } else { 'winexe' }; $def = if ($Test) { '/define:TEST' } else { '/define:SHIP' }
         & "$fx\csc.exe" /nologo "/target:$kind" $def /platform:x64 /optimize+ /codepage:65001 /utf8output /nowarn:0164 "/out:$name" "/win32icon:$r\src\icon.ico" "/win32manifest:$s\setup.manifest" `
             "/r:$w\WindowsBase.dll" "/r:$w\PresentationCore.dll" "/r:$w\PresentationFramework.dll" "/r:$fx\System.Xaml.dll" /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll `
