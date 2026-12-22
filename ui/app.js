@@ -1,0 +1,281 @@
+'use strict';
+// ---------- основа ----------
+const $ = id => document.getElementById(id);
+const send = (cmd, o = {}) => chrome.webview.postMessage({ cmd, ...o });
+function h(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'i') e.style.setProperty('--i', v);
+    else if (k === 'class') e.className = v;
+    else if (k in e && k !== 'role') e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  e.append(...kids.flat().filter(k => k != null && k !== false));
+  return e;
+}
+const ib = (n, title, fn, props = {}) => h('button', { type: 'button', class: 'ib g', title, 'aria-label': title, onclick: fn, ...props }, icon(n));
+
+const ENGINES = { google: 'Google', yandex: 'Яндекс', duck: 'DuckDuckGo', bing: 'Bing' };
+let S = { ...DEF }, T = { list: [], active: 0, closed: 0 }, marks = [], favs = new Set(), dls = [], top8 = [], version = '', booted = false, focused = true;
+const cur = () => T.list.find(t => t.id === T.active);
+const internal = t => !t || t.url === '' || t.url.startsWith('tensei:');
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+const NAMES = { '': 'Новая вкладка', 'tensei:settings': 'Настройки', 'tensei:history': 'История', 'tensei:bookmarks': 'Закладки', 'tensei:downloads': 'Загрузки' };
+const PICS = { '': 'spark', 'tensei:settings': 'gear', 'tensei:history': 'hist', 'tensei:bookmarks': 'star', 'tensei:downloads': 'down' };
+const nameOf = t => NAMES[t.url] || t.title || host(t.url) || t.url;
+function fav(url, data) {
+  const letter = () => h('b', {}, (host(url) || '?')[0]), src = data || (favs.has(host(url)) && 'https://fav.tenseim.invalid/_' + host(url) + '.png');
+  return h('span', { class: 'fav' }, url in PICS ? icon(PICS[url]) : src ? h('img', { src, alt: '', draggable: false, decoding: 'async', onerror: e => e.target.replaceWith(letter()) }) : letter());
+}
+
+let saveT;
+function set(k, v, silent) {
+  S[k] = v; apply();
+  clearTimeout(saveT); saveT = setTimeout(() => send('settings', { data: S }), 250);
+  if (!silent && cur()?.url === 'tensei:settings') drawSettings(false);
+}
+
+// ---------- раскладка и всплывающие окна ----------
+let lastLayout = '';
+function sendLayout(extra = 0, right = false) { // extra: на сколько панель ещё шире, чем будет в конце движения
+  if (!booted) return;
+  const r = $('stage').getBoundingClientRect();
+  const e = S.edge, o = { l: r.left + e, top: r.top + e, r: innerWidth - r.right + e, b: innerHeight - r.bottom + e, hl: r.left + e, hr: innerWidth - r.right + e, radius: Math.max(0, S.radius - (game() ? 0 : e)), dpr: devicePixelRatio, cut: game(), pr: game() ? 12 : 18,
+    pops: [...document.querySelectorAll('.float')].map(e => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight })) };
+  if (extra) o[right ? 'r' : 'l'] -= extra;
+  const k = JSON.stringify(o);
+  if (k !== lastLayout) { lastLayout = k; send('layout', o); }
+}
+addEventListener('resize', () => { closePop(); mark(); sendLayout(); fitWid(); });
+let pop = null, popKey = '';
+function closePop() { if (!pop) return; pop.remove(); pop = null; popKey = ''; clearInterval(perfT); document.querySelectorAll('.ib.on').forEach(e => e.classList.remove('on')); sendLayout(); }
+function openPop(key, at, width, kids, cls = '') {
+  const same = popKey === key; closePop();
+  if (same) return null;
+  kids.forEach((k, i) => k.style.setProperty('--i', i));
+  pop = h('div', { class: 'float gb ' + cls }, kids); popKey = key;
+  if (width) pop.style.width = width + 'px';
+  document.body.append(pop);
+  const w = pop.offsetWidth, hh = pop.offsetHeight;
+  pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, at.x))) + 'px';
+  pop.style.top = Math.round(Math.max(8, Math.min(innerHeight - hh - 8, at.y))) + 'px';
+  sendLayout(); return pop;
+}
+const under = (btn, w) => { const r = btn.getBoundingClientRect(); return { x: r.right - w, y: r.bottom + 6 }; };
+addEventListener('pointerdown', e => { if (pop && !pop.contains(e.target) && !e.target.closest('[data-pop],#omni,.search')) closePop(); }, true);
+addEventListener('blur', closePop);
+// Окно получает фокус программно: не подсвечивать первую кнопку, пока человек сам не нажал Tab
+let tabKey = 0;
+addEventListener('keydown', e => { if (e.key === 'Tab') tabKey = Date.now(); }, true);
+document.addEventListener('focusin', e => { if (e.target === bSide && Date.now() - tabKey > 200) bSide.blur(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
+addEventListener('contextmenu', e => e.preventDefault());
+const item = (ic, text, fn, hint) => h('button', { class: 'mi g', type: 'button', onclick: () => { closePop(); fn(); } }, icon(ic), h('span', {}, text), hint ? h('small', {}, hint) : null);
+const sep = () => h('div', { class: 'sep' });
+let toastT;
+function toast(text) {
+  $('toast')?.remove();
+  const t = h('div', { id: 'toast', class: 'float', role: 'status' }, h('div', {}, text));
+  document.body.append(t);
+  t.style.left = Math.round((innerWidth - t.offsetWidth) / 2) + 'px'; t.style.top = Math.round(innerHeight - t.offsetHeight - 28) + 'px';
+  sendLayout(); clearTimeout(toastT); toastT = setTimeout(() => { t.remove(); sendLayout(); }, 2600);
+}
+
+// ---------- верхняя панель ----------
+const bSide = ib('side', 'Свернуть или развернуть вкладки (Ctrl+Shift+B)', () => toggleSide()), bBack = ib('back', 'Назад (Alt+←)', () => send('back')), bFwd = ib('fwd', 'Вперёд (Alt+→)', () => send('forward')), bRel = ib('reload', 'Обновить (F5)', () => send('reload'));
+bSide.id = 'bSide'; bBack.classList.add('back'); bFwd.classList.add('fwd');
+bRel.addEventListener('click', () => { if (S.anim !== 'off') bRel.firstChild.animate([{ transform: 'none' }, { transform: 'rotate(1turn)' }], { duration: 600 / (S.speed / 100), easing: 'cubic-bezier(.3,.9,.3,1)' }); });
+$('nav').append(bSide, h('div', { class: 'navs gb' }, bBack, bFwd, bRel));
+$('rail').firstChild.append(...[['star', 'Закладки', 'bookmarks'], ['hist', 'История (Ctrl+H)', 'history'], ['down', 'Загрузки (Ctrl+J)', 'downloads']].map(([i, n, p]) => ib(i, n, () => send('open', { page: p }))), ib('mask', 'Приватная вкладка (Ctrl+Shift+N)', () => send('newTab', { private: true })), ib('reborn', 'Вернуть закрытую вкладку (Ctrl+Shift+T)', () => send('reborn')), h('i', { class: 'sp' }), ib('moon', 'Усыпить всё в фоне', () => send('sleepAll')), ib('gear', 'Настройки (Ctrl+,)', () => send('open', { page: 'settings' })));
+const bDl = ib('down', 'Загрузки (Ctrl+J)', () => send('open', { page: 'downloads' })), bPerf = ib('gauge', 'Нагрузка браузера', () => perf(), { 'data-pop': 1 }), bMenu = ib('menu', 'Меню', () => menu(), { 'data-pop': 1, id: 'bMenu' });
+const bMode = ib('game', 'Обычный или Game-режим', e => setMode(game() ? 'normal' : 'game', e));
+$('tools').append(bMode, bDl, bPerf, bMenu);
+const wb = (n, t, a) => h('button', { type: 'button', class: 'g', title: t, 'aria-label': t, onclick: () => send('win', { act: a }) }, icon(n));
+const bMax = wb('max', 'Развернуть', 'max');
+$('wins').append(wb('min', 'Свернуть', 'min'), bMax, wb('wx', 'Закрыть', 'close'));
+$('star').append(icon('star')); $('star').title = 'Закладка (Ctrl+D)'; $('star').onclick = star;
+$('grip').onpointerdown = () => send('win', { act: 'top' });
+function star() { const t = cur(); if (!internal(t)) send('bookmark', { url: t.url, title: nameOf(t) }); }
+let perfT;
+function perf() {
+  const n = () => h('strong', {}, '…'), a = n(), b = n(), c = n(), lim = h('div', { class: 'sub' }, S.memLimit ? 'Лимит памяти: ' + gb(S.memLimit) : 'Лимит памяти выключен. Его можно задать в настройках.');
+  const p = openPop('perf', under(bPerf, 320), 320, [
+    h('div', { class: 'nums' }, h('div', {}, a, 'память'), h('div', {}, b, 'процессор'), h('div', {}, c, 'вкладок спит')), lim,
+    h('button', { class: 'btn', type: 'button', onclick: () => { closePop(); send('sleepAll'); } }, 'Усыпить всё в фоне')], 'perf');
+  if (!p) return;
+  bPerf.classList.add('on');
+  p.show = m => { a.textContent = gb(m.mem); b.textContent = m.cpu + '%'; c.textContent = m.asleep + ' из ' + m.total; };
+  send('perf'); perfT = setInterval(() => send('perf'), 1500);
+}
+const gb = m => m >= 1024 ? (m / 1024).toFixed(1).replace('.', ',') + ' ГБ' : Math.round(m) + ' МБ';
+
+// ---------- адресная строка и подсказки ----------
+const looksUrl = s => /^(https?|file|edge|view-source|tensei):/i.test(s) || (!/\s/.test(s) && /^(localhost|\d{1,3}(\.\d{1,3}){3}|([\p{L}\p{N}_-]+\.)+\p{L}{2,})(:\d+)?([/?#]|$)/iu.test(s));
+let seq = 0;
+function suggestBox(input, anchor) {
+  let list = [], pick = 0, typed = '', mine = 0;
+  const go = o => { closePop(); input.blur(); if (o.k === 'tab') send('activate', { id: o.id }); else send('nav', { text: o.u }); };
+  const draw = () => {
+    if (document.activeElement !== input || !list.length) return;
+    closePop(); const r = anchor.getBoundingClientRect();
+    openPop('sug', { x: r.left, y: r.bottom + 6 }, r.width, list.map((o, i) => h('button', { type: 'button', class: 'mi g' + (i === pick ? ' on' : ''), onpointerdown: e => { e.preventDefault(); go(o); } },
+      o.k === 'go' ? icon(looksUrl(o.u) ? 'open' : 'search') : fav(o.u, o.f), h('span', {}, o.t || o.u), h('small', {}, o.k === 'tab' ? 'открытая вкладка' : o.k === 'go' ? (looksUrl(o.u) ? 'перейти' : ENGINES[S.engine]) : host(o.u)))));
+  };
+  input.addEventListener('input', () => {
+    typed = input.value.trim(); pick = 0; mine = ++seq;
+    if (!typed) { list = []; closePop(); return; }
+    list = [{ k: 'go', u: typed }, ...list.filter(o => o.k !== 'go' && (o.u + o.t).toLowerCase().includes(typed.toLowerCase()))]; draw(); send('suggest', { q: typed, seq: mine });
+  });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); const o = pick ? list[pick] : { k: 'go', u: input.value.trim() }; if (o.u) go(o); }
+    else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && list.length) { e.preventDefault(); pick = (pick + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length; input.value = list[pick].u; document.querySelectorAll('.float .mi').forEach((m, i) => m.classList.toggle('on', i === pick)); }
+    else if (e.key === 'Escape') { list = []; input.blur(); }
+  });
+  input.addEventListener('blur', () => { list = []; if (popKey === 'sug') closePop(); });
+  return m => { if (m.seq === mine && typed) { list = [{ k: 'go', u: typed }, ...m.list]; pick = 0; draw(); } };
+}
+const addr = $('addr'), sugMain = suggestBox(addr, $('omni'));
+let sugHome = null;
+$('omni').onsubmit = e => e.preventDefault();
+addr.onfocus = () => { const t = cur(); addr.value = t && t.url !== '' ? t.url : ''; setTimeout(() => addr.select()); };
+addr.addEventListener('blur', drawAddr);
+function drawAddr() {
+  const t = cur(); if (!t) return;
+  const inn = internal(t), b = $('omniIcon');
+  if (document.activeElement !== addr) addr.value = t.url === '' ? '' : inn ? NAMES[t.url] || '' : /^https?:/.test(t.url) ? host(t.url) + (t.title ? '  ·  ' + t.title : '') : t.url;
+  b.ic = ''; b.replaceChildren(icon(t.priv ? 'mask' : inn ? 'search' : t.url.startsWith('https:') ? 'lock' : 'open'));
+  const bad = t.url.startsWith('http:') && !/^http:\/\/(localhost|127\.)/.test(t.url); b.classList.toggle('warn', bad); if (bad) b.append('Не защищено');
+  $('star').hidden = inn; $('star').classList.toggle('on', marks.some(m => m.u === t.url));
+  bBack.disabled = !t.back; bFwd.disabled = !t.fwd; bRel.disabled = inn; setIcon(bRel, t.loading && !inn ? 'stop' : 'reload');
+}
+
+// ---------- вкладки ----------
+const els = new Map(); let drag = null, late = false;
+const tabsBox = $('tabs');
+$('sideEnd').append(h('button', { class: 'add g', type: 'button', title: 'Новая вкладка (Ctrl+T)', onclick: () => send('newTab') }, icon('plus'), h('span', {}, 'Новая вкладка')));
+function mark() {
+  const e = els.get(T.active), m = $('mark'); if (!e) return;
+  m.style.width = e.offsetWidth + 'px'; m.style.height = e.offsetHeight + 'px'; m.style.transform = `translate(${e.offsetLeft}px,${e.offsetTop}px)`;
+}
+function drawTabs() {
+  if (drag) { late = true; return; }
+  const order = T.list.map(t => t.id + (t.pinned ? 'p' : '')).join(), same = order === drawTabs.order; drawTabs.order = order;
+  const move = S.anim !== 'off' && !same, ms = 320 / (S.speed / 100), was = move ? new Map([...els].map(([id, e]) => [id, [e.offsetLeft, e.offsetTop, e.offsetWidth]])) : null;
+  const ids = new Set(T.list.map(t => t.id));
+  for (const [id, e] of els) if (!ids.has(id)) {
+    els.delete(id);
+    if (!move) { e.remove(); continue; }
+    const [x, y, w] = was.get(id); e.classList.add('ghost'); e.style.cssText = `left:${x}px;top:${y}px;width:${w}px`;
+    e.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 100% 0 0)', opacity: .4 }], { duration: ms * .6, easing: 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' }).onfinish = () => e.remove();
+  }
+  let prev = $('mark');
+  T.list.forEach(t => {
+    let e = els.get(t.id); const fresh = !e;
+    if (fresh) { e = makeTab(t.id); els.set(t.id, e); }
+    const sig = [t.url, t.title, t.fav, t.loading, t.pinned, t.priv, t.muted, t.audio, t.asleep, t.id === T.active].join('|');
+    if (e.sig !== sig) {
+      e.sig = sig;
+      e.className = ['tab g', t.id === T.active && 'on', t.loading && 'load', t.pinned && 'pin', t.priv && 'priv', t.asleep && 'asleep'].filter(Boolean).join(' ');
+      e.setAttribute('aria-selected', t.id === T.active); e.title = nameOf(t) + (t.asleep ? '\nСпит и не тратит процессор' : '');
+      e.replaceChildren(fav(t.url, t.fav), h('span', { class: 'name' }, nameOf(t)),
+        t.audio || t.muted ? h('button', { class: 'mini', type: 'button', title: t.muted ? 'Включить звук' : 'Выключить звук', onclick: () => send('mute', { id: t.id }) }, icon(t.muted ? 'mute' : 'sound')) : '',
+        h('button', { class: 'mini x', type: 'button', title: 'Закрыть (Ctrl+W)', 'aria-label': 'Закрыть вкладку', onclick: () => send('close', { id: t.id }) }, icon('x')));
+    }
+    if (prev.nextSibling !== e) prev.after(e);
+    prev = e;
+    e.fresh = fresh;
+  });
+  if (same && drawTabs.active === T.active) return;
+  if (move) for (const [id, e] of els) {
+    if (e.fresh) { if (S.tabsPos === 'top') e.animate([{ maxWidth: 0, minWidth: 0, opacity: 0 }, { maxWidth: '12rem', opacity: 1 }], { duration: ms, easing: 'cubic-bezier(.2,.8,.25,1)' }); else e.animate([{ opacity: 0, transform: 'translateX(-1rem)' }, { opacity: 1, transform: 'none' }], { duration: ms * 1.1, easing: 'cubic-bezier(.2,.9,.25,1)' }); }
+    else { const [x, y] = was.get(id), dx = x - e.offsetLeft, dy = y - e.offsetTop; if (dx || dy) e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.2,.9,.25,1)' }); }
+  }
+  mark();
+  if (drawTabs.active !== T.active) { drawTabs.active = T.active; els.get(T.active)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+}
+function makeTab(id) {
+  const e = h('div', { role: 'tab', tabIndex: 0 });
+  e.onkeydown = k => { if (k.key === 'Enter' && k.target === e) send('activate', { id }); };
+  e.onmousedown = m => { if (m.button === 1) m.preventDefault(); };
+  e.onauxclick = m => { if (m.button === 1) send('close', { id }); };
+  e.oncontextmenu = m => tabMenu(id, m.clientX, m.clientY);
+  e.onpointerdown = p => {
+    if (p.button || p.target.closest('.mini')) return;
+    if (id !== T.active) send('activate', { id });
+    const hor = S.tabsPos === 'top', from = T.list.findIndex(t => t.id === id), start = hor ? p.clientX : p.clientY, order = T.list.map(t => els.get(t.id));
+    const pos = x => hor ? x.offsetLeft : x.offsetTop, len = x => hor ? x.offsetWidth : x.offsetHeight, tr = v => hor ? `translateX(${v}px)` : `translateY(${v}px)`;
+    let to = from;
+    const mv = q => {
+      const d = (hor ? q.clientX : q.clientY) - start;
+      if (!drag) { if (Math.abs(d) < 6) return; drag = id; e.classList.add('drag'); e.setPointerCapture(p.pointerId); $('mark').style.opacity = 0; }
+      e.style.transform = tr(d);
+      const c = pos(e) + len(e) / 2 + d; to = order.filter((o, i) => i !== from && pos(o) + len(o) / 2 < c).length;
+      order.forEach((o, i) => { if (i === from) return; const s = i > from && i <= to ? -1 : i < from && i >= to ? 1 : 0; o.style.transition = 'transform .2s'; o.style.transform = s ? tr(s * (len(e) + 3)) : ''; });
+    };
+    const up = () => {
+      removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      if (!drag) return;
+      drag = null; order.forEach(o => { o.style.transition = ''; o.style.transform = ''; }); e.classList.remove('drag'); $('mark').style.opacity = '';
+      if (to !== from) { const [t] = T.list.splice(from, 1); T.list.splice(to, 0, t); send('move', { id, index: to }); late = true; }
+      if (late) { late = false; drawTabs(); }
+    };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  };
+  return e;
+}
+function tabMenu(id, x, y) {
+  const t = T.list.find(q => q.id === id); if (!t) return; closePop();
+  openPop('tab' + id, { x, y }, 260, [
+    item('pin', t.pinned ? 'Открепить' : 'Закрепить', () => send('pin', { id })), item('copy', 'Дублировать', () => send('dup', { id })),
+    item(t.muted ? 'sound' : 'mute', t.muted ? 'Включить звук' : 'Выключить звук', () => send('mute', { id })),
+    id !== T.active && !t.asleep && !internal(t) ? item('moon', 'Усыпить', () => send('sleep', { id })) : null, sep(),
+    item('reborn', 'Возродить закрытую', () => send('reborn')), item('x', 'Закрыть остальные', () => send('closeOthers', { id })), item('x', 'Закрыть', () => send('close', { id }), 'Ctrl+W')].filter(Boolean));
+}
+tabsBox.addEventListener('wheel', e => { if (S.tabsPos === 'top') tabsBox.scrollLeft += e.deltaY; }, { passive: true });
+
+// ---------- страницы ----------
+let shown = '', clockT;
+function drawStage() {
+  const t = cur(); if (!t) return;
+  const inn = internal(t), key = inn ? t.url + (t.priv ? '!' : '') + (t.url === '' ? t.id : '') : t.ready ? 'web' : 'wait' + host(t.url);
+  document.body.classList.toggle('home', t.url === '');
+  fx();
+  if (key === shown) return;
+  shown = key; clearInterval(clockT); ticks = []; sugHome = null;
+  const st = $('stage');
+  if (t.url === '') { st.replaceChildren(...[homePage(t), widget()].filter(Boolean)); runTicks(); fitWid(); send('top'); }
+  else if (t.url === 'tensei:settings') drawSettings(true);
+  else if (t.url === 'tensei:history') { st.replaceChildren(historyPage()); send('history', { q: '' }); }
+  else if (t.url === 'tensei:bookmarks') drawBookmarks();
+  else if (t.url === 'tensei:downloads') { send('downloads'); drawDownloads(true); }
+  else if (key === 'web') st.replaceChildren(); // под сайтом ничего не рисуем и не крутим
+  else st.replaceChildren(h('div', { class: 'wait' }, h('i'), host(t.url)));
+}
+// ---------- сообщения от браузера ----------
+const ON = {
+  init(m) {
+    const old = m.settings;
+    if (!old.v || old.v < 2) for (const k of ['theme', 'veil', 'gap', 'radius', 'anim', 'speed', 'flow', 'clock', 'wall', 'custom', 'customDark', 'angle']) delete old[k]; // оформление версии 1.0 начинаем заново
+    S = { ...DEF, ...old, v: 3 }; if ((old.v || 1) < 3) { S.clock = 'none'; if (/^\s*tenseim\s*$/i.test(S.greet)) S.greet = ''; } // время теперь показывает виджет в углу
+    S.custom = [...S.custom]; if (!FONTS[S.font]) S.font = DEF.font;
+    marks = m.bookmarks; favs = new Set(m.favs); version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 3) send('settings', { data: S });
+  },
+  tabs(m) { T = m; drawTabs(); drawAddr(); drawStage(); },
+  bookmarks(m) { marks = m.list; drawAddr(); fillTiles(); if (cur()?.url === 'tensei:bookmarks') drawBookmarks(); },
+  suggest(m) { sugMain(m); sugHome?.(m); },
+  history(m) { fillHistory(m.list); },
+  top(m) { top8 = m.list; fillTiles(); },
+  downloads(m) { dls = m.list; dlRing(); if (cur()?.url === 'tensei:downloads') drawDownloads(); },
+  perf(m) { if (popKey === 'perf') pop.show(m); hudShow(m); }, fav(m) { favs.add(m.h); },
+  zoom(m) { if (popKey === 'menu') pop.zv.textContent = m.v + '%'; },
+  wall(m) { S.own = m.name; S.pic = 'own'; restyle(); toast('Обои обновлены'); },
+  toast(m) { toast(m.text); },
+  max(m) { document.body.classList.toggle('max', m.on); setIcon(bMax, m.on ? 'unmax' : 'max'); bMax.title = m.on ? 'Свернуть в окно' : 'Развернуть'; },
+  focus(m) { focused = m.on; hudRun(); fx(); },
+  full() { sendLayout(); }, omni() { addr.focus(); }, star, sidebar: toggleSide
+};
+chrome.webview.addEventListener('message', e => ON[e.data.t]?.(e.data));
+$('hudNap').onclick = () => send('sleepAll');
+apply(); send('ready');

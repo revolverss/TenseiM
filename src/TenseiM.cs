@@ -1,0 +1,1203 @@
+// TenseiM — браузер на движке Chromium (Microsoft WebView2).
+// Окно и вкладки живут здесь, весь внешний вид — в папке ui.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+[assembly: AssemblyTitle("TenseiM")]
+[assembly: AssemblyProduct("TenseiM")]
+[assembly: AssemblyVersion("1.2.0.0")]
+
+namespace TenseiM
+{
+    static class Program
+    {
+        [STAThread]
+        static void Main(string[] args)
+        {
+            string root = AppDomain.CurrentDomain.BaseDirectory;
+            string profile = Path.Combine(root, "profile");
+            string url = null;
+            foreach (string a in args)
+            {
+                if (a.StartsWith("--profile=")) profile = Path.GetFullPath(a.Substring(10));
+                else if (!a.StartsWith("--")) url = a;
+            }
+            string key = "TenseiM-" + profile.ToLowerInvariant().GetHashCode().ToString("x");
+            bool first;
+            using (Mutex m = new Mutex(true, key, out first))
+            {
+                if (!first) { Native.SendToRunning(key, url ?? ""); return; }
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                Application.Run(new Shell(root, profile, key, url));
+            }
+        }
+    }
+
+    class Tab
+    {
+        public int Id;
+        public string Url = "", Title = "", Fav = "";
+        public bool Loading, Pinned, Private, Muted, Audio, Ready, Asleep, Closed;
+        public WebView2 View;
+        public DateTime Last = DateTime.UtcNow;
+        public bool Internal { get { return Url == "" || Url.StartsWith("tensei:"); } }
+        public CoreWebView2 Core { get { return View == null ? null : View.CoreWebView2; } }
+    }
+
+    class Download
+    {
+        public int Id;
+        public CoreWebView2DownloadOperation Op; // null у загрузок из прошлых запусков
+        public string File = "", Host = "";
+        public double Size, Date;
+        public bool Private;
+        public bool Done { get { return Op == null || Op.State == CoreWebView2DownloadState.Completed; } }
+        public bool Running { get { return Op != null && Op.State == CoreWebView2DownloadState.InProgress; } }
+    }
+
+    class Shell : Form
+    {
+        readonly string root, dir, key, startUrl;
+        readonly JavaScriptSerializer js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+        readonly List<Tab> tabs = new List<Tab>();
+        readonly List<Dictionary<string, object>> closed = new List<Dictionary<string, object>>();
+        readonly List<Download> downloads = new List<Download>();
+        Dictionary<string, object> settings = new Dictionary<string, object>();
+        List<Dictionary<string, object>> bookmarks = new List<Dictionary<string, object>>();
+        List<Dictionary<string, object>> history = new List<Dictionary<string, object>>();
+        readonly HashSet<string> favHosts = new HashSet<string>();
+        readonly Dictionary<string, int> favHash = new Dictionary<string, int>();
+        CoreWebView2Environment env;
+        CoreWebView2BrowserExtension shield;
+        WebView2 ui;
+        Tab active;
+        int nextId = 1;
+        bool uiReady, full, tabsDirty, dlDirty, saveSession, saveHistory;
+        FormWindowState beforeFull;
+        double holeL, holeR; // пока панель выезжает, вырез движется отдельно от страницы: сайт перестраивается один раз
+        double insL = 240, insT = 48, insR = 8, insB = 8, radius = 14, dpr = 1;
+        List<RectangleF> popups = new List<RectangleF>();
+        bool cut, sentMax;
+        double popRadius = 14;
+        string shapeKey = "";
+        readonly System.Windows.Forms.Timer flush = new System.Windows.Forms.Timer { Interval = 60 };
+        readonly System.Windows.Forms.Timer slow = new System.Windows.Forms.Timer { Interval = 10000 };
+        int slowTicks;
+        readonly Dictionary<int, TimeSpan> cpuPrev = new Dictionary<int, TimeSpan>();
+        DateTime cpuAt = DateTime.UtcNow;
+
+        public Shell(string root, string profile, string key, string url)
+        {
+            this.root = root; this.dir = profile; this.key = key; startUrl = url;
+            Directory.CreateDirectory(dir);
+            Directory.CreateDirectory(Path.Combine(dir, "wall"));
+            settings = Read<Dictionary<string, object>>("settings.json") ?? settings;
+            bookmarks = Read<List<Dictionary<string, object>>>("bookmarks.json") ?? bookmarks;
+            history = Read<List<Dictionary<string, object>>>("history.json") ?? history;
+            LoadFavs();
+            foreach (var d in Read<List<Dictionary<string, object>>>("downloads.json") ?? new List<Dictionary<string, object>>())
+                downloads.Add(new Download { Id = nextId++, File = Str(d, "f", ""), Host = Str(d, "h", ""), Size = Num(d, "s", 0), Date = Num(d, "d", 0) });
+
+            Text = "TenseiM";
+            AutoScaleMode = AutoScaleMode.None;
+            StartPosition = FormStartPosition.Manual;
+            BackColor = Hex(Str(settings, "base", "#120f17"));
+            MinimumSize = new Size(620, 420);
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+            Size sz = new Size(Math.Min(1360, wa.Width * 9 / 10), Math.Min(860, wa.Height * 9 / 10));
+            Bounds = new Rectangle(wa.X + (wa.Width - sz.Width) / 2, wa.Y + (wa.Height - sz.Height) / 2, sz.Width, sz.Height);
+            var win = Read<Dictionary<string, object>>("window.json");
+            if (win != null)
+            {
+                Rectangle b = new Rectangle((int)Num(win, "x", 0), (int)Num(win, "y", 0), (int)Num(win, "w", 1200), (int)Num(win, "h", 800));
+                if (Screen.AllScreens.Any(s => { var i = Rectangle.Intersect(s.WorkingArea, b); return i.Width > 200 && i.Height > 200; })) Bounds = b;
+                if (Bool(win, "max", false)) WindowState = FormWindowState.Maximized;
+            }
+#if TEST
+            WindowState = FormWindowState.Normal; Bounds = new Rectangle(-6000, 0, 1360, 860);
+#endif
+            flush.Tick += delegate { flush.Stop(); Flush(); };
+            slow.Tick += delegate { SlowTick(); };
+        }
+
+#if TEST
+        // Тестовая сборка живёт за краем экрана и не забирает фокус.
+        protected override bool ShowWithoutActivation { get { return true; } }
+        protected override CreateParams CreateParams { get { CreateParams p = base.CreateParams; p.ExStyle |= 0x08000080; return p; } }
+        protected override void OnShown(EventArgs e) { base.OnShown(e); Bounds = new Rectangle(-6000, 0, 1360, 860); }
+#endif
+
+        // ---------- запуск ----------
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            int on = 1, none = unchecked((int)0xFFFFFFFE), round = 2;
+            Native.DwmSetWindowAttribute(Handle, 20, ref on, 4);
+            Native.DwmSetWindowAttribute(Handle, 34, ref none, 4);
+            Native.DwmSetWindowAttribute(Handle, 33, ref round, 4); // скруглённые углы окна, в развёрнутом виде Windows их убирает сама
+            Native.SetProp(Handle, key, new IntPtr(1));
+            Native.SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x27); // пересчитать рамку
+        }
+
+        protected override async void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            try
+            {
+                var opt = new CoreWebView2EnvironmentOptions();
+                opt.AreBrowserExtensionsEnabled = true;
+                opt.ScrollBarStyle = CoreWebView2ScrollbarStyle.FluentOverlay;
+                opt.Language = "ru";
+#if TEST
+                opt.AdditionalBrowserArguments = "--remote-debugging-port=9333";
+#endif
+                env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(dir, "engine"), opt);
+
+                ui = new WebView2 { DefaultBackgroundColor = BackColor };
+                Controls.Add(ui);
+                ui.Bounds = ClientRectangle;
+                await ui.EnsureCoreWebView2Async(env);
+                CoreWebView2 c = ui.CoreWebView2;
+                c.Settings.IsNonClientRegionSupportEnabled = true;
+                c.Settings.AreDefaultContextMenusEnabled = false;
+                c.Settings.AreDevToolsEnabled = false;
+                c.Settings.IsZoomControlEnabled = false;
+                c.Settings.IsStatusBarEnabled = false;
+                c.Settings.AreBrowserAcceleratorKeysEnabled = false;
+                c.Settings.IsSwipeNavigationEnabled = false;
+                c.Settings.IsPinchZoomEnabled = false;
+                c.SetVirtualHostNameToFolderMapping("ui.tenseim.invalid", Path.Combine(root, "ui"), CoreWebView2HostResourceAccessKind.Deny);
+                c.SetVirtualHostNameToFolderMapping("wall.tenseim.invalid", Path.Combine(dir, "wall"), CoreWebView2HostResourceAccessKind.DenyCors);
+                c.SetVirtualHostNameToFolderMapping("fav.tenseim.invalid", Path.Combine(dir, "fav"), CoreWebView2HostResourceAccessKind.DenyCors);
+                c.NavigationStarting += (s, a) => { if (!a.Uri.StartsWith("https://ui.tenseim.invalid/")) a.Cancel = true; };
+                c.NewWindowRequested += (s, a) => { a.Handled = true; };
+                c.WebMessageReceived += OnUi;
+                ui.KeyDown += OnKeys;
+                ApplyProfile(c.Profile);
+                c.Navigate("https://ui.tenseim.invalid/index.html");
+                slow.Start();
+                await SetupShield();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Не удалось запустить движок WebView2.\n\n" + ex.Message, "TenseiM", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Close();
+            }
+        }
+
+        async Task SetupShield()
+        {
+            try
+            {
+                var list = await ui.CoreWebView2.Profile.GetBrowserExtensionsAsync();
+                shield = list.FirstOrDefault(x => x.Name == "TenseiM Shield");
+                if (shield == null) shield = await ui.CoreWebView2.Profile.AddBrowserExtensionAsync(Path.Combine(root, "shield"));
+                await ApplyShield();
+            }
+            catch (Exception ex) { Toast("Блокировка рекламы не запустилась: " + ex.Message); }
+        }
+
+        async Task ApplyShield()
+        {
+            bool want = Bool(settings, "shield", true);
+            if (shield != null && shield.IsEnabled != want) await shield.EnableAsync(want);
+        }
+
+        void ApplyProfile(CoreWebView2Profile p)
+        {
+            string tr = Str(settings, "tracking", "balanced");
+            p.PreferredTrackingPreventionLevel = tr == "strict" ? CoreWebView2TrackingPreventionLevel.Strict
+                : tr == "basic" ? CoreWebView2TrackingPreventionLevel.Basic : CoreWebView2TrackingPreventionLevel.Balanced;
+            string sc = Str(settings, "scheme", "dark");
+            p.PreferredColorScheme = sc == "light" ? CoreWebView2PreferredColorScheme.Light
+                : sc == "auto" ? CoreWebView2PreferredColorScheme.Auto : CoreWebView2PreferredColorScheme.Dark;
+        }
+
+        void Boot()
+        {
+            if (uiReady) { SendInit(); return; }
+            uiReady = true;
+            var ses = Read<Dictionary<string, object>>("session.json");
+            if (ses != null && ses.ContainsKey("tabs"))
+            {
+                bool all = Str(settings, "startup", "restore") == "restore";
+                foreach (object o in (System.Collections.IEnumerable)ses["tabs"])
+                {
+                    var d = o as Dictionary<string, object>;
+                    if (d == null || (!all && !Bool(d, "pinned", false))) continue;
+                    Tab t = new Tab { Id = nextId++, Url = Str(d, "url", ""), Title = Str(d, "title", ""), Pinned = Bool(d, "pinned", false), Asleep = true };
+                    t.Fav = FavFor(t.Url);
+                    if (t.Internal) t.Asleep = false;
+                    tabs.Add(t);
+                }
+            }
+            SendInit();
+            if (startUrl != null) NewTab(startUrl, false, true);
+            else if (tabs.Count == 0 || Str(settings, "startup", "restore") != "restore") NewTab("", false, true);
+            else Activate(tabs[Math.Max(0, Math.Min(tabs.Count - 1, (int)Num(ses, "active", 0)))]);
+            WarmUp(2500);
+        }
+
+        void SendInit()
+        {
+            Post(new { t = "init", settings = settings, bookmarks = bookmarks, favs = favHosts, version = CoreWebView2Environment.GetAvailableBrowserVersionString(), max = WindowState == FormWindowState.Maximized });
+            tabsDirty = true; Flush();
+        }
+
+        // ---------- вкладки ----------
+        Tab NewTab(string url, bool priv, bool activate, Tab after = null)
+        {
+            Tab t = new Tab { Id = nextId++, Private = priv };
+            int at = after != null ? tabs.IndexOf(after) + 1 : tabs.Count;
+            int pins = tabs.Count(x => x.Pinned);
+            tabs.Insert(Math.Max(at, pins), t);
+            if (!string.IsNullOrEmpty(url)) Go(t, url);
+            if (activate) Activate(t); else Dirty();
+            return t;
+        }
+
+        void Go(Tab t, string text)
+        {
+            string u = Resolve(text);
+            if (u == "") return;
+            if (u.StartsWith("tensei:")) { t.Url = u; Dirty(); return; }
+            if (t.Core != null) { t.Core.Navigate(u); return; }
+            t.Url = u; t.Title = ""; t.Fav = FavFor(u); t.Loading = true; t.Asleep = false;
+            Open(t, u);
+            Dirty();
+        }
+
+        async void Open(Tab t, string url)
+        {
+            try
+            {
+                if (await MakeView(t)) t.Core.Navigate(url);
+            }
+            catch (Exception ex) { t.Loading = false; Toast("Не удалось открыть: " + ex.Message); Dirty(); }
+        }
+
+        async Task<bool> MakeView(Tab t)
+        {
+            if (t.View != null) return false; // уже создаётся
+            if (!t.Private && spare != null)
+            {
+                WebView2 s = spare; spare = null;
+                t.View = s; t.Ready = false;
+                s.Bounds = PageRect();
+                Wire(t, s);
+                if (t == active) s.Visible = true;
+                WarmUp(1500);
+                return true;
+            }
+            WebView2 v = new WebView2();
+            t.View = v; t.Ready = false;
+            Controls.Add(v);
+            v.SendToBack();
+            v.Bounds = PageRect();
+            CoreWebView2ControllerOptions o = env.CreateCoreWebView2ControllerOptions();
+            o.IsInPrivateModeEnabled = t.Private;
+            await v.EnsureCoreWebView2Async(env, o);
+            if (t.Closed || t.View != v) { v.Dispose(); return false; }
+            Wire(t, v);
+            if (t != active) v.Visible = false;
+            return true;
+        }
+
+        void Wire(Tab t, WebView2 v)
+        {
+            CoreWebView2 c = v.CoreWebView2;
+            c.Settings.IsWebMessageEnabled = false;
+            c.Settings.AreHostObjectsAllowed = false;
+            c.Settings.IsPasswordAutosaveEnabled = Bool(settings, "savePw", false);
+            c.Settings.IsGeneralAutofillEnabled = Bool(settings, "autofill", true);
+            c.IsMuted = t.Muted;
+            if (t.Private) ApplyProfile(c.Profile);
+            v.KeyDown += OnKeys;
+            c.NavigationStarting += (s, a) => { t.Loading = true; Dirty(); };
+            c.ContentLoading += (s, a) => Reveal(t);
+            c.SourceChanged += (s, a) => { if (c.Source != "about:blank" || t.Url == "") t.Url = c.Source; t.Fav = FavFor(t.Url); Dirty(); };
+            c.HistoryChanged += (s, a) => Dirty();
+            c.DocumentTitleChanged += (s, a) => { t.Title = c.DocumentTitle; Record(t); Dirty(); };
+            c.NavigationCompleted += (s, a) => { t.Loading = false; Reveal(t); if (a.IsSuccess) Record(t); Dirty(); };
+            c.IsDocumentPlayingAudioChanged += (s, a) => { t.Audio = c.IsDocumentPlayingAudio; Dirty(); };
+            c.FaviconChanged += async (s, a) =>
+            {
+                try
+                {
+                    string page = c.Source;
+                    if (string.IsNullOrEmpty(c.FaviconUri)) return;
+                    using (Stream st = await c.GetFaviconAsync(CoreWebView2FaviconImageFormat.Png))
+                    using (MemoryStream ms = new MemoryStream())
+                    {
+                        if (st == null) return;
+                        st.CopyTo(ms);
+                        if (ms.Length == 0 || ms.Length > 60000) return;
+                        byte[] png = ms.ToArray();
+                        string fh = Host(page);
+                        if (t.Private || !Regex.IsMatch(fh, "^[a-z0-9.-]+$")) { t.Fav = "data:image/png;base64," + Convert.ToBase64String(png); Dirty(); return; }
+                        int hash = png.Aggregate(png.Length, (x, b) => unchecked(x * 31 + b)), had;
+                        if (!favHash.TryGetValue(fh, out had) || had != hash)
+                        {
+                            string file = Path.Combine(dir, "fav", "_" + fh + ".png");
+                            await Task.Run(() => File.WriteAllBytes(file, png));
+                            favHash[fh] = hash;
+                            if (favHosts.Add(fh)) Post(new { t = "fav", h = fh });
+                        }
+                        string fresh = FavFor(page);
+                        if (Host(t.Url) == fh && t.Fav != fresh) { t.Fav = fresh; Dirty(); }
+                    }
+                }
+                catch { }
+            };
+            c.NewWindowRequested += async (s, a) =>
+            {
+                if (!a.IsUserInitiated && Bool(settings, "popups", true)) { a.Handled = true; Toast("Заблокировано всплывающее окно"); return; }
+                CoreWebView2Deferral d = a.GetDeferral();
+                try
+                {
+                    Tab n = new Tab { Id = nextId++, Private = t.Private, Url = a.Uri, Loading = true };
+                    tabs.Insert(tabs.IndexOf(t) + 1, n);
+                    if (n.Url == "" ) n.Url = "about:blank";
+                    a.Handled = true;
+                    Activate(n);
+                    if (await MakeView(n)) a.NewWindow = n.Core;
+                }
+                catch (Exception ex) { Toast("Не удалось открыть окно: " + ex.Message); }
+                finally { d.Complete(); }
+            };
+            c.WindowCloseRequested += (s, a) => BeginInvoke((Action)(() => CloseTab(t)));
+            c.ContainsFullScreenElementChanged += (s, a) => { if (t == active) SetFull(c.ContainsFullScreenElement); };
+            c.DownloadStarting += (s, a) => { a.Handled = true; Track(a.DownloadOperation, t.Private); };
+            c.ProcessFailed += (s, a) =>
+            {
+                if (a.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) { Toast("Страница упала, перезагружаю"); BeginInvoke((Action)(() => { try { c.Reload(); } catch { } })); }
+                else if (a.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) BeginInvoke((Action)Restart);
+            };
+        }
+
+        bool restarting;
+        void Restart()
+        {
+            if (restarting || IsDisposed) return;
+            restarting = true;
+            MessageBox.Show(this, "Движок неожиданно остановился. Вкладки сохранены — запусти TenseiM ещё раз.", "TenseiM");
+            Close();
+        }
+
+        void Reveal(Tab t)
+        {
+            if (t.Ready) return;
+            t.Ready = true;
+            if (t == active) { LayoutAll(); if (t.View != null) Focus(t.View); }
+            Dirty();
+        }
+
+        void Activate(Tab t)
+        {
+            if (full) SetFull(false);
+            Tab old = active;
+            active = t;
+            t.Last = DateTime.UtcNow;
+            if (old != null && old != t) { old.Last = DateTime.UtcNow; }
+            if (!t.Internal && t.View == null) { t.Loading = true; t.Asleep = false; Open(t, t.Url); }
+            if (t.View != null)
+            {
+                t.Asleep = false;
+                t.View.Bounds = PageRect();
+                t.View.Visible = true;
+                if (t.Core != null) try { t.Core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal; } catch { }
+            }
+            LayoutAll();
+            foreach (Tab x in tabs)
+                if (x != t && x.View != null && x.View.Visible && x.Core != null)
+                    x.View.Visible = false;
+            if (t.Ready && t.View != null) Focus(t.View); else if (ui != null) Focus(ui);
+            Dirty();
+        }
+
+        void CloseTab(Tab t)
+        {
+            if (t == null || t.Closed) return;
+            int i = tabs.IndexOf(t);
+            t.Closed = true;
+            tabs.Remove(t);
+            if (!t.Private && !t.Internal)
+            {
+                closed.Add(new Dictionary<string, object> { { "url", t.Url }, { "title", t.Title }, { "at", i } });
+                if (closed.Count > 25) closed.RemoveAt(0);
+            }
+            if (t == active)
+            {
+                if (full) SetFull(false);
+                active = null;
+                if (tabs.Count == 0) NewTab("", false, true);
+                else Activate(tabs[Math.Min(i, tabs.Count - 1)]);
+            }
+            Drop(t);
+            Dirty();
+        }
+
+        void Drop(Tab t)
+        {
+            WebView2 v = t.View;
+            t.View = null; t.Ready = false; t.Audio = false;
+            if (v == null) return;
+            Controls.Remove(v);
+            if (v.CoreWebView2 != null) v.Dispose(); // иначе освободит MakeView
+        }
+
+        void Reborn()
+        {
+            if (closed.Count == 0) { Toast("Закрытых вкладок нет"); return; }
+            var d = closed[closed.Count - 1];
+            closed.RemoveAt(closed.Count - 1);
+            Tab t = NewTab(Str(d, "url", ""), false, true);
+            tabs.Remove(t);
+            tabs.Insert(Math.Max(tabs.Count(x => x.Pinned), Math.Min(tabs.Count, (int)Num(d, "at", 0))), t);
+            Dirty();
+        }
+
+        void Internal(string page)
+        {
+            string u = "tensei:" + page;
+            Tab t = tabs.FirstOrDefault(x => x.Url == u);
+            if (t == null && active != null && active.Url == "") { t = active; t.Url = u; }
+            if (t == null) { t = NewTab("", false, false, active); t.Url = u; }
+            Activate(t);
+        }
+
+        // ---------- экономия ресурсов ----------
+        bool Quiet(Tab t) { return t != active && t.View != null && t.Core != null && !t.Audio && !t.Loading && !t.Core.ContainsFullScreenElement; }
+
+        async Task Sleep(Tab t)
+        {
+            if (!Quiet(t) || t.Asleep) return;
+            try
+            {
+                t.View.Visible = false;
+                bool ok = await t.Core.TrySuspendAsync();
+                if (ok && t != active) { t.Core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low; t.Asleep = true; Dirty(); }
+            }
+            catch { }
+        }
+
+        async void SlowTick()
+        {
+            slowTicks++;
+            SaveAll(false);
+            int min = (int)Num(settings, "sleepMin", 5);
+            if (min > 0)
+                foreach (Tab t in tabs.ToArray())
+                    if (!t.Asleep && Quiet(t) && (DateTime.UtcNow - t.Last).TotalMinutes >= min) await Sleep(t);
+            double limit = Num(settings, "memLimit", 0);
+            if (limit > 0 && slowTicks % 2 == 0)
+            {
+                double used = (await Usage())[0];
+                if (used > limit)
+                {
+                    // Сначала усыпляем. Выгружаем только то, что давно не открывали, иначе возврат к вкладке выглядит как зависание.
+                    Tab nap = tabs.Where(x => Quiet(x) && !x.Asleep && (DateTime.UtcNow - x.Last).TotalSeconds > 60).OrderBy(x => x.Last).FirstOrDefault();
+                    if (nap != null) await Sleep(nap);
+                    else
+                    {
+                        Tab victim = tabs.Where(x => Quiet(x) && !x.Pinned && (DateTime.UtcNow - x.Last).TotalMinutes > 10).OrderBy(x => x.Last).FirstOrDefault();
+                        if (victim != null) { Drop(victim); victim.Asleep = true; Dirty(); }
+                    }
+                }
+            }
+        }
+
+        // [память МБ, процессор %]
+        async Task<double[]> Usage()
+        {
+            if (measuring) return lastUsage;
+            measuring = true;
+            try
+            {
+                var ids = new List<int> { Process.GetCurrentProcess().Id };
+                try { ids.AddRange(env.GetProcessInfos().Select(p => p.ProcessId)); } catch { }
+                return lastUsage = await Task.Run(() =>
+                {
+                    double mem = 0, cpu = 0;
+                    DateTime now = DateTime.UtcNow;
+                    double span = Math.Max(1, (now - cpuAt).TotalMilliseconds) * Environment.ProcessorCount;
+                    foreach (int id in ids)
+                        try
+                        {
+                            using (Process p = Process.GetProcessById(id))
+                            {
+                                mem += p.PrivateMemorySize64 / 1048576.0;
+                                TimeSpan t = p.TotalProcessorTime, was;
+                                if (cpuPrev.TryGetValue(id, out was)) cpu += (t - was).TotalMilliseconds / span * 100;
+                                cpuPrev[id] = t;
+                            }
+                        }
+                        catch { }
+                    cpuAt = now;
+                    return new[] { mem, cpu };
+                });
+            }
+            finally { measuring = false; }
+        }
+        bool measuring;
+        double[] lastUsage = { 0, 0 };
+
+        // Держим одну пустую вкладку наготове: новая страница открывается без ожидания запуска движка.
+        WebView2 spare;
+        bool warming;
+        async void WarmUp(int delay)
+        {
+            if (warming || spare != null || !Bool(settings, "warm", true)) return;
+            warming = true;
+            try
+            {
+                await Task.Delay(delay);
+                if (IsDisposed || !uiReady) return;
+                WebView2 v = new WebView2 { Visible = false };
+                Controls.Add(v);
+                v.SendToBack();
+                v.Bounds = PageRect();
+                await v.EnsureCoreWebView2Async(env, env.CreateCoreWebView2ControllerOptions());
+                if (IsDisposed || !uiReady) { v.Dispose(); return; }
+                spare = v;
+            }
+            catch { }
+            finally { warming = false; }
+        }
+        // ---------- сообщения от интерфейса ----------
+        async void OnUi(object s, CoreWebView2WebMessageReceivedEventArgs e)
+        {
+            try
+            {
+                var m = js.Deserialize<Dictionary<string, object>>(e.WebMessageAsJson);
+                Tab t = m.ContainsKey("id") ? tabs.FirstOrDefault(x => x.Id == (int)Num(m, "id", -1)) : active;
+                if (t == null && m.ContainsKey("id")) return; // вкладку уже закрыли
+                switch (Str(m, "cmd", ""))
+                {
+                    case "ready": Boot(); break;
+                    case "layout": ReadLayout(m); break;
+                    case "newTab": NewTab(Str(m, "url", ""), Bool(m, "private", false), !Bool(m, "back", false)); break;
+                    case "close": CloseTab(t); break;
+                    case "closeOthers": foreach (Tab x in tabs.ToArray()) if (x != t && !x.Pinned) CloseTab(x); Activate(t); break;
+                    case "activate": Activate(t); break;
+                    case "move":
+                        tabs.Remove(t);
+                        int pins = tabs.Count(x => x.Pinned), to = (int)Num(m, "index", 0);
+                        to = t.Pinned ? Math.Min(to, pins) : Math.Max(to, pins);
+                        tabs.Insert(Math.Max(0, Math.Min(tabs.Count, to)), t);
+                        Dirty(); break;
+                    case "pin":
+                        t.Pinned = !t.Pinned; tabs.Remove(t);
+                        tabs.Insert(tabs.Count(x => x.Pinned), t);
+                        Dirty(); break;
+                    case "mute": t.Muted = !t.Muted; if (t.Core != null) t.Core.IsMuted = t.Muted; Dirty(); break;
+                    case "dup": NewTab(t.Url, t.Private, true, t); break;
+                    case "sleep": await Sleep(t); break;
+                    case "sleepAll":
+                        int n = 0;
+                        foreach (Tab x in tabs.ToArray()) { bool was = x.Asleep; await Sleep(x); if (x.Asleep && !was) n++; }
+                        Toast(n == 0 ? "Усыплять нечего: фон уже спит" : "Усыплено вкладок: " + n); break;
+                    case "reborn": Reborn(); break;
+                    case "open": Internal(Str(m, "page", "settings")); break;
+                    case "nav":
+                        if (t.Url.StartsWith("tensei:")) NewTab(Str(m, "text", ""), false, true, t);
+                        else { Go(t, Str(m, "text", "")); if (t.Ready && t.View != null) Focus(t.View); }
+                        break;
+                    case "back": if (t.Core != null && t.Core.CanGoBack) t.Core.GoBack(); break;
+                    case "forward": if (t.Core != null && t.Core.CanGoForward) t.Core.GoForward(); break;
+                    case "reload": if (t.Core != null) { if (t.Loading) { t.Core.Stop(); t.Loading = false; Dirty(); } else t.Core.Reload(); } break;
+                    case "find": Find(); break;
+                    case "print": if (t.Core != null) t.Core.ShowPrintUI(CoreWebView2PrintDialogKind.Browser); break;
+                    case "devtools": if (t.Core != null) t.Core.OpenDevToolsWindow(); break;
+                    case "zoom":
+                        if (t.View != null && t.Core != null)
+                        {
+                            double d = Num(m, "d", 0);
+                            t.View.ZoomFactor = d == 0 ? 1 : Math.Max(0.3, Math.Min(4, Math.Round(t.View.ZoomFactor + d, 2)));
+                            Post(new { t = "zoom", v = Math.Round(t.View.ZoomFactor * 100) });
+                        }
+                        break;
+                    case "settings":
+                        settings = (Dictionary<string, object>)m["data"];
+                        Color bg = Hex(Str(settings, "base", "#120f17"));
+                        if (bg != BackColor) { BackColor = bg; ui.DefaultBackgroundColor = bg; }
+                        ApplyProfile(ui.CoreWebView2.Profile);
+                        foreach (Tab x in tabs) if (x.Core != null)
+                            {
+                                x.Core.Settings.IsPasswordAutosaveEnabled = Bool(settings, "savePw", false);
+                                x.Core.Settings.IsGeneralAutofillEnabled = Bool(settings, "autofill", true);
+                                if (x.Private) ApplyProfile(x.Core.Profile);
+                            }
+                        Save("settings.json", settings);
+                        await ApplyShield();
+                        break;
+                    case "bookmark":
+                        string bu = Str(m, "url", "");
+                        var bk = bookmarks.FirstOrDefault(x => Str(x, "u", "") == bu);
+                        if (bk != null) bookmarks.Remove(bk);
+                        else if (bu != "") bookmarks.Add(new Dictionary<string, object> { { "u", bu }, { "t", Str(m, "title", bu) } });
+                        Save("bookmarks.json", bookmarks.ToArray());
+                        Post(new { t = "bookmarks", list = bookmarks });
+                        break;
+                    case "suggest": Post(new { t = "suggest", seq = Num(m, "seq", 0), list = Suggest(Str(m, "q", "")) }); break;
+                    case "history":
+                        string q = Str(m, "q", "").ToLowerInvariant();
+                        Post(new { t = "history", list = Enumerable.Reverse(history).Where(h => q == "" || Str(h, "u", "").ToLowerInvariant().Contains(q) || Str(h, "t", "").ToLowerInvariant().Contains(q)).Take(600).ToArray() });
+                        break;
+                    case "historyDel":
+                        double when = Num(m, "d", 0); string hu = Str(m, "url", "");
+                        history.RemoveAll(h => Num(h, "d", 0) == when && Str(h, "u", "") == hu); saveHistory = true; break;
+                    case "top": Post(new { t = "top", list = TopSites() }); break;
+                    case "clear":
+                        if (Bool(m, "history", false)) { downloads.RemoveAll(x => x.Done); SaveDownloads(); dlDirty = true; Kick(); }
+                        await ClearData(m); break;
+                    case "wall": PickWall(); break;
+                    case "perf":
+                        double[] us = await Usage();
+                        Post(new { t = "perf", mem = Math.Round(us[0]), cpu = Math.Round(us[1], 1), total = tabs.Count, asleep = tabs.Count(x => x.Asleep), live = tabs.Count(x => x.View != null && !x.Asleep) });
+                        break;
+                    case "dl": DlCommand((int)Num(m, "dl", 0), Str(m, "act", "")); break;
+                    case "downloads": dlDirty = true; Flush(); break;
+                    case "win":
+                        string w = Str(m, "act", "");
+                        if (w == "min") WindowState = FormWindowState.Minimized;
+                        else if (w == "max") WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
+                        else if (w == "close") Close();
+                        else if (w == "full") SetFull(!full);
+                        else if (w == "top") { Native.ReleaseCapture(); Native.PostMessage(Handle, 0xA1, new IntPtr(12), IntPtr.Zero); }
+                        break;
+                }
+            }
+            catch (Exception ex) { Toast("Ошибка: " + ex.Message); }
+        }
+
+        async Task ClearData(Dictionary<string, object> m)
+        {
+            CoreWebView2BrowsingDataKinds k = 0;
+            if (Bool(m, "history", false)) { history.Clear(); topCache = null; favHosts.Clear(); favHash.Clear(); foreach (string x in Directory.GetFiles(Path.Combine(dir, "fav"))) try { File.Delete(x); } catch { } closed.Clear(); saveHistory = true; k |= CoreWebView2BrowsingDataKinds.BrowsingHistory; }
+            if (Bool(m, "cache", false)) k |= CoreWebView2BrowsingDataKinds.DiskCache | CoreWebView2BrowsingDataKinds.CacheStorage;
+            if (Bool(m, "cookies", false)) k |= CoreWebView2BrowsingDataKinds.Cookies | CoreWebView2BrowsingDataKinds.AllDomStorage;
+            if (k != 0) await ui.CoreWebView2.Profile.ClearBrowsingDataAsync(k);
+            SaveAll();
+            Toast("Данные очищены");
+        }
+
+        void PickWall()
+        {
+            using (OpenFileDialog d = new OpenFileDialog { Filter = "Картинки|*.jpg;*.jpeg;*.png;*.webp;*.gif;*.bmp", Title = "Фон стартовой страницы" })
+            {
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                string folder = Path.Combine(dir, "wall");
+                string name = "wall-" + DateTime.UtcNow.Ticks + Path.GetExtension(d.FileName).ToLowerInvariant();
+                File.Copy(d.FileName, Path.Combine(folder, name), true);
+                foreach (string f in Directory.GetFiles(folder, "wall-*")) if (Path.GetFileName(f) != name) try { File.Delete(f); } catch { }
+                Post(new { t = "wall", name = name });
+            }
+        }
+
+        // ---------- загрузки ----------
+        static double Now() { return Math.Floor((DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds); }
+        void SaveDownloads()
+        {
+            Save("downloads.json", downloads.Where(d => d.Done && !d.Private).Take(200).Select(d => new { f = d.File, h = d.Host, s = d.Size, d = d.Date }).ToArray());
+        }
+
+        void Track(CoreWebView2DownloadOperation op, bool priv)
+        {
+            Download dl = new Download { Id = nextId++, Op = op, File = op.ResultFilePath, Host = Host(op.Uri), Date = Now(), Private = priv };
+            downloads.Insert(0, dl);
+            op.BytesReceivedChanged += (s, a) => { dlDirty = true; Kick(); };
+            op.StateChanged += (s, a) =>
+            {
+                dlDirty = true; Kick();
+                if (op.State == CoreWebView2DownloadState.Completed) { dl.File = op.ResultFilePath; dl.Size = (double)op.BytesReceived; Toast("Загружено: " + Path.GetFileName(op.ResultFilePath)); SaveDownloads(); }
+            };
+            Toast("Загрузка: " + Path.GetFileName(op.ResultFilePath));
+            dlDirty = true; Kick();
+        }
+
+        void DlCommand(int id, string act)
+        {
+            if (act == "folder") { Process.Start("explorer.exe", "\"" + ui.CoreWebView2.Profile.DefaultDownloadFolderPath + "\""); return; }
+            if (act == "clear") { downloads.RemoveAll(x => !x.Running && !(x.Op != null && x.Op.CanResume)); SaveDownloads(); dlDirty = true; Kick(); return; }
+            Download d = downloads.FirstOrDefault(x => x.Id == id);
+            if (d == null) return;
+            string f = d.Op == null ? d.File : d.Op.ResultFilePath;
+            if (act == "remove") { downloads.Remove(d); SaveDownloads(); }
+            else if (d.Op != null && act == "cancel") d.Op.Cancel();
+            else if (d.Op != null && act == "pause") d.Op.Pause();
+            else if (d.Op != null && act == "resume") d.Op.Resume();
+            else if (!File.Exists(f)) Toast("Файл перемещён или удалён");
+            else if (act == "show") Process.Start("explorer.exe", "/select,\"" + f + "\"");
+            else if (act == "file" && d.Done) Process.Start(new ProcessStartInfo(f) { UseShellExecute = true });
+            dlDirty = true; Kick();
+        }
+
+        // ---------- клавиши ----------
+        void OnKeys(object s, KeyEventArgs e)
+        {
+            bool c = e.Control, sh = e.Shift, a = e.Alt;
+            Keys k = e.KeyCode;
+            Action act = null;
+            if (c && a) return; // AltGr
+            if (c && sh && k == Keys.T) act = Reborn;
+            else if (c && sh && k == Keys.N) act = () => NewTab("", true, true);
+            else if (c && sh && k == Keys.B) act = () => Post(new { t = "sidebar" });
+            else if (c && sh && k == Keys.Delete) act = () => Internal("settings");
+            else if (c && k == Keys.Tab) act = () => Step(sh ? -1 : 1);
+            else if (c && !sh && k == Keys.T) act = () => NewTab("", false, true);
+            else if (c && !sh && (k == Keys.W || k == Keys.F4)) act = () => CloseTab(active);
+            else if ((c && !sh && k == Keys.L) || k == Keys.F6 || (a && k == Keys.D)) act = FocusOmni;
+            else if (c && !sh && k == Keys.H) act = () => Internal("history");
+            else if (c && !sh && k == Keys.J) act = () => Internal("downloads");
+            else if (c && !sh && k == Keys.D) act = () => Post(new { t = "star" });
+            else if (c && !sh && k == Keys.F) act = Find;
+            else if (c && k == Keys.Oemcomma) act = () => Internal("settings");
+            else if (c && !sh && k >= Keys.D1 && k <= Keys.D9) act = () => Activate(k == Keys.D9 ? tabs[tabs.Count - 1] : tabs[Math.Min(tabs.Count - 1, k - Keys.D1)]);
+            else if (k == Keys.F11) act = () => SetFull(!full);
+            else if (s == ui && (k == Keys.F5 || (c && k == Keys.R))) act = () => { if (active != null && active.Core != null) active.Core.Reload(); };
+            else if (s == ui && k == Keys.F12) act = () => { if (active != null && active.Core != null) active.Core.OpenDevToolsWindow(); };
+            else if (s == ui && c && k == Keys.P) act = () => { if (active != null && active.Core != null) active.Core.ShowPrintUI(CoreWebView2PrintDialogKind.Browser); };
+            else if (a && k == Keys.Left) act = () => { if (active.Core != null && active.Core.CanGoBack) active.Core.GoBack(); };
+            else if (a && k == Keys.Right) act = () => { if (active.Core != null && active.Core.CanGoForward) active.Core.GoForward(); };
+            if (act == null) return;
+            e.Handled = true;
+            BeginInvoke(act);
+        }
+
+        static void Focus(Control c)
+        {
+#if !TEST
+            c.Focus();
+#endif
+        }
+
+        void Step(int d) { int i = tabs.IndexOf(active); Activate(tabs[(i + d + tabs.Count) % tabs.Count]); }
+        void FocusOmni() { if (full) SetFull(false); Focus(ui); Post(new { t = "omni" }); }
+
+        async void Find()
+        {
+            if (active == null || active.Core == null) return;
+            try
+            {
+                Focus(active.View);
+                CoreWebView2FindOptions o = env.CreateFindOptions();
+                o.FindTerm = "";
+                await active.Core.Find.StartAsync(o);
+            }
+            catch (Exception ex) { Toast("Поиск недоступен: " + ex.Message); }
+        }
+
+        // ---------- раскладка ----------
+        void ReadLayout(Dictionary<string, object> m)
+        {
+            insL = Num(m, "l", 0); insT = Num(m, "top", 0); insR = Num(m, "r", 0); insB = Num(m, "b", 0);
+            holeL = Num(m, "hl", insL); holeR = Num(m, "hr", insR);
+            radius = Num(m, "radius", 0); dpr = Num(m, "dpr", 1); cut = Bool(m, "cut", false); popRadius = Num(m, "pr", 14);
+            popups.Clear();
+            foreach (object o in (System.Collections.IEnumerable)m["pops"])
+            {
+                var p = (Dictionary<string, object>)o;
+                popups.Add(new RectangleF((float)(Num(p, "x", 0) * dpr), (float)(Num(p, "y", 0) * dpr), (float)(Num(p, "w", 0) * dpr), (float)(Num(p, "h", 0) * dpr)));
+            }
+            LayoutAll();
+        }
+
+        Rectangle PageRect() { return Inset(insL, insR); }
+        Rectangle Inset(double il, double ir)
+        {
+            Size c = ClientSize;
+            if (full) return new Rectangle(Point.Empty, c);
+            int l = (int)Math.Round(il * dpr), t = (int)Math.Round(insT * dpr), r = (int)Math.Round(ir * dpr), b = (int)Math.Round(insB * dpr);
+            return new Rectangle(l, t, Math.Max(50, c.Width - l - r), Math.Max(50, c.Height - t - b));
+        }
+
+        static GraphicsPath Round(RectangleF r, float rad, bool cut)
+        {
+            GraphicsPath p = new GraphicsPath();
+            if (cut && rad >= 1)
+            {
+                p.AddPolygon(new[] { new PointF(r.X + rad, r.Y), new PointF(r.Right, r.Y), new PointF(r.Right, r.Bottom - rad), new PointF(r.Right - rad, r.Bottom), new PointF(r.X, r.Bottom), new PointF(r.X, r.Y + rad) });
+                return p;
+            }
+            float d = Math.Min(rad * 2, Math.Min(r.Width, r.Height));
+            if (d < 2) { p.AddRectangle(r); return p; }
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
+        void LayoutAll()
+        {
+            if (ui == null || WindowState == FormWindowState.Minimized) return;
+            Rectangle page = PageRect(), hole = Inset(holeL, holeR);
+            bool web = active != null && active.View != null && active.Ready && !active.Internal;
+            if (active != null && active.View != null && active.View.Bounds != page) active.View.Bounds = page;
+            if (full && web) { if (ui.Visible) ui.Visible = false; return; }
+            if (!ui.Visible) ui.Visible = true;
+            if (ui.Bounds != ClientRectangle) ui.Bounds = ClientRectangle;
+            string key = web + "|" + page + hole + "|" + ClientSize + "|" + radius + "|" + cut + "|" + string.Join(";", popups);
+            if (key == shapeKey && Controls.GetChildIndex(ui) == 0) return;
+            shapeKey = key;
+            Region old = ui.Region;
+            if (!web) { if (old != null) ui.Region = null; }
+            else
+            {
+                // Интерфейс лежит поверх страницы, в нём вырезано «окно» под сайт.
+                Region g = new Region(ClientRectangle);
+                using (GraphicsPath gp = Round(hole, (float)(radius * dpr), cut)) g.Exclude(gp);
+                foreach (RectangleF p in popups) using (GraphicsPath pp = Round(p, (float)(popRadius * dpr), cut)) g.Union(pp);
+                ui.Region = g;
+            }
+            if (old != null) old.Dispose();
+            if (Controls.GetChildIndex(ui) != 0) ui.BringToFront();
+        }
+
+        void SetFull(bool on)
+        {
+            if (on == full) return;
+            full = on;
+            if (on)
+            {
+                beforeFull = WindowState;
+                if (WindowState == FormWindowState.Maximized) WindowState = FormWindowState.Normal;
+                savedBounds = Bounds;
+                FormBorderStyle = FormBorderStyle.None;
+                Bounds = Screen.FromHandle(Handle).Bounds;
+            }
+            else
+            {
+                FormBorderStyle = FormBorderStyle.Sizable;
+                Bounds = savedBounds;
+                WindowState = beforeFull;
+                if (active != null && active.Core != null && active.Core.ContainsFullScreenElement)
+                { var ignore = active.Core.ExecuteScriptAsync("document.exitFullscreen()"); }
+            }
+            LayoutAll();
+            Post(new { t = "full", on = on });
+        }
+        Rectangle savedBounds, normal;
+        FormWindowState lastState = FormWindowState.Normal;
+
+        // WinForms при возврате из развёрнутого вида прибавляет высоту заголовка, которого у нас нет.
+        void KeepSize()
+        {
+            if (full) return;
+            FormWindowState was = lastState;
+            lastState = Native.IsZoomed(Handle) ? FormWindowState.Maximized : Native.IsIconic(Handle) ? FormWindowState.Minimized : FormWindowState.Normal;
+            if (lastState != FormWindowState.Normal) return;
+            if (was == FormWindowState.Normal) { if (!fixing) normal = Bounds; return; }
+            fixing = true;
+            BeginInvoke((Action)(() =>
+            {
+                fixing = false;
+                int dw = Width - normal.Width, dh = Height - normal.Height;
+                if (WindowState == FormWindowState.Normal && dw >= 0 && dw < 30 && dh > 0 && dh < 90) Size = normal.Size;
+                else if (WindowState == FormWindowState.Normal) normal = Bounds;
+            }));
+        }
+        bool fixing;
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            KeepSize();
+            if (ui == null) return;
+            bool min = WindowState == FormWindowState.Minimized;
+            if (active != null && active.View != null && active.Core != null && active.View.Visible == min) active.View.Visible = !min;
+            if (min) { ui.Visible = false; return; }
+            LayoutAll();
+            bool mx = WindowState == FormWindowState.Maximized;
+            if (mx != sentMax) { sentMax = mx; Post(new { t = "max", on = mx }); }
+        }
+
+        protected override void OnActivated(EventArgs e) { base.OnActivated(e); Post(new { t = "focus", on = true }); }
+        protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); Post(new { t = "focus", on = false }); }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x83 && m.WParam != IntPtr.Zero && FormBorderStyle == FormBorderStyle.Sizable)
+            {
+                Native.RECT r = (Native.RECT)Marshal.PtrToStructure(m.LParam, typeof(Native.RECT));
+                int top = r.Top;
+                base.WndProc(ref m);
+                r = (Native.RECT)Marshal.PtrToStructure(m.LParam, typeof(Native.RECT));
+                uint dpi = 96; try { dpi = Native.GetDpiForWindow(Handle); } catch { }
+                r.Top = top + (Native.IsZoomed(Handle) ? Native.GetSystemMetricsForDpi(33, dpi) + Native.GetSystemMetricsForDpi(92, dpi) : 0);
+                Marshal.StructureToPtr(r, m.LParam, false);
+                m.Result = IntPtr.Zero;
+                return;
+            }
+            if (m.Msg == 0x2E0)
+            {
+                Native.RECT r = (Native.RECT)Marshal.PtrToStructure(m.LParam, typeof(Native.RECT));
+                Native.SetWindowPos(Handle, IntPtr.Zero, r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top, 0x14);
+                return;
+            }
+            if (m.Msg == 0x4A)
+            {
+                Native.COPYDATA d = (Native.COPYDATA)Marshal.PtrToStructure(m.LParam, typeof(Native.COPYDATA));
+                string u = d.Size > 0 ? Marshal.PtrToStringUni(d.Data, d.Size / 2) : "";
+                if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+                Native.SetForegroundWindow(Handle);
+                if (uiReady) BeginInvoke((Action)(() => NewTab(u, false, true)));
+                m.Result = new IntPtr(1);
+                return;
+            }
+            base.WndProc(ref m);
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            int busy = downloads.Count(d => d.Running);
+            if (!restarting && busy > 0 && e.CloseReason == CloseReason.UserClosing &&
+                MessageBox.Show(this, "Ещё идут загрузки: " + busy + ". Закрыть браузер и прервать их?", "TenseiM", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.No) { e.Cancel = true; return; }
+            slow.Stop(); flush.Stop();
+            if (full) SetFull(false);
+            if (uiReady) saveSession = true;
+            SaveAll();
+            Rectangle b = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+            Save("window.json", new { x = b.X, y = b.Y, w = b.Width, h = b.Height, max = WindowState == FormWindowState.Maximized });
+            uiReady = false;
+            try { saver.Wait(5000); } catch { }
+            base.OnFormClosing(e);
+        }
+
+        // ---------- обмен с интерфейсом ----------
+        void Post(object o) { if (uiReady && ui != null && ui.CoreWebView2 != null) try { ui.CoreWebView2.PostWebMessageAsJson(js.Serialize(o)); } catch { } }
+        void Toast(string text) { Post(new { t = "toast", text = text }); }
+        void Dirty() { tabsDirty = true; saveSession = true; Kick(); }
+        void Kick() { if (!flush.Enabled) flush.Start(); }
+
+        void Flush()
+        {
+            if (tabsDirty && uiReady)
+            {
+                tabsDirty = false;
+                Post(new
+                {
+                    t = "tabs",
+                    active = active == null ? 0 : active.Id,
+                    closed = closed.Count,
+                    list = tabs.Select(x => new
+                    {
+                        id = x.Id, url = x.Url, title = x.Title, fav = x.Fav, loading = x.Loading, pinned = x.Pinned, priv = x.Private,
+                        muted = x.Muted, audio = x.Audio, ready = x.Ready, asleep = x.Asleep,
+                        back = x.Core != null && x.Core.CanGoBack, fwd = x.Core != null && x.Core.CanGoForward
+                    }).ToArray()
+                });
+                Text = active == null || active.Internal || active.Title == "" ? "TenseiM" : active.Title + " — TenseiM";
+            }
+            if (dlDirty && uiReady)
+            {
+                dlDirty = false;
+                Post(new
+                {
+                    t = "downloads",
+                    list = downloads.Select(d => new
+                    {
+                        id = d.Id, name = Path.GetFileName(d.Op == null ? d.File : d.Op.ResultFilePath), host = d.Host, date = d.Date,
+                        got = d.Op == null ? d.Size : (double)d.Op.BytesReceived,
+                        total = d.Op != null && d.Op.TotalBytesToReceive.HasValue ? (double)d.Op.TotalBytesToReceive.Value : 0,
+                        state = d.Op == null ? "Completed" : d.Op.State.ToString(), reason = d.Op == null ? "" : d.Op.InterruptReason.ToString(), can = d.Op != null && d.Op.CanResume
+                    }).ToArray()
+                });
+            }
+        }
+
+        // ---------- адреса, история ----------
+        static readonly Dictionary<string, string> Engines = new Dictionary<string, string> {
+            { "google", "https://www.google.com/search?q=" }, { "yandex", "https://yandex.ru/search/?text=" },
+            { "duck", "https://duckduckgo.com/?q=" }, { "bing", "https://www.bing.com/search?q=" } };
+
+        string Resolve(string s)
+        {
+            s = (s ?? "").Trim();
+            if (s == "") return "";
+            if (s.StartsWith("tensei:")) return s;
+            if (Regex.IsMatch(s, @"^(https?|file|edge|view-source):", RegexOptions.IgnoreCase) || s == "about:blank") return s;
+            if (Regex.IsMatch(s, @"^[A-Za-z]:\\") && File.Exists(s)) return new Uri(s).AbsoluteUri;
+            if (!s.Contains(" "))
+            {
+                if (Regex.IsMatch(s, @"^(localhost|\d{1,3}(\.\d{1,3}){3})(:\d+)?([/?#].*)?$", RegexOptions.IgnoreCase)) return "http://" + s;
+                if (Regex.IsMatch(s, @"^([\p{L}\p{N}_-]+\.)+(\p{L}{2,}|xn--[a-z0-9-]+)\.?(:\d+)?([/?#].*)?$", RegexOptions.IgnoreCase)) return "https://" + s;
+            }
+            string e;
+            if (!Engines.TryGetValue(Str(settings, "engine", "google"), out e)) e = Engines["google"];
+            return e + Uri.EscapeDataString(s);
+        }
+
+        static string Host(string u)
+        {
+            Uri x;
+            if (!Uri.TryCreate(u ?? "", UriKind.Absolute, out x)) return "";
+            string n = x.IdnHost.ToLowerInvariant();
+            return n.StartsWith("www.") ? n.Substring(4) : n;
+        }
+
+        string FavFor(string u)
+        {
+            string x = Host(u); int v;
+            if (!favHosts.Contains(x)) return "";
+            return "https://fav.tenseim.invalid/_" + x + ".png" + (favHash.TryGetValue(x, out v) ? "?" + (uint)v : "");
+        }
+
+        void LoadFavs()
+        {
+            string folder = Path.Combine(dir, "fav"), old = Path.Combine(dir, "favicons.json");
+            Directory.CreateDirectory(folder);
+            var was = Read<Dictionary<string, object>>("favicons.json"); // формат версии 1.0
+            if (was != null)
+            {
+                foreach (var p in was)
+                    try { if (Regex.IsMatch(p.Key, "^[a-z0-9.-]+$")) File.WriteAllBytes(Path.Combine(folder, "_" + p.Key + ".png"), Convert.FromBase64String(((string)p.Value).Split(',')[1])); } catch { }
+                try { File.Delete(old); } catch { }
+            }
+            foreach (string x in Directory.GetFiles(folder, "_*.png")) favHosts.Add(Path.GetFileNameWithoutExtension(x).Substring(1));
+        }
+
+        void Record(Tab t)
+        {
+            if (t.Private || !t.Url.StartsWith("http")) return;
+            var last = history.Count > 0 ? history[history.Count - 1] : null;
+            string title = t.Title == "" ? t.Url : t.Title;
+            if (last != null && Str(last, "u", "") == t.Url)
+            {
+                if (Str(last, "t", "") == title) return;
+                history[history.Count - 1] = new Dictionary<string, object> { { "u", t.Url }, { "t", title }, { "d", last["d"] } };
+            }
+            else
+            {
+                history.Add(new Dictionary<string, object> { { "u", t.Url }, { "t", title }, { "d", (double)(long)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds } });
+                if (history.Count > 5000) history.RemoveRange(0, history.Count - 5000);
+            }
+            saveHistory = true;
+        }
+
+        object[] Suggest(string q)
+        {
+            q = q.Trim().ToLowerInvariant();
+            if (q == "") return new object[0];
+            var seen = new HashSet<string>();
+            var res = new List<object>();
+            foreach (Tab t in tabs)
+                if (t != active && !t.Internal && (t.Url + " " + t.Title).ToLowerInvariant().Contains(q) && seen.Add(t.Url) && res.Count < 2)
+                    res.Add(new { k = "tab", id = t.Id, u = t.Url, t = t.Title, f = t.Fav });
+            foreach (var b in bookmarks)
+                if ((Str(b, "u", "") + " " + Str(b, "t", "")).ToLowerInvariant().Contains(q) && seen.Add(Str(b, "u", "")) && res.Count < 4)
+                    res.Add(new { k = "star", u = Str(b, "u", ""), t = Str(b, "t", ""), f = FavFor(Str(b, "u", "")) });
+            var hits = history.Where(h => (Str(h, "u", "") + " " + Str(h, "t", "")).ToLowerInvariant().Contains(q))
+                .GroupBy(h => Str(h, "u", ""))
+                .OrderByDescending(g => (Host(g.Key).StartsWith(q) ? 1000 : 0) + g.Count() * 3 - g.Key.Length / 20).Take(8);
+            foreach (var g in hits) if (res.Count < 6 && seen.Add(g.Key)) res.Add(new { k = "hist", u = g.Key, t = Str(g.Last(), "t", ""), f = FavFor(g.Key) });
+            return res.ToArray();
+        }
+
+        object[] topCache; DateTime topAt;
+        object[] TopSites()
+        {
+            if (topCache != null && (DateTime.UtcNow - topAt).TotalSeconds < 60) return topCache;
+            topAt = DateTime.UtcNow;
+            return topCache = history.GroupBy(h => Host(Str(h, "u", ""))).Where(g => g.Key != "").OrderByDescending(g => g.Count()).Take(8)
+                .Select(g => (object)new { u = new Uri(Str(g.Last(), "u", "")).GetLeftPart(UriPartial.Authority), t = g.Key }).ToArray();
+        }
+
+        // ---------- файлы ----------
+        void SaveAll(bool all = true)
+        {
+            if (saveSession && uiReady)
+            {
+                saveSession = false;
+                var keep = tabs.Where(x => !x.Private).ToList();
+                Save("session.json", new { active = Math.Max(0, keep.IndexOf(active)), tabs = keep.Select(x => new { url = x.Url, title = x.Title, pinned = x.Pinned }).ToArray() });
+            }
+            if (saveHistory && (all || slowTicks % 3 == 0)) { saveHistory = false; Save("history.json", history.ToArray()); }
+        }
+
+        T Read<T>(string name) where T : class
+        {
+            try { string f = Path.Combine(dir, name); return File.Exists(f) ? js.Deserialize<T>(File.ReadAllText(f)) : null; }
+            catch { return null; }
+        }
+
+        Task saver = Task.FromResult(0);
+        void Save(string name, object o)
+        {
+            // Объекты сюда передаются готовыми снимками: после вызова их никто не меняет.
+            saver = saver.ContinueWith(_ =>
+            {
+                try
+                {
+                    string f = Path.Combine(dir, name), tmp = f + ".tmp";
+                    File.WriteAllText(tmp, new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(o), new UTF8Encoding(false));
+                    if (File.Exists(f)) File.Replace(tmp, f, null); else File.Move(tmp, f);
+                }
+                catch (Exception ex) { try { BeginInvoke((Action)(() => Toast("Не удалось сохранить " + name + ": " + ex.Message))); } catch { } }
+            }, TaskScheduler.Default);
+        }
+
+        static string Str(Dictionary<string, object> d, string k, string def) { object o; return d != null && d.TryGetValue(k, out o) && o is string ? (string)o : def; }
+        static bool Bool(Dictionary<string, object> d, string k, bool def) { object o; return d != null && d.TryGetValue(k, out o) && o is bool ? (bool)o : def; }
+        static double Num(Dictionary<string, object> d, string k, double def)
+        {
+            object o;
+            if (d == null || !d.TryGetValue(k, out o) || o == null || o is string || o is bool) return def;
+            try { return Convert.ToDouble(o); } catch { return def; }
+        }
+        static Color Hex(string s) { try { return ColorTranslator.FromHtml(s); } catch { return Color.FromArgb(18, 15, 23); } }
+    }
+
+    static class Native
+    {
+        [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+        [StructLayout(LayoutKind.Sequential)] public struct COPYDATA { public IntPtr Tag; public int Size; public IntPtr Data; }
+        delegate bool EnumProc(IntPtr h, IntPtr l);
+        [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc p, IntPtr l);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetProp(IntPtr h, string s);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SetProp(IntPtr h, string s, IntPtr v);
+        [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, ref COPYDATA l);
+        [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, int m, IntPtr w, IntPtr l);
+        [DllImport("user32.dll")] public static extern bool ReleaseCapture();
+        [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+        [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
+        [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+        [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
+        [DllImport("user32.dll")] public static extern int GetSystemMetricsForDpi(int i, uint dpi);
+        [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
+        [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int s);
+
+        public static void SendToRunning(string key, string url)
+        {
+            EnumWindows((h, l) =>
+            {
+                if (GetProp(h, key) == IntPtr.Zero) return true;
+                IntPtr p = Marshal.StringToHGlobalUni(url);
+                COPYDATA d = new COPYDATA { Size = url.Length * 2, Data = p };
+                SetForegroundWindow(h);
+                SendMessage(h, 0x4A, IntPtr.Zero, ref d);
+                Marshal.FreeHGlobal(p);
+                return false;
+            }, IntPtr.Zero);
+        }
+    }
+}

@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "TenseiM Shield",
+  "version": "1.0",
+  "description": "Блокирует известные рекламные сети и счётчики внутри движка.",
+  "permissions": ["declarativeNetRequest"],
+  "declarative_net_request": {
+    "rule_resources": [{ "id": "ads", "enabled": true, "path": "rules.json" }]
+  }
+}

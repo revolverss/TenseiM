@@ -1,0 +1,25 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "domainType": "thirdParty",
+      "excludedResourceTypes": ["main_frame"],
+      "requestDomains": [
+        "doubleclick.net", "googlesyndication.com", "googleadservices.com", "google-analytics.com", "googletagservices.com",
+        "adservice.google.com", "2mdn.net", "adnxs.com", "adsrvr.org", "adform.net", "adcolony.com", "admixer.net", "adriver.ru",
+        "adfox.ru", "ads.adfox.ru", "an.yandex.ru", "mc.yandex.ru", "yandexadexchange.net", "ads.vk.com", "ad.mail.ru", "top-fwz1.mail.ru",
+        "counter.yadro.ru", "tns-counter.ru", "marketgid.com", "mgid.com", "taboola.com", "outbrain.com", "criteo.com", "criteo.net",
+        "pubmatic.com", "rubiconproject.com", "openx.net", "casalemedia.com", "indexww.com", "smartadserver.com", "teads.tv",
+        "amazon-adsystem.com", "media.net", "moatads.com", "scorecardresearch.com", "quantserve.com", "quantcount.com", "hotjar.com",
+        "mouseflow.com", "crazyegg.com", "fullstory.com", "luckyorange.com", "mixpanel.com", "segment.io", "ads-twitter.com",
+        "analytics.tiktok.com", "ads.linkedin.com", "bidswitch.net", "sharethrough.com", "33across.com", "yieldmo.com",
+        "propellerads.com", "popads.net", "popcash.net", "exoclick.com", "exosrv.com", "juicyads.com", "trafficjunky.net",
+        "adsterra.com", "revcontent.com", "zedo.com", "undertone.com", "gumgum.com", "3lift.com", "lijit.com", "sovrn.com",
+        "bluekai.com", "demdex.net", "krxd.net", "rlcdn.com", "agkn.com", "tapad.com", "mathtag.com", "everesttech.net",
+        "relap.io", "between-digital.com", "buzzoola.com", "otm-r.com", "hybrid.ai", "adhigh.net", "adlooxtracking.com", "doubleverify.com"
+      ]
+    }
+  }
+]

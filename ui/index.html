@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://wall.tenseim.invalid https://fav.tenseim.invalid; style-src 'self' 'unsafe-inline'">
+<title>TenseiM</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="parts.css">
+</head>
+<body>
+<div id="glass" aria-hidden="true"></div>
+<div id="wall" aria-hidden="true"></div>
+<div id="fx" aria-hidden="true"></div>
+<div id="grip" aria-hidden="true"></div>
+
+<header id="bar">
+  <div class="group gb" id="nav"></div>
+  <i class="slashes"></i>
+  <form id="omni" autocomplete="off">
+    <span id="omniIcon"></span>
+    <input id="addr" type="text" spellcheck="false" aria-label="Адрес или поиск" placeholder="Адрес или поиск">
+    <button type="button" id="star" aria-label="Добавить в закладки"></button>
+  </form>
+  <i class="slashes"></i>
+  <div class="group gb" id="tools"></div>
+  <div class="group gb" id="wins"></div>
+</header>
+
+<aside id="side">
+  <div id="tabs" class="gb" role="tablist" aria-label="Вкладки"><div id="mark"></div></div>
+  <div id="sideEnd" class="gb"></div>
+  <section id="hud" aria-label="Нагрузка браузера" hidden>
+    <div>Процессор <b id="hudCpuT">…</b></div><i id="hudCpu"></i>
+    <div>Память <b id="hudRamT">…</b></div><i id="hudRam"></i>
+    <div>Вкладок спит <b id="hudZ">…</b></div>
+    <button type="button" id="hudNap">Усыпить фон</button>
+  </section>
+</aside>
+
+<nav id="rail" aria-label="Быстрые кнопки"><div class="gb"></div></nav>
+<main id="stage"></main>
+
+<script src="look.js"></script>
+<script src="parts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
