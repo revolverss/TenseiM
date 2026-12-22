@@ -151,8 +151,8 @@ h1 { font: 600 1.9rem/1.1 var(--display); margin-bottom: 1.2rem; } h2 { font: 60
 
 /* настройки */
 .set { display: grid; grid-template-columns: 13rem minmax(0,1fr); overflow: hidden; }
-.set nav { padding: 1.8rem .8rem; display: flex; flex-direction: column; gap: .15rem; overflow: auto; } .set nav h1 { font-size: 1.5rem; padding: 0 .8rem; }
-.set nav button { display: flex; gap: .7rem; align-items: center; padding: .55rem .8rem; border-radius: .7rem; text-align: left; color: var(--ink2); }
+.set nav { padding: min(1.8rem, 3vh) .8rem; display: flex; flex-direction: column; gap: .15rem; overflow: auto; } .set nav h1 { font-size: 1.5rem; padding: 0 .8rem; }
+.set nav button { display: flex; gap: .7rem; align-items: center; padding: clamp(.28rem, .85vh, .55rem) .8rem; flex: none; border-radius: .7rem; text-align: left; color: var(--ink2); }
 .set nav button.on { color: var(--on); background: var(--accent); } .set nav button:hover:not(.on) { color: var(--ink); } .set nav svg { width: 1.05rem; height: 1.05rem; flex: none; }
 .set .body { overflow: hidden auto; padding: 1.9rem 2rem 3rem; } .set .body > * { max-width: 46rem; }
 .opt { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: .85rem 0; border-bottom: 1px solid var(--line); }
@@ -183,7 +183,7 @@ kbd { font: 600 .72rem var(--display); padding: .2rem .5rem; border-radius: .4re
 .zoom { display: flex; align-items: center; padding-left: .7rem; } .zoom span { flex: 1; } .zoom button { height: 2rem; min-width: 2.2rem; border-radius: .6rem; } .zoom button:hover { background: var(--fill2); }
 #toast { padding: .7rem 1.1rem; max-width: 26rem; }
 .qh { display: flex; align-items: center; justify-content: space-between; padding: .4rem .5rem .2rem .7rem; } .qh b { font: 600 1.05rem var(--display); }
-.perf { padding: .9rem; } .perf .nums { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .4rem; margin-bottom: 1rem; } .perf strong { display: block; font: 600 1.35rem/1.2 var(--display); font-variant-numeric: tabular-nums; } .perf .btn { width: 100%; margin-top: .9rem; }
+.float.perf { padding: .9rem; } .perf .nums { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .4rem; margin-bottom: 1rem; } .perf strong { display: block; font: 600 1.35rem/1.2 var(--display); font-variant-numeric: tabular-nums; } .perf .btn { width: 100%; margin-top: .9rem; }
 
 /* другие стили наведения */
 .g::after { content: none; } body.hdraw .g { position: relative; } body.hdraw .g::after { content: ""; position: absolute; inset: 0; border: 1.5px solid var(--accent); border-radius: inherit; clip-path: inset(0 100% 0 0); transition: clip-path calc(.35s / var(--t)) var(--out); pointer-events: none; } body.hdraw .g:hover::after { clip-path: inset(0); }

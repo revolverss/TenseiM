@@ -66,6 +66,7 @@ function openPop(key, at, width, kids, cls = '') {
   pop.style.top = Math.round(Math.max(8, Math.min(innerHeight - hh - 8, at.y))) + 'px';
   decorate(pop); sendLayout(); return pop;
 }
+const popW = () => Math.min(innerWidth - 16, Math.round(320 * S.scale / 100)); // окно растёт вместе с размером интерфейса
 const under = (btn, w) => { const r = btn.getBoundingClientRect(); return { x: r.right - w, y: r.bottom + 6 }; };
 addEventListener('pointerdown', e => { if (pop && !pop.contains(e.target) && !e.target.closest('[data-pop],#omni,.search')) closePop(); }, true);
 addEventListener('blur', closePop);
@@ -113,7 +114,7 @@ function star() { const t = cur(); if (!internal(t)) send('bookmark', { url: t.u
 let perfT;
 function perf() {
   const n = () => h('strong', {}, '…'), a = n(), b = n(), c = n(), lim = h('div', { class: 'sub' }, S.memLimit ? 'Лимит памяти: ' + gb(S.memLimit) : 'Лимит памяти выключен. Его можно задать в настройках.');
-  const p = openPop('perf', under(bPerf, 320), 320, [
+  const p = openPop('perf', under(bPerf, popW()), popW(), [
     h('div', { class: 'nums' }, h('div', {}, a, 'память'), h('div', {}, b, 'процессор'), h('div', {}, c, 'вкладок спит')), lim,
     h('button', { class: 'btn', type: 'button', onclick: () => { closePop(); send('sleepAll'); } }, 'Освободить память')], 'perf');
   if (!p) return;

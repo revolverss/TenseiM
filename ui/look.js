@@ -69,7 +69,8 @@ const inkVars = (v, ink) => { v('ink', `rgb(${ink})`); v('ink2', `rgba(${ink},.7
 // Меняем только то, что действительно изменилось: каждая лишняя переменная заставляет браузер пересчитать весь интерфейс.
 const varSeen = new Map(), v = (k, x) => { x = String(x); if (varSeen.get(k) !== x) { varSeen.set(k, x); document.documentElement.style.setProperty('--' + k, x); } };
 let applyT = 0, again = ''; // again: взять картинки обоев заново
-const applySoon = () => { applyT ||= requestAnimationFrame(apply); };
+let applyAt = 0; // ползунок: не чаще 60 раз в секунду, даже на быстром мониторе
+const applyTick = now => { if (now - applyAt < 15) { applyT = requestAnimationFrame(applyTick); return; } applyAt = now; apply(); }, applySoon = () => { applyT ||= requestAnimationFrame(applyTick); };
 function apply() {
   cancelAnimationFrame(applyT); applyT = 0;
   const p = palette(), root = document.documentElement.style, b = document.body;
@@ -109,8 +110,9 @@ async function pickTheme(id, ev) {
 async function pickWall(id, ev) { animeAsk(id); await preload(picUrl(id)); morph('ink', () => { S.pic = id === picOf(themeId()) ? '' : id; if (S.wallCols) S.accent = ''; restyle(); }, ev); }
 async function setMode(m, ev) {
   if (m === S.mode) return; closePop();
-  await preload(picUrl(picOf(m === 'game' ? S.gTheme : S.nTheme)));
-  morph('slash', () => { S.mode = m; S.pic = ''; S.accent = ''; restyle(); }, ev);
+  const was = S.mode, back = (S.looks || {})[m] || {}; // у каждого режима свои обои и цвет, при возврате они на месте
+  await preload(picUrl(back.pic || picOf(m === 'game' ? S.gTheme : S.nTheme)));
+  morph('slash', () => { S.looks = { ...S.looks, [was]: { pic: S.pic, accent: S.accent } }; S.mode = m; S.pic = back.pic || ''; S.accent = back.accent || ''; restyle(); }, ev);
 }
 function restyle() { set('mode', S.mode); if (cur()?.url === '') { shown = ''; drawStage(); } }
 
@@ -247,7 +249,7 @@ function drawSettings(fresh) {
     page = h('div', { class: 'page sheet set' }, h('nav', { class: 'gb', 'aria-label': 'Разделы настроек' }, h('h1', {}, 'Настройки'), Object.entries(SECT).map(([k, [ic, n]]) => h('button', { type: 'button', class: 'g', 'data-k': k, title: n, onclick: () => { if (tab === k) return; tab = k; drawSettings(true); } }, icon(ic), h('span', {}, n)))), h('div', { class: 'body' }));
     $('stage').replaceChildren(page);
   }
-  page.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.k === tab));
+  page.querySelectorAll('nav button').forEach(b => { const on = b.dataset.k === tab; b.classList.toggle('on', on); if (on && fresh !== undefined) b.scrollIntoView({ block: 'nearest' }); });
   const body = page.lastChild, y = body.scrollTop; body.replaceChildren(h('h2', {}, name), ...kids); body.scrollTop = fresh ? 0 : y; goFlash();
   if (fresh && S.anim === 'full') kids.slice(0, 9).forEach((k, i) => k.animate([{ transform: 'translateY(8px)' }, { transform: 'none' }], { duration: 220, delay: i * 10, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
 }
