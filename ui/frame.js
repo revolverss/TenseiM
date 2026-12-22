@@ -30,6 +30,34 @@ function shapes() {
   shapeCss.textContent = out.join('\n');
 }
 const panelKind = () => PANELS[fOf('Panel')]?.[1] ?? (game() ? 1 : 0), panelRadius = () => Math.max(0, S.radius - (['scoop', 'notch'].includes(fOf('Panel')) ? 0 : S.edge)) * (PANELS[fOf('Panel')]?.[0] ?? 1);
+// Гладкий вырез под сайт. Интерфейс лежит поверх сайта и прозрачен внутри выреза; те же формы понимает окно (Round в TenseiM.cs).
+function cornerPath(x, y, w, hh, rad, kind) {
+  const f = n => n.toFixed(2); rad = Math.min(rad, w / 2, hh / 2); if (rad < .5) return `M${f(x)} ${f(y)}h${f(w)}v${f(hh)}h${f(-w)}z`; const pts = [];
+  for (let i = 0; i < 4; i++) {
+    const even = i % 2 === 0, s = ['round', even ? 'bevel' : 'none', 'bevel', 'scoop', 'squircle', even ? 'round' : 'none', 'notch', even ? 'squircle' : 'bevel'][kind], cx = i === 0 || i === 3 ? x : x + w, cy = i < 2 ? y : y + hh, sx = cx === x ? 1 : -1, sy = cy === y ? 1 : -1, c = [];
+    if (s === 'none') { pts.push([cx, cy]); continue; }
+    const n = s === 'bevel' ? 1 : s === 'notch' ? 2 : 24, e = s === 'squircle' ? .5 : 1;
+    for (let k = 0; k <= n; k++) {
+      const q = Math.PI / 2 * k / n, [u, v] = s === 'scoop' ? [Math.sin(q), Math.cos(q)] : s === 'notch' ? [k ? 1 : 0, k === 2 ? 0 : 1] : [1 - Math.max(0, Math.cos(q)) ** e, 1 - Math.max(0, Math.sin(q)) ** e];
+      c.push([cx + sx * rad * u, cy + sy * rad * v]);
+    }
+    pts.push(...(even ? c : c.reverse()));
+  }
+  return 'M' + pts.map(p => f(p[0]) + ' ' + f(p[1])).join('L') + 'z';
+}
+let holeSig = '';
+function holeDraw() {
+  const t = cur(), b = document.body, on = booted && t && !internal(t) && !b.classList.contains('sliding'), // пока панель едет, край не пересчитываем: так плавнее
+    st = $('stage');
+  if (!on) { if (holeSig) { holeSig = ''; b.classList.remove('site'); $('glass').style.clipPath = ''; } return; }
+  const r = st.getBoundingClientRect(), d = devicePixelRatio, e = S.edge, px = v => Math.round(v * d) / d, L = px(r.left + e), Y = px(r.top + e), W = innerWidth - px(innerWidth - r.right + e) - L, H = innerHeight - px(innerHeight - r.bottom + e) - Y, rad = panelRadius(), kind = panelKind();
+  const g = px(GAP), k = T.pair?.on ? (splitDrag && splitK) || T.pair.k : 0, lw = px((W - g) * k), box = k ? [[L, lw], [L + lw + g, W - g - lw]] : [[L, W]];
+  const sig = [L, Y, W, H, rad, kind, k, e, r.left, r.top, innerWidth, innerHeight, game()].join(); if (sig === holeSig) return; holeSig = sig;
+  const holes = (dx, dy) => box.map(([x, w]) => cornerPath(x - dx, Y - dy, w, H, rad, kind)).join(''), path = s => `path(evenodd,"${s}")`;
+  $('glass').style.clipPath = path(`M0 0H${innerWidth}V${innerHeight}H0z` + holes(0, 0));
+  b.style.setProperty('--ring', path((game() ? cornerPath(0, 0, r.width, r.height, S.radius * (PANELS[fOf('Panel')]?.[0] ?? 1), kind) : `M-9 -9H${r.width + 9}V${r.height + 9}H-9z`) + holes(r.left, r.top)));
+  b.style.setProperty('--ring2', path(`M-9 -9H${r.width + 9}V${r.height + 9}H-9z` + holes(r.left + e, r.top + e))); b.classList.add('site');
+}
 const panelPop = () => { const q = PANELS[fOf('Panel')]; return q ? Math.min(S.radius, 22.4 * S.scale / 100) * q[0] : game() ? 12 : 18; };
 const shapeBox = (id, k = 10) => { const [, r, c, p] = SHAPES[id], i = h('i'); i.style.cssText = `--k:${k}px;border-radius:${r};corner-shape:${c};clip-path:${p || 'none'}`; return i; };
 const shapePick = (g, name, list) => opt(name, '', h('div', { class: 'shapes' }, [...game() && g !== 'Tile' ? [] : ['auto'], ...list].map(id => { const on = S[fKey(g)] === id; return h('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': String(on), onclick: () => set(fKey(g), id) }, id === 'auto' ? h('i', { class: 'au' }) : shapeBox(id), h('span', {}, id === 'auto' ? 'Как в теме' : SHAPES[id][0])); })));

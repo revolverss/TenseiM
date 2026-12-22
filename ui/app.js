@@ -41,7 +41,7 @@ function set(k, v, silent) {
 // ---------- раскладка и всплывающие окна ----------
 let lastLayout = '';
 function sendLayout(extra = 0) { // extra: на сколько панель шире своего узкого вида. Ширина сайта при движении не меняется, он едет вместе с панелью
-  if (!booted) return;
+  if (!booted) return; holeDraw();
   const r = $('stage').getBoundingClientRect();
   const e = S.edge, o = { l: r.left + e, top: r.top + e, r: innerWidth - r.right + e, b: innerHeight - r.bottom + e, hl: r.left + e, hr: innerWidth - r.right + e, radius: panelRadius(), dpr: devicePixelRatio, cut: panelKind(), pr: panelPop(),
     pops: [...document.querySelectorAll('.float')].map(e => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight })) };
@@ -261,7 +261,7 @@ function drawStage() {
   const t = cur(); if (!t) return;
   const inn = internal(t), key = inn ? t.url + (t.priv ? '!' : '') + (t.url === '' ? t.id : '') : T.pair?.on ? 'pair' : t.ready ? 'web' : 'wait' + host(t.url);
   document.body.classList.toggle('home', t.url === '');
-  fx();
+  fx(); holeDraw();
   if (key === shown) return;
   shown = key; shotEnd(); clearTimeout(clockT); ticks = []; sugHome = null;
   const st = $('stage');

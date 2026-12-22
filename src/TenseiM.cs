@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("2.6.0.0")]
+[assembly: AssemblyVersion("2.7.0.0")]
 
 namespace TenseiM
 {
@@ -892,7 +892,7 @@ namespace TenseiM
                     case "settings":
                         settings = (Dictionary<string, object>)m["data"];
                         Color bg = Hex(Str(settings, "base", "#120f17"));
-                        if (bg != BackColor) { BackColor = bg; ui.DefaultBackgroundColor = bg; }
+                        if (bg != BackColor) { BackColor = bg; }
                         ApplyProfile(ui.CoreWebView2.Profile);
                         foreach (Tab x in tabs) if (x.Core != null)
                             {
@@ -1131,6 +1131,23 @@ namespace TenseiM
             p.AddPolygon(pts.ToArray());
             return p;
         }
+        // Вырез окна не умеет сглаживать края. Поэтому на углах интерфейс заходит на сайт с запасом в пару точек:
+        // там он прозрачный, и гладкий край рисует сама страница интерфейса. По прямым сторонам запаса нет, полоса прокрутки сайта остаётся доступной.
+        void Cut(Region g, Rectangle r)
+        {
+            float rad = (float)(radius * dpr);
+            if (rad < 1) { g.Exclude(r); return; }
+            int c = (int)Math.Ceiling(rad) + 3;
+            if (r.Width <= 2 * c || r.Height <= 2 * c) { using (GraphicsPath p = Round(r, rad, cut)) g.Exclude(p); return; }
+            g.Exclude(new Rectangle(r.X + c, r.Y, r.Width - 2 * c, r.Height));
+            g.Exclude(new Rectangle(r.X, r.Y + c, r.Width, r.Height - 2 * c));
+            using (GraphicsPath p = Round(RectangleF.Inflate(r, -2, -2), rad, cut)) g.Exclude(p);
+        }
+        void Cover(Region g, RectangleF r)
+        {
+            float rad = (float)(popRadius * dpr) + (cut == 3 || cut == 6 ? 0 : 2);
+            using (GraphicsPath p = Round(RectangleF.Inflate(r, 2, 2), rad, cut)) g.Union(p);
+        }
         void LayoutAll()
         {
             if (ui == null || WindowState == FormWindowState.Minimized) return;
@@ -1164,11 +1181,11 @@ namespace TenseiM
             {
                 // Интерфейс лежит поверх страниц, в нём вырезаны «окна» под сайты. Порядок важен: сайты, боковое окно, меню.
                 Region g = new Region(ClientRectangle);
-                if (web) using (GraphicsPath gp = Round(Part(hole, active), (float)(radius * dpr), cut)) g.Exclude(gp);
-                if (mate) using (GraphicsPath gp = Round(Part(hole, o), (float)(radius * dpr), cut)) g.Exclude(gp);
-                if (dockBox.Width > 1) using (GraphicsPath gp = Round(dockBox, (float)(popRadius * dpr), cut)) g.Union(gp);
+                if (web) Cut(g, Part(hole, active));
+                if (mate) Cut(g, Part(hole, o));
+                if (dockBox.Width > 1) Cover(g, dockBox);
                 if (side) g.Exclude(Rectangle.Round(dockHole));
-                foreach (RectangleF p in popups) using (GraphicsPath pp = Round(p, (float)(popRadius * dpr), cut)) g.Union(pp);
+                foreach (RectangleF p in popups) Cover(g, p);
                 ui.Region = g;
             }
             if (old != null) old.Dispose();

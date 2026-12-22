@@ -49,8 +49,8 @@ function palette_() {
 
 // ---------- два сайта рядом ----------
 const splitBar = h('div', { id: 'split', title: 'Потяни, чтобы изменить ширину. Двойной щелчок: поровну' }, h('i')); splitBar.hidden = true; document.body.append(splitBar);
-const GAP = 10; let splitDrag = false;
-function splitPlace(k) { const r = $('stage').getBoundingClientRect(), e = S.edge, w = r.width - 2 * e; splitBar.style.left = r.left + e + (w - GAP) * k + 'px'; splitBar.style.top = r.top + e + 'px'; splitBar.style.height = r.height - 2 * e + 'px'; }
+const GAP = 10; let splitDrag = false, splitK = 0;
+function splitPlace(k) { splitK = k; const r = $('stage').getBoundingClientRect(), e = S.edge, w = r.width - 2 * e; splitBar.style.left = r.left + e + (w - GAP) * k + 'px'; splitBar.style.top = r.top + e + 'px'; splitBar.style.height = r.height - 2 * e + 'px'; holeDraw(); }
 function splitDraw() { const p = T.pair, on = !!p?.on; splitBar.hidden = !on; document.body.classList.toggle('pair', on); if (on && !splitDrag) splitPlace(p.k); }
 splitBar.onpointerdown = d => {
   if (d.button) return; splitDrag = true; splitBar.setPointerCapture(d.pointerId); splitBar.classList.add('on'); let k = T.pair.k, wait = 0;

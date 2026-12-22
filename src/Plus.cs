@@ -29,7 +29,7 @@ namespace TenseiM
         async Task MakeUi()
         {
             uiAlive = uiLoaded = false; uiBuilds++;
-            WebView2 v = new WebView2 { DefaultBackgroundColor = BackColor };
+            WebView2 v = new WebView2 { DefaultBackgroundColor = Color.Transparent }; // под интерфейсом цвет самого окна, а в вырезе виден сайт
             ui = v; shapeKey = "";
             Controls.Add(v);
             v.Bounds = ClientRectangle;
