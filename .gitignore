@@ -5,3 +5,4 @@ profile/
 /.backup/
 *.old*.exe
 *.tmp
+/setup/out/

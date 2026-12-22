@@ -35,7 +35,11 @@
 
 Нужны 64-битная Windows и [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (в Windows 11 он уже есть).
 
-1. Скачай `TenseiM.zip` со страницы [последней версии](https://github.com/revolverss/TenseiM/releases/latest) и распакуй в любую папку.
+Проще всего: скачай `TenseiM-Setup.exe` со страницы [последней версии](https://github.com/revolverss/TenseiM/releases/latest) и нажми «Установить». Права администратора не нужны, удалить браузер можно в «Параметрах» Windows. Установщик не подписан, поэтому Windows может показать предупреждение: «Подробнее» → «Выполнить в любом случае».
+
+Без установки:
+
+1. Скачай `TenseiM.zip` с той же страницы и распакуй в любую папку.
 2. Открой `TenseiM.exe`. Windows может предупредить о неизвестном издателе: у программы нет платной цифровой подписи.
 
 С версии 1.4 браузер обновляется сам по кнопке. Если обновляешь вручную, замени файлы, а папку `profile` оставь: в ней история, закладки и настройки.
@@ -52,6 +56,8 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 3. Открой `app\TenseiM.exe`.
 
 Компилятор C# уже встроен в Windows, ставить ничего не нужно.
+
+Установщик собирается из готового архива: `.\setup\build.ps1 -Zip TenseiM.zip -Out setup\out`.
 
 ## Что где лежит
 
