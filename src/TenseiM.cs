@@ -20,7 +20,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 
 namespace TenseiM
 {
@@ -53,7 +53,8 @@ namespace TenseiM
     {
         public int Id;
         public string Url = "", Title = "", Fav = "";
-        public bool Loading, Pinned, Private, Muted, Audio, Ready, Asleep, Closed;
+        public bool Loading, Pinned, Private, Muted, Audio, Ready, Asleep, Closed, Typed; // Typed: на странице есть недописанный текст, её не выгружаем
+        public double Scroll;
         public WebView2 View;
         public DateTime Last = DateTime.UtcNow;
         public bool Internal { get { return Url == "" || Url.StartsWith("tensei:"); } }
@@ -206,12 +207,44 @@ namespace TenseiM
         {
             try
             {
+                string from = Path.Combine(root, "shield"), stampFile = Path.Combine(dir, "shield.txt");
+                string stamp = from + "|" + string.Join("|", Directory.GetFiles(from).OrderBy(x => x).Select(x => new FileInfo(x).Length + ":" + File.GetLastWriteTimeUtc(x).Ticks));
                 var list = await ui.CoreWebView2.Profile.GetBrowserExtensionsAsync();
                 shield = list.FirstOrDefault(x => x.Name == "TenseiM Shield");
-                if (shield == null) shield = await ui.CoreWebView2.Profile.AddBrowserExtensionAsync(Path.Combine(root, "shield"));
+                // Правила обновились или папку браузера перенесли: ставим блокировщик заново.
+                if (shield != null && (!File.Exists(stampFile) || File.ReadAllText(stampFile) != stamp)) { await shield.RemoveAsync(); shield = null; }
+                if (shield == null) { shield = await ui.CoreWebView2.Profile.AddBrowserExtensionAsync(from); File.WriteAllText(stampFile, stamp); }
                 await ApplyShield();
+                shieldReady = true;
+                Post(new { t = "shield", id = shield.Id });
             }
             catch (Exception ex) { Toast("Блокировка рекламы не запустилась: " + ex.Message); }
+        }
+
+        bool shieldReady;
+
+        // В приватных вкладках расширения не работают, поэтому там то же самое делаем напрямую через движок.
+        string privCss, privBlock;
+        async Task ShieldPrivate(CoreWebView2 c)
+        {
+            if (!Bool(settings, "shield", true)) return;
+            try
+            {
+                string from = Path.Combine(root, "shield");
+                if (privBlock == null)
+                {
+                    var doms = File.ReadAllLines(Path.Combine(from, "domains.txt")).Where(x => !x.StartsWith("#")).SelectMany(x => x.Split(new[] { (char)32 }, StringSplitOptions.RemoveEmptyEntries)).Distinct();
+                    privBlock = js.Serialize(new { urls = doms.SelectMany(d => new[] { "*://" + d + "/*", "*://*." + d + "/*" }).ToArray() });
+                    string css = js.Serialize(File.ReadAllText(Path.Combine(from, "hide.css")));
+                    privCss = "(()=>{const a=()=>{const s=document.createElement(\"style\");s.textContent=" + css + ";(document.head||document.documentElement).append(s)};if(document.documentElement)a();else new MutationObserver((m,o)=>{if(document.documentElement){o.disconnect();a()}}).observe(document,{childList:true})})();"
+                        + "if(/(^|\\.)youtube(-nocookie)?\\.com$/.test(location.hostname)){" + File.ReadAllText(Path.Combine(from, "youtube.js")) + "}"
+                        + "if(/(^|\\.)twitch\\.tv$/.test(location.hostname)){" + File.ReadAllText(Path.Combine(from, "twitch.js")) + "}";
+                }
+                await c.AddScriptToExecuteOnDocumentCreatedAsync(privCss);
+                await c.CallDevToolsProtocolMethodAsync("Network.enable", "{\"maxTotalBufferSize\":0,\"maxResourceBufferSize\":0}");
+                await c.CallDevToolsProtocolMethodAsync("Network.setBlockedURLs", privBlock);
+            }
+            catch (Exception ex) { Toast("Блокировка рекламы в приватной вкладке: " + ex.Message); }
         }
 
         async Task ApplyShield()
@@ -249,6 +282,7 @@ namespace TenseiM
                 }
             }
             SendInit();
+            if (shieldReady) Post(new { t = "shield", id = shield.Id });
             if (startUrl != null) NewTab(startUrl, false, true);
             else if (tabs.Count == 0 || Str(settings, "startup", "restore") != "restore") NewTab("", false, true);
             else Activate(tabs[Math.Max(0, Math.Min(tabs.Count - 1, (int)Num(ses, "active", 0)))]);
@@ -316,6 +350,7 @@ namespace TenseiM
             await v.EnsureCoreWebView2Async(env, o);
             if (t.Closed || t.View != v) { v.Dispose(); return false; }
             Wire(t, v);
+            if (t.Private) await ShieldPrivate(v.CoreWebView2);
             if (t != active) v.Visible = false;
             return true;
         }
@@ -335,7 +370,7 @@ namespace TenseiM
             c.SourceChanged += (s, a) => { if (c.Source != "about:blank" || t.Url == "") t.Url = c.Source; t.Fav = FavFor(t.Url); Dirty(); };
             c.HistoryChanged += (s, a) => Dirty();
             c.DocumentTitleChanged += (s, a) => { t.Title = c.DocumentTitle; Record(t); Dirty(); };
-            c.NavigationCompleted += (s, a) => { t.Loading = false; Reveal(t); if (a.IsSuccess) Record(t); Dirty(); };
+            c.NavigationCompleted += (s, a) => { t.Loading = false; Reveal(t); if (a.IsSuccess) Record(t); Dirty(); if (t.Scroll > 0) { double y = t.Scroll; t.Scroll = 0; var go = c.ExecuteScriptAsync("setTimeout(()=>scrollTo(0," + (int)y + "),60)"); } };
             c.IsDocumentPlayingAudioChanged += (s, a) => { t.Audio = c.IsDocumentPlayingAudio; Dirty(); };
             c.FaviconChanged += async (s, a) =>
             {
@@ -422,7 +457,6 @@ namespace TenseiM
                 t.Asleep = false;
                 t.View.Bounds = PageRect();
                 t.View.Visible = true;
-                if (t.Core != null) try { t.Core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal; } catch { }
             }
             LayoutAll();
             foreach (Tab x in tabs)
@@ -492,38 +526,48 @@ namespace TenseiM
             try
             {
                 t.View.Visible = false;
-                bool ok = await t.Core.TrySuspendAsync();
-                if (ok && t != active) { t.Core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low; t.Asleep = true; Dirty(); }
+                // Запоминаем место на странице и недописанный текст: спящую вкладку потом можно выгрузить без потерь.
+                string st = await t.Core.ExecuteScriptAsync("[Math.round(scrollY),[...document.querySelectorAll('input,textarea,[contenteditable=true]')].some(e=>e.offsetHeight>0&&(e.isContentEditable?e.textContent.trim():/^(text|search|email|url|tel|number|)$/.test(e.type==='textarea'?'':e.type)&&e.value!==e.defaultValue&&e.value.trim()))?1:0]");
+                double[] v = js.Deserialize<double[]>(st);
+                if (v != null && v.Length == 2) { t.Scroll = v[0]; t.Typed = v[1] > 0; }
+                if (!Quiet(t)) return;
+                if (await t.Core.TrySuspendAsync() && t != active) { t.Asleep = true; Dirty(); }
             }
             catch { }
         }
 
+        bool CanUnload(Tab t) { return Quiet(t) && t.Asleep && !t.Pinned && !t.Private && !t.Typed; }
+        void Unload(Tab t) { double y = t.Scroll; Drop(t); t.Scroll = y; t.Asleep = true; Dirty(); }
+
+        // Сон освобождает мало памяти, почти всю отдаёт выгрузка. Поэтому несколько последних вкладок только спят
+        // и открываются мгновенно, а остальные выгружаются: адрес, заголовок и место на странице сохраняются.
         async void SlowTick()
         {
             slowTicks++;
             SaveAll(false);
-            int min = (int)Num(settings, "sleepMin", 5);
-            if (min > 0)
-                foreach (Tab t in tabs.ToArray())
-                    if (!t.Asleep && Quiet(t) && (DateTime.UtcNow - t.Last).TotalMinutes >= min) await Sleep(t);
-            double limit = Num(settings, "memLimit", 0);
-            if (limit > 0 && slowTicks % 2 == 0)
+            string mode = Str(settings, "saver", "max");
+            double nap = mode == "max" ? 1 : 5, drop = mode == "max" ? 5 : 30;
+            int keep = mode == "max" ? 2 : 5;
+            DateTime now = DateTime.UtcNow;
+            if (mode != "off")
             {
-                double used = (await Usage())[0];
-                if (used > limit)
-                {
-                    // Сначала усыпляем. Выгружаем только то, что давно не открывали, иначе возврат к вкладке выглядит как зависание.
-                    Tab nap = tabs.Where(x => Quiet(x) && !x.Asleep && (DateTime.UtcNow - x.Last).TotalSeconds > 60).OrderBy(x => x.Last).FirstOrDefault();
-                    if (nap != null) await Sleep(nap);
-                    else
-                    {
-                        Tab victim = tabs.Where(x => Quiet(x) && !x.Pinned && (DateTime.UtcNow - x.Last).TotalMinutes > 10).OrderBy(x => x.Last).FirstOrDefault();
-                        if (victim != null) { Drop(victim); victim.Asleep = true; Dirty(); }
-                    }
-                }
+                foreach (Tab t in tabs.ToArray())
+                    if (!t.Asleep && Quiet(t) && (now - t.Last).TotalMinutes >= nap) await Sleep(t);
+                foreach (Tab t in tabs.Where(x => x != active && x.View != null).OrderByDescending(x => x.Last).Skip(keep).ToArray())
+                    if (CanUnload(t) && (now - t.Last).TotalMinutes >= drop) Unload(t);
+                // Окно свёрнуто: усыпляем и открытую вкладку, если в ней не играет звук.
+                if (active != null && WindowState == FormWindowState.Minimized && (now - minimizedAt).TotalMinutes >= nap && active.Core != null && !active.Asleep && !active.Audio && !active.Loading)
+                    try { if (await active.Core.TrySuspendAsync()) active.Asleep = true; } catch { }
+            }
+            double limit = Num(settings, "memLimit", 0);
+            if (limit > 0 && slowTicks % 2 == 0 && (await Usage())[0] > limit)
+            {
+                Tab x = tabs.Where(q => Quiet(q) && !q.Asleep && (DateTime.UtcNow - q.Last).TotalSeconds > 30).OrderBy(q => q.Last).FirstOrDefault();
+                if (x != null) await Sleep(x);
+                else { x = tabs.Where(CanUnload).OrderBy(q => q.Last).FirstOrDefault(); if (x != null) Unload(x); }
             }
         }
-
+        DateTime minimizedAt;
         // [память МБ, процессор %]
         async Task<double[]> Usage()
         {
@@ -612,8 +656,8 @@ namespace TenseiM
                     case "sleep": await Sleep(t); break;
                     case "sleepAll":
                         int n = 0;
-                        foreach (Tab x in tabs.ToArray()) { bool was = x.Asleep; await Sleep(x); if (x.Asleep && !was) n++; }
-                        Toast(n == 0 ? "Усыплять нечего: фон уже спит" : "Усыплено вкладок: " + n); break;
+                        foreach (Tab x in tabs.ToArray()) { await Sleep(x); if (CanUnload(x)) { Unload(x); n++; } }
+                        Toast(n == 0 ? "Освобождать нечего: фон уже выгружен" : "Освобождена память, выгружено вкладок: " + n); break;
                     case "reborn": Reborn(); break;
                     case "open": Internal(Str(m, "page", "settings")); break;
                     case "nav":
@@ -671,7 +715,7 @@ namespace TenseiM
                     case "wall": PickWall(); break;
                     case "perf":
                         double[] us = await Usage();
-                        Post(new { t = "perf", mem = Math.Round(us[0]), cpu = Math.Round(us[1], 1), total = tabs.Count, asleep = tabs.Count(x => x.Asleep), live = tabs.Count(x => x.View != null && !x.Asleep) });
+                        Post(new { t = "perf", mem = Math.Round(us[0]), cpu = Math.Round(us[1], 1), total = tabs.Count, asleep = tabs.Count(x => x.Asleep), live = tabs.Count(x => x.View != null && !x.Asleep), off = tabs.Count(x => x.View == null && !x.Internal) });
                         break;
                     case "dl": DlCommand((int)Num(m, "dl", 0), Str(m, "act", "")); break;
                     case "downloads": dlDirty = true; Flush(); break;
@@ -925,7 +969,8 @@ namespace TenseiM
             if (ui == null) return;
             bool min = WindowState == FormWindowState.Minimized;
             if (active != null && active.View != null && active.Core != null && active.View.Visible == min) active.View.Visible = !min;
-            if (min) { ui.Visible = false; return; }
+            if (min) { ui.Visible = false; minimizedAt = DateTime.UtcNow; return; }
+            if (active != null && active.Asleep && active.View != null) { active.Asleep = false; active.Last = DateTime.UtcNow; Dirty(); }
             LayoutAll();
             bool mx = WindowState == FormWindowState.Maximized;
             if (mx != sentMax) { sentMax = mx; Post(new { t = "max", on = mx }); }

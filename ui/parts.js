@@ -197,7 +197,7 @@ let slideRun = 0;
 function slide(key, toRem, end) {
   const b = document.body, el = $(key), rem = parseFloat(getComputedStyle(document.documentElement).fontSize), from = el.offsetWidth, to = toRem * rem, run = ++slideRun, low = Math.min(from, to);
   if (S.anim === 'off' || Math.abs(from - to) < 1) { b.classList.remove('sliding', 'fold'); return end(); }
-  b.style.setProperty('--' + key, from + 'px'); b.classList.add('sliding'); b.classList.toggle('fold', to < from); if (to > from) b.classList.remove('compact');
+  b.style.setProperty('--' + key, from + 'px'); b.classList.add('sliding'); b.classList.toggle('fold', to < from); if (to > from && key === 'side') b.classList.remove('compact');
   const ms = (S.anim === 'calm' ? 200 : 340) / (S.speed / 100); let t0 = 0;
   const step = now => {
     if (run !== slideRun) return; t0 = t0 || now; const k = Math.min(1, (now - t0) / ms), w = from + (to - from) * (1 - (1 - k) ** 4);

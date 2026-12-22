@@ -2,13 +2,13 @@
 // Внешний вид TenseiM: темы, обои, режимы, эффекты наведения, стартовая страница и настройки.
 
 const DEF = {
-  v: 3, mode: 'normal', nTheme: 'forest', gTheme: 'neon', custom: ['#8ff0d0', '#2b6cff', '#141a4a'], customDark: true, accent: '',
+  v: 4, mode: 'normal', nTheme: 'forest', gTheme: 'neon', custom: ['#8ff0d0', '#2b6cff', '#141a4a'], customDark: true, accent: '',
   pic: '', own: '', dim: 0, veil: 62, glass: 46, edge: 2, tabsPos: 'left', sideW: 232, tabH: 36, compact: false, gap: 8, radius: 16, scale: 100, font: 'bahn',
   btnMode: true, btnDl: true, btnPerf: true, hud: true,
   anim: 'full', speed: 100, hover: 'glide', redraw: true, fx: false,
-  card: true, cardPos: 'center', cardW: 560, clock: 'none', greet: '', logo: 'line', wins: 'capsule', duo: true, rail: false,
+  card: true, cardPos: 'center', cardW: 560, clock: 'none', greet: '', logo: 'line', wins: 'capsule', duo: true, rail: true, sites: [], railMarks: true, shieldOff: [],
   wid: 'slab', widPos: 'bl', widSize: 100, widBg: false, widColor: 'theme', widSec: true, widDate: true, tiles: true, tileSize: 100, engine: 'google', startup: 'restore',
-  sleepMin: 5, memLimit: 0, warm: true, shield: true, tracking: 'balanced', popups: true, savePw: false, autofill: true, scheme: 'dark', base: '#0d2031'
+  saver: 'max', memLimit: 0, warm: true, shield: true, tracking: 'balanced', popups: true, savePw: false, autofill: true, scheme: 'dark', base: '#0d2031'
 };
 // id: название, три цвета, фон панелей, тёмные панели?, светлая карточка?, живые детали
 const THEMES = {
@@ -67,6 +67,7 @@ function apply() {
   b.style.setProperty('--rail', S.rail && S.tabsPos === 'top' ? '3.5rem' : '0px'); $('wins').className = 'group gb ' + S.wins;
   for (const [k, on] of Object.entries({ game: game(), mono: !S.duo, railon: S.rail && S.tabsPos === 'top', compact: S.compact, pright: S.tabsPos === 'right', ptop: S.tabsPos === 'top', calm: S.anim === 'calm', off: S.anim === 'off', redraw: S.redraw && S.anim === 'full', hdraw: S.hover === 'draw', hsimple: S.hover === 'simple' || S.anim === 'off', nohud: !S.hud })) b.classList.toggle(k, on);
   bMode.hidden = !S.btnMode; bDl.hidden = !S.btnDl; bPerf.hidden = !S.btnPerf; bMode.classList.toggle('lit', game());
+  if (booted) { drawSites(); drawShield(); }
   S.base = p.base; hudRun(); fx(); mark(); sendLayout();
 }
 
@@ -194,7 +195,7 @@ const SECT = {
     opt('Своя картинка', S.pic === 'own' ? 'Сейчас стоит твоя картинка.' : 'JPG, PNG, WEBP или GIF.', h('div', { class: 'btns' }, btn('Выбрать файл', () => send('wall')), S.pic === 'own' ? btn('Вернуть обои темы', e => pickWall(picOf(themeId()), e)) : null)),
     rng('dim', 'Затемнение обоев', '', 0, 70, 5, pc)]],
   look: ['layout', 'Панели и формы', () => [
-    seg('tabsPos', 'Вкладки', '', { left: 'Слева', right: 'Справа', top: 'Сверху' }), sw('compact', 'Только значки вкладок', 'Для вкладок слева и справа.'),
+    seg('tabsPos', 'Вкладки', '', { left: 'Слева', right: 'Справа', top: 'Сверху' }), sw('compact', 'Только значки вкладок', 'Название видно при наведении. Вкладку закрывает двойной щелчок.'), sw('railMarks', 'Закладки на боковой линии', 'Показывать значки закладок под своими сайтами.'),
     rng('sideW', 'Ширина панели вкладок', '', 170, 340, 2, px), rng('tabH', 'Высота вкладки', '', 28, 48, 2, px), rng('veil', 'Плотность панелей', 'Чем меньше, тем виднее обои под ними.', 20, 100, 2, pc),
     rng('radius', game() ? 'Срез углов' : 'Скругление', '', 0, 32, 1, px), rng('edge', 'Толщина обводки', '', 0, 5, 1, px), rng('gap', 'Отступ вокруг страницы', '', 0, 24, 1, px), rng('scale', 'Размер интерфейса', '', 85, 130, 5, pc),
     seg('font', 'Шрифт заголовков и часов', '', Object.fromEntries(Object.entries(FONTS).map(([k, f]) => [k, f[0]]))),
@@ -213,16 +214,16 @@ const SECT = {
     seg('widPos', 'Угол', 'Если виджет не помещается рядом с карточкой, он сам перейдёт в свободный угол.', WPOS), rng('widSize', 'Размер', '', 70, 170, 5, pc),
     seg('widColor', 'Цвет', '', { theme: 'Основной', second: 'Второй', white: 'Без цвета' }), sw('widBg', 'Стеклянная подложка', 'Если обои пёстрые и время плохо видно.'), sw('widDate', 'Показывать дату', ''), sw('widSec', 'Показывать секунды', '')]],
   speed: ['gauge', 'Скорость', () => [
-    seg('sleepMin', 'Усыплять вкладки в фоне', 'Спящая вкладка не тратит процессор и просыпается сразу. Вкладки со звуком не засыпают.', { 0: 'Никогда', 1: '1 мин', 5: '5 мин', 15: '15 мин', 30: '30 мин' }),
-    seg('memLimit', 'Лимит памяти', 'Сверх лимита вкладки сначала засыпают. Выгружаются только те, что не открывал больше 10 минут: они загрузятся заново. Для 16 ГБ памяти лучше «Нет» или 4 ГБ.', { 0: 'Нет', 1024: '1 ГБ', 2048: '2 ГБ', 4096: '4 ГБ', 6144: '6 ГБ' }),
+    seg('saver', 'Экономия памяти', 'Сильная: через минуту фоновая вкладка засыпает, через 5 минут выгружается из памяти, кроме двух последних. Обычная: сон через 5 минут, выгрузка через 30. Место на странице сохраняется, вкладки со звуком, недописанным текстом и закреплённые не выгружаются.', { max: 'Сильная', mid: 'Обычная', off: 'Выключена' }),
+    seg('memLimit', 'Лимит памяти', 'Если браузер занял больше, фоновые вкладки засыпают и выгружаются раньше срока.', { 0: 'Нет', 1024: '1 ГБ', 2048: '2 ГБ', 4096: '4 ГБ', 6144: '6 ГБ' }),
     sw('warm', 'Быстрое открытие вкладок', 'Одна пустая вкладка ждёт наготове. Занимает немного памяти.'),
-    opt('Перед игрой', 'Останавливает все вкладки в фоне, кроме тех, где играет звук.', btn('Усыпить всё в фоне', () => send('sleepAll')))]],
+    opt('Перед игрой', 'Сразу выгружает все вкладки в фоне, кроме тех, где играет звук.', btn('Освободить память', () => send('sleepAll')))]],
   priv: ['shield', 'Приватность', () => [
-    sw('shield', 'Блокировать рекламу и счётчики', 'Режет известные рекламные сети. Рекламу внутри видео YouTube не убирает.'), seg('tracking', 'Защита от слежки', 'Строгая может ломать некоторые сайты.', { basic: 'Базовая', balanced: 'Обычная', strict: 'Строгая' }),
+    sw('shield', 'Блокировать рекламу и счётчики', 'Свой блокировщик: рекламные сети, баннеры, реклама в видео YouTube, записи с пометкой «Реклама». Отключить для одного сайта можно щитом в адресной строке.'), shieldList(), seg('tracking', 'Защита от слежки', 'Строгая может ломать некоторые сайты.', { basic: 'Базовая', balanced: 'Обычная', strict: 'Строгая' }),
     sw('popups', 'Блокировать всплывающие окна', ''), sw('savePw', 'Предлагать сохранять пароли', 'Применится к страницам после обновления.'), sw('autofill', 'Запоминать данные форм', 'Имена, адреса и подобное.'),
     opt('Очистить', 'Удаление нельзя отменить. Очистка cookie выйдет из аккаунтов на сайтах.', h('div', { class: 'btns' }, wipe('Историю', { history: true }), wipe('Кэш', { cache: true }), wipe('Cookie', { cookies: true })))]],
   keys: ['keys', 'Клавиши', () => [['Ctrl+T', 'Новая вкладка'], ['Ctrl+Shift+N', 'Приватная вкладка'], ['Ctrl+W', 'Закрыть вкладку'], ['Ctrl+Shift+T', 'Возродить закрытую вкладку'], ['Ctrl+Tab', 'Следующая вкладка'], ['Ctrl+1 … 9', 'Вкладка по номеру'], ['Ctrl+L', 'Адресная строка'], ['Ctrl+D', 'Добавить в закладки'], ['Ctrl+F', 'Найти на странице'], ['Ctrl+H', 'История'], ['Ctrl+J', 'Загрузки'], ['Ctrl+Shift+B', 'Свернуть панель вкладок'], ['F11', 'На весь экран'], ['Ctrl+,', 'Настройки']].map(([k, n]) => opt(n, '', h('kbd', {}, k)))],
-  about: ['info', 'О браузере', () => [opt('TenseiM 1.2', 'Тенсей (転生) значит «перерождение».', ''), opt('Движок Chromium', 'WebView2 обновляется вместе с Windows.', version), opt('Сбросить настройки', 'Закладки и история останутся.', h('div', {}, twice('Сбросить', () => { S = { ...DEF, custom: [...DEF.custom], own: S.own }; restyle(); })))]]
+  about: ['info', 'О браузере', () => [opt('TenseiM 1.3', 'Тенсей (転生) значит «перерождение».', ''), opt('Движок Chromium', 'WebView2 обновляется вместе с Windows.', version), opt('Сбросить настройки', 'Закладки и история останутся.', h('div', {}, twice('Сбросить', () => { S = { ...DEF, custom: [...DEF.custom], own: S.own }; restyle(); })))]]
 };
 function twice(t, fn) { let armed = 0; const b = btn(t, () => { if (armed) { clearTimeout(armed); armed = 0; b.textContent = t; fn(); } else { b.textContent = 'Точно?'; armed = setTimeout(() => { armed = 0; b.textContent = t; }, 3000); } }); return b; }
 function wipe(t, o) { return twice(t, () => { send('clear', o); if (o.history) { top8 = []; favs.clear(); } }); }

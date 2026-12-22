@@ -1,0 +1,18 @@
+/* Пустые места от рекламы. Скрывает сам движок, без скриптов. */
+ins.adsbygoogle, .adsbygoogle, [id^="google_ads_"], [id^="div-gpt-ad"], [id^="gpt-ad"], [data-google-query-id], [data-ad-slot][data-ad-client], amp-ad, amp-embed[type="taboola"], amp-sticky-ad,
+iframe[src*="doubleclick.net"], iframe[src*="googlesyndication.com"], iframe[id^="google_ads_iframe"], iframe[src*="adfox.ru"], iframe[src*="an.yandex.ru"], iframe[src*="adriver.ru"],
+[id^="yandex_rtb"], [id^="adfox_"], [id^="adfox-"], [class^="adfox"], [id^="yandex_ad"], [class*="yandex-rtb"], [id^="ya_direct"], [data-testid="yandex-direct"],
+[id^="taboola-"], .trc_related_container, .trc_rbox_container, .taboola, .OUTBRAIN, .ob-widget, [data-widget-id][class*="outbrain"], [id^="MarketGid"], [id^="M"][id*="ScriptRootC"], .mgbox, .smi24__informer, [class^="smi24"], [id^="unit_"][class*="smi2"], [id^="relap-"], .relap-default-block, [id^="begun_block"],
+[id^="ezoic-pub-ad"], .ezoic-ad, .adthrive-ad, .mv-ad-box, [id^="carbonads"], #carbonads, .bsa-cpc, [id^="bsa-zone"], [data-ez-name], .pubnation,
+.ad-banner, .ad-container, .ad-wrapper, .ad-slot, .ad-unit, .ad-placeholder, .ads-banner, .ads-container, .ads-wrapper, .adv-banner, .banner-ad, .banner_ad, .advertisement, .advert-container, .sponsored-ad, #ad-banner, #ad-container, #ad-wrapper, #ads-banner, #ads-container, #top-ad, #bottom-ad, #sidebar-ad, .top-ad, .bottom-ad, .sidebar-ad, .leaderboard-ad, .sticky-ad, .video-ad-overlay, [class^="AdSlot"], [class^="AdBanner"], [data-ad-unit], [data-ad-container], [aria-label="Advertisement"], [aria-label="Реклама"],
+/* Google */
+#tads, #tadsb, #bottomads, #tvcap, .commercial-unit-desktop-top, .commercial-unit-desktop-rhs, [data-text-ad],
+/* YouTube */
+ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer, ytd-display-ad-renderer, ytd-promoted-sparkles-web-renderer, ytd-promoted-video-renderer, ytd-player-legacy-desktop-watch-ads-renderer, ytd-action-companion-ad-renderer, ytd-companion-slot-renderer, ytd-banner-promo-renderer, ytd-statement-banner-renderer, ytd-mealbar-promo-renderer, ytd-merch-shelf-renderer, #masthead-ad, #player-ads, .ytp-ad-overlay-container, .ytp-ad-message-container, .ytd-video-masthead-ad-v3-renderer, ytd-rich-item-renderer:has(> #content > ytd-ad-slot-renderer), ytd-rich-section-renderer:has(ytd-statement-banner-renderer), ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-ads"], tp-yt-paper-dialog:has(ytd-enforcement-message-view-model),
+/* Twitch */
+[data-a-target="video-ad-label"], [data-test-selector="sad-overlay"], .stream-display-ad__container, .stream-display-ad__wrapper, [class*="ScAdBanner"], #stream-lowerthird,
+/* Reddit, X, Facebook, LinkedIn */
+shreddit-ad-post, shreddit-dynamic-ad-link, shreddit-comments-page-ad, shreddit-comment-tree-ad, .promotedlink, article:has([data-testid="placementTracking"] [data-testid="promotedIndicator"]), .ad-banner-container, .feed-shared-update-v2:has(.update-components-actor__description [aria-label="Promoted"]),
+/* Рунет */
+#ads_left, .ads_ads_news_wrap, ._ads_promoted_post, .page_block:has(> ._ads_block_data_w), [data-ad-block-uid], .VideoAds, .videoplayer_ads, #banner-top, .b-banner, .topline-banner, .top-banner-ad, .js-banner-block, .banner--top, .adv-block, .adv-container, .adv_block, .advblock, [class^="styles_adv"], .rutube-ad, .tm-ad-banner, .tm-banner, .tm-page__banner, .left-column__banner, .header-ad, .popup-adv
+{ display: none !important; }

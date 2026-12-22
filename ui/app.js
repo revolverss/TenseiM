@@ -88,7 +88,7 @@ const bSide = ib('side', 'Свернуть или развернуть вкла�
 bSide.id = 'bSide'; bBack.classList.add('back'); bFwd.classList.add('fwd');
 bRel.addEventListener('click', () => { if (S.anim !== 'off') bRel.firstChild.animate([{ transform: 'none' }, { transform: 'rotate(1turn)' }], { duration: 600 / (S.speed / 100), easing: 'cubic-bezier(.3,.9,.3,1)' }); });
 $('nav').append(bSide, h('div', { class: 'navs gb' }, bBack, bFwd, bRel));
-$('rail').firstChild.append(...[['star', 'Закладки', 'bookmarks'], ['hist', 'История (Ctrl+H)', 'history'], ['down', 'Загрузки (Ctrl+J)', 'downloads']].map(([i, n, p]) => ib(i, n, () => send('open', { page: p }))), ib('mask', 'Приватная вкладка (Ctrl+Shift+N)', () => send('newTab', { private: true })), ib('reborn', 'Вернуть закрытую вкладку (Ctrl+Shift+T)', () => send('reborn')), h('i', { class: 'sp' }), ib('moon', 'Усыпить всё в фоне', () => send('sleepAll')), ib('gear', 'Настройки (Ctrl+,)', () => send('open', { page: 'settings' })));
+$('rail').firstChild.append(h('i', { class: 'line' }), ...[['star', 'Закладки', 'bookmarks'], ['hist', 'История (Ctrl+H)', 'history'], ['down', 'Загрузки (Ctrl+J)', 'downloads']].map(([i, n, p]) => ib(i, n, () => send('open', { page: p }))), ib('mask', 'Приватная вкладка (Ctrl+Shift+N)', () => send('newTab', { private: true })), ib('reborn', 'Вернуть закрытую вкладку (Ctrl+Shift+T)', () => send('reborn')), ib('moon', 'Освободить память', () => send('sleepAll')), ib('gear', 'Настройки (Ctrl+,)', () => send('open', { page: 'settings' })));
 const bDl = ib('down', 'Загрузки (Ctrl+J)', () => send('open', { page: 'downloads' })), bPerf = ib('gauge', 'Нагрузка браузера', () => perf(), { 'data-pop': 1 }), bMenu = ib('menu', 'Меню', () => menu(), { 'data-pop': 1, id: 'bMenu' });
 const bMode = ib('game', 'Обычный или Game-режим', e => setMode(game() ? 'normal' : 'game', e));
 $('tools').append(bMode, bDl, bPerf, bMenu);
@@ -103,7 +103,7 @@ function perf() {
   const n = () => h('strong', {}, '…'), a = n(), b = n(), c = n(), lim = h('div', { class: 'sub' }, S.memLimit ? 'Лимит памяти: ' + gb(S.memLimit) : 'Лимит памяти выключен. Его можно задать в настройках.');
   const p = openPop('perf', under(bPerf, 320), 320, [
     h('div', { class: 'nums' }, h('div', {}, a, 'память'), h('div', {}, b, 'процессор'), h('div', {}, c, 'вкладок спит')), lim,
-    h('button', { class: 'btn', type: 'button', onclick: () => { closePop(); send('sleepAll'); } }, 'Усыпить всё в фоне')], 'perf');
+    h('button', { class: 'btn', type: 'button', onclick: () => { closePop(); send('sleepAll'); } }, 'Освободить память')], 'perf');
   if (!p) return;
   bPerf.classList.add('on');
   p.show = m => { a.textContent = gb(m.mem); b.textContent = m.cpu + '%'; c.textContent = m.asleep + ' из ' + m.total; };
@@ -178,10 +178,9 @@ function drawTabs() {
     if (e.sig !== sig) {
       e.sig = sig;
       e.className = ['tab g', t.id === T.active && 'on', t.loading && 'load', t.pinned && 'pin', t.priv && 'priv', t.asleep && 'asleep'].filter(Boolean).join(' ');
-      e.setAttribute('aria-selected', t.id === T.active); e.title = nameOf(t) + (t.asleep ? '\nСпит и не тратит процессор' : '');
+      e.setAttribute('aria-selected', t.id === T.active); e.title = nameOf(t) + (t.asleep ? '\nСпит, память свободна' : '') + '\nДвойной щелчок закроет вкладку';
       e.replaceChildren(fav(t.url, t.fav), h('span', { class: 'name' }, nameOf(t)),
-        t.audio || t.muted ? h('button', { class: 'mini', type: 'button', title: t.muted ? 'Включить звук' : 'Выключить звук', onclick: () => send('mute', { id: t.id }) }, icon(t.muted ? 'mute' : 'sound')) : '',
-        h('button', { class: 'mini x', type: 'button', title: 'Закрыть (Ctrl+W)', 'aria-label': 'Закрыть вкладку', onclick: () => send('close', { id: t.id }) }, icon('x')));
+        t.audio || t.muted ? h('button', { class: 'mini', type: 'button', title: t.muted ? 'Включить звук' : 'Выключить звук', onclick: () => send('mute', { id: t.id }) }, icon(t.muted ? 'mute' : 'sound')) : '');
     }
     if (prev.nextSibling !== e) prev.after(e);
     prev = e;
@@ -198,6 +197,7 @@ function drawTabs() {
 function makeTab(id) {
   const e = h('div', { role: 'tab', tabIndex: 0 });
   e.onkeydown = k => { if (k.key === 'Enter' && k.target === e) send('activate', { id }); };
+  e.ondblclick = m => { if (!m.target.closest('.mini')) send('close', { id }); };
   e.onmousedown = m => { if (m.button === 1) m.preventDefault(); };
   e.onauxclick = m => { if (m.button === 1) send('close', { id }); };
   e.oncontextmenu = m => tabMenu(id, m.clientX, m.clientY);
@@ -228,7 +228,7 @@ function makeTab(id) {
 function tabMenu(id, x, y) {
   const t = T.list.find(q => q.id === id); if (!t) return; closePop();
   openPop('tab' + id, { x, y }, 260, [
-    item('pin', t.pinned ? 'Открепить' : 'Закрепить', () => send('pin', { id })), item('copy', 'Дублировать', () => send('dup', { id })),
+    item('pin', t.pinned ? 'Открепить' : 'Закрепить', () => send('pin', { id })), item('copy', 'Дублировать', () => send('dup', { id })), !internal(t) && !S.sites.some(s => s.u === t.url) ? item('side', 'На боковую линию', () => { saveSites([...S.sites, { u: t.url, t: host(t.url) }]); if (S.tabsPos === 'top' && !S.rail) toggleSide(); }) : null,
     item(t.muted ? 'sound' : 'mute', t.muted ? 'Включить звук' : 'Выключить звук', () => send('mute', { id })),
     id !== T.active && !t.asleep && !internal(t) ? item('moon', 'Усыпить', () => send('sleep', { id })) : null, sep(),
     item('reborn', 'Возродить закрытую', () => send('reborn')), item('x', 'Закрыть остальные', () => send('closeOthers', { id })), item('x', 'Закрыть', () => send('close', { id }), 'Ctrl+W')].filter(Boolean));
@@ -258,17 +258,17 @@ const ON = {
   init(m) {
     const old = m.settings;
     if (!old.v || old.v < 2) for (const k of ['theme', 'veil', 'gap', 'radius', 'anim', 'speed', 'flow', 'clock', 'wall', 'custom', 'customDark', 'angle']) delete old[k]; // оформление версии 1.0 начинаем заново
-    S = { ...DEF, ...old, v: 3 }; if ((old.v || 1) < 3) { S.clock = 'none'; if (/^\s*tenseim\s*$/i.test(S.greet)) S.greet = ''; } // время теперь показывает виджет в углу
+    S = { ...DEF, ...old, v: 4 }; delete S.sleepMin; if ((old.v || 1) < 4) S.rail = true; if ((old.v || 1) < 3) { S.clock = 'none'; if (/^\s*tenseim\s*$/i.test(S.greet)) S.greet = ''; } // время теперь показывает виджет в углу
     S.custom = [...S.custom]; if (!FONTS[S.font]) S.font = DEF.font;
-    marks = m.bookmarks; favs = new Set(m.favs); version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 3) send('settings', { data: S });
+    marks = m.bookmarks; favs = new Set(m.favs); version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 4) send('settings', { data: S });
   },
-  tabs(m) { T = m; drawTabs(); drawAddr(); drawStage(); },
-  bookmarks(m) { marks = m.list; drawAddr(); fillTiles(); if (cur()?.url === 'tensei:bookmarks') drawBookmarks(); },
+  tabs(m) { T = m; drawTabs(); drawAddr(); drawStage(); hereSites(); drawShield(); }, shield(m) { shieldId = m.id; if (S.shieldOff.length) shieldSend(); },
+  bookmarks(m) { marks = m.list; drawAddr(); drawSites(); fillTiles(); if (cur()?.url === 'tensei:bookmarks') drawBookmarks(); },
   suggest(m) { sugMain(m); sugHome?.(m); },
   history(m) { fillHistory(m.list); },
   top(m) { top8 = m.list; fillTiles(); },
   downloads(m) { dls = m.list; dlRing(); if (cur()?.url === 'tensei:downloads') drawDownloads(); },
-  perf(m) { if (popKey === 'perf') pop.show(m); hudShow(m); }, fav(m) { favs.add(m.h); },
+  perf(m) { if (popKey === 'perf') pop.show(m); hudShow(m); }, fav(m) { favs.add(m.h); drawSites(); },
   zoom(m) { if (popKey === 'menu') pop.zv.textContent = m.v + '%'; },
   wall(m) { S.own = m.name; S.pic = 'own'; restyle(); toast('Обои обновлены'); },
   toast(m) { toast(m.text); },
@@ -277,5 +277,5 @@ const ON = {
   full() { sendLayout(); }, omni() { addr.focus(); }, star, sidebar: toggleSide
 };
 chrome.webview.addEventListener('message', e => ON[e.data.t]?.(e.data));
-$('hudNap').onclick = () => send('sleepAll');
-apply(); send('ready');
+$('hudNap').textContent = 'Освободить'; $('hudNap').onclick = () => send('sleepAll');
+addEventListener('DOMContentLoaded', () => { apply(); send('ready'); }); // после rail.js

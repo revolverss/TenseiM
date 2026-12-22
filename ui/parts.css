@@ -131,3 +131,22 @@ body.sliding .tab { overflow: hidden; } #hud { transition: opacity .15s; } body.
 .game .wid.gl { position: absolute !important; border: 0; border-radius: 0; clip-path: var(--cut); --k: 14px; background: var(--frame); isolation: isolate; box-shadow: none; } .game .wid.gl::before { content: ""; position: absolute; inset: max(1.5px, var(--edge)); z-index: -1; clip-path: var(--cut); background: linear-gradient(var(--cardtint), var(--cardtint)), var(--blur) center/cover fixed; }
 .game .w-flip b { border-radius: 0; } .game .w-day .bars i { border-radius: 0; transform: skewX(-12deg); }
 @media (max-width: 860px) { .phead { flex-wrap: wrap; } .navs .ib { width: 1.9rem; } }
+
+/* ---------- свои сайты на боковой линии ---------- */
+#sites { display: flex; gap: .35rem; align-items: center; scrollbar-width: none; }
+body.ptop #sites { flex: 1 1 0; min-height: 0; width: 3rem; flex-direction: column; overflow: hidden auto; padding: .1rem 0; }
+body:not(.ptop) #sites { flex: none; flex-wrap: wrap; max-height: 8.6rem; overflow: hidden auto; padding: .1rem 0 .5rem; } body:not(.ptop) #sites .line { display: none; }
+#sites .ib { width: 2.5rem; height: 2.5rem; border-radius: .9rem; } #sites .site { background: var(--fill); position: relative; } #sites .site .fav { width: 1.35rem; height: 1.35rem; } #sites .site .fav b { font-size: .8rem; }
+#sites .site:not(.own) { background: none; } #sites .site .fav { transition: transform calc(.3s / var(--t)) var(--out); } #sites .site:hover .fav { transform: scale(1.14); }
+#sites .site.open:not(.here) { box-shadow: inset 0 0 0 1px var(--line); } #sites .site.here { background: var(--fill2); box-shadow: inset 0 0 0 1.5px var(--accent); }
+#sites .site.drag { opacity: .6; } #sites .plus { border: 1.5px dashed var(--line); } #sites .plus:hover svg { transform: rotate(90deg); } #sites .plus svg { transition: transform calc(.35s / var(--t)) var(--out); }
+#sites .line, #rail .line { flex: none; width: 1.6rem; height: 1px; background: var(--line); margin: .2rem 0; } body.compact:not(.ptop) #sites { justify-content: center; }
+#rail > div > .ib { width: 2.5rem; height: 2.3rem; flex: none; }
+.sform { padding: .5rem .7rem .7rem; display: grid; gap: .5rem; } .sform .btn { margin-top: .3rem; } .sform b { font: 600 1.05rem var(--display); } .err { color: #ff8b98; } .sform .err { min-height: 1.3em; margin: 0; } body:not(.game) .err { color: var(--accent); }
+.ideas { display: flex; gap: .35rem; } .ideas button { width: 2.35rem; height: 2.35rem; border-radius: .8rem; background: var(--fill); display: grid; place-items: center; } .ideas button:hover { background: var(--fill2); } .ideas .fav { width: 1.25rem; height: 1.25rem; }
+/* щит */
+#shield { width: 1.7rem; height: 1.7rem; border-radius: 50%; display: grid; place-items: center; } #shield svg { width: 1.05rem; height: 1.05rem; } #shield.off { opacity: .5; } #shield.off svg .a { display: none; } #shield + #star { margin-left: -.35rem; }
+.chip svg { width: .8rem; height: .8rem; }
+/* вкладки только значками */
+body.ptop.compact .tab { flex: none; width: 2.7rem; min-width: 0; padding: 0; justify-content: center; } body.ptop.compact .tab .name { display: none; } body.ptop.compact .tab .fav { width: 1.25rem; height: 1.25rem; } body.ptop.compact .tab .mini { position: absolute; right: -.1rem; top: -.1rem; width: 1.15rem; height: 1.15rem; background: var(--base); border-radius: 50%; } body.ptop.compact .tab .mini svg { width: .7rem; height: .7rem; }
+.game #sites .ib, .game .ideas button { border-radius: 0; clip-path: var(--cut); --k: 7px; } .game #sites .site.here { box-shadow: none; background: linear-gradient(120deg, color-mix(in srgb, var(--c1) 60%, transparent), color-mix(in srgb, var(--c2) 35%, transparent)); }
