@@ -1,10 +1,10 @@
 'use strict';
 // Профили, синхронизация и вход по почте. Данные и ключи держит браузер, здесь только показ.
 let who = { me: 'main', list: [] }, syn = { on: false, devs: [], exts: [], clouds: [] }, acc = { step: 'form', mail: '' };
-let whoPage = 'main', whoDev = '', whoForm = null, synPick = 0, synJoin = false, synText = '', synSay = '', synShow = '', accReg = true, whoT = 0;
+let whoPage = 'main', whoDev = '', whoForm = null, synPick = 0, synJoin = false, synText = '', synSay = '', synShow = '', accReg = true, whoT = 0, whoAsk = false;
 const HUES = ['Голубой', 'Оранжевый', 'Мятный', 'Розовый', 'Сиреневый', 'Жёлтый', 'Красный', 'Бирюзовый'], FACES = ['', 'game', 'spark', 'moon', 'brush', 'star', 'mask', 'sound', 'home', 'code'];
 const meNow = () => who.list.find(x => x.id === who.me) || { id: 'main', name: 'Основной', hue: 0, pic: 'spark' };
-const face = (o, cls = '') => h('i', { class: 'ava ' + cls, 'data-h': o.hue, 'aria-hidden': 'true' }, o.pic ? icon(o.pic) : (o.name.trim()[0] || '?').toUpperCase());
+const face = (o, cls = '') => h('i', { class: 'ava ' + cls, 'data-h': o.hue, 'aria-hidden': 'true' }, o.pic === 'photo' && o.img ? h('img', { src: o.img, alt: '', draggable: false }) : o.pic && o.pic !== 'photo' ? icon(o.pic) : (o.name.trim()[0] || '?').toUpperCase());
 const ago = at => { const s = Math.max(0, Math.round((Date.now() - at) / 1000)); return !at ? 'ещё не было' : s < 10 ? 'только что' : s < 60 ? plural(s, 'секунду', 'секунды', 'секунд') + ' назад' : s < 3600 ? plural(Math.round(s / 60), 'минуту', 'минуты', 'минут') + ' назад' : s < 86400 ? plural(Math.round(s / 3600), 'час', 'часа', 'часов') + ' назад' : s < 86400 * 30 ? plural(Math.round(s / 86400), 'день', 'дня', 'дней') + ' назад' : new Date(at).toLocaleDateString('ru', { day: 'numeric', month: 'long', year: 'numeric' }); };
 const agoEl = at => h('time', { class: 'ago', 'data-at': at || 0 }, ago(at));
 const sayIt = s => s ? s[0].toUpperCase() + s.slice(1).replace(/\.$/, '') + '.' : '';
@@ -32,7 +32,7 @@ function whoFill() {
   } else {
     const others = who.list.filter(x => x.id !== who.me);
     b.replaceChildren(...[
-      h('div', { class: 'who-me' }, face(o, 'big'), h('div', {}, h('b', {}, o.name), h('small', {}, acc.mail || 'Профиль на этом компьютере')), ib('brush', 'Имя и цвет профиля', () => { whoForm = { ...o }; whoGo('edit'); })),
+      h('div', { class: 'who-me' }, face(o, 'big'), h('div', {}, h('b', {}, o.name), h('small', {}, acc.mail || 'Профиль на этом компьютере')), ib('brush', 'Имя и аватарка', () => { whoForm = { ...o }; whoGo('edit'); })),
       syn.mailOn && !acc.mail ? row(icon('user'), 'Войти или создать аккаунт', 'По почте и паролю', () => { closePop(); accOpen(); }) : null,
       syn.on ? row(icon('cloud'), syn.busy ? 'Синхронизация…' : syn.error ? 'Синхронизация остановилась' : 'Синхронизация включена', syn.error ? sayIt(syn.error) : agoEl(syn.at), () => send('syncNow'), icon('reload')) : row(icon('cloud'), 'Включить синхронизацию', 'Закладки и темы на всех компьютерах', () => { closePop(); whoSet(); }),
       ...(syn.on && syn.devs.length ? [h('h4', {}, 'Другие устройства'), ...syn.devs.slice(0, 6).map(d => row(icon('layout'), d.name, h('span', {}, syn.tabs ? plural(d.tabs.length, 'вкладка', 'вкладки', 'вкладок') + ', ' : '', agoEl(d.at)), () => { whoDev = d.id; whoGo('dev'); }, icon('fwd')))] : []),
@@ -42,12 +42,44 @@ function whoFill() {
   }
   const p = pop; p.style.top = Math.round(Math.max(8, Math.min(innerHeight - p.offsetHeight - 8, under(bWho, 0).y))) + 'px'; decorate(p); sendLayout();
 }
+// Своя картинка: сдвигается пальцем или мышью прямо в кружке, наружу уходит готовый квадрат 256×256
+const FACE = 256;
+function askPhoto(got) {
+  const i = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif' }), end = () => { setTimeout(() => { whoAsk = false; }, 300); };
+  i.onchange = async () => {
+    end(); const f = i.files[0]; if (!f) return;
+    try {
+      if (f.size > 60e6) throw 0; const b = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(b.width, b.height)); if (b.width < 8 || b.height < 8) throw 0;
+      const c = h('canvas', { width: Math.max(1, Math.round(b.width * k)), height: Math.max(1, Math.round(b.height * k)) }), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(b, 0, 0, c.width, c.height); b.close(); got(c);
+    } catch { toast('Эту картинку открыть не получилось. Подойдут PNG, JPG, WEBP и GIF.'); }
+  };
+  i.oncancel = end; whoAsk = true; i.click();
+}
+function cropper(src, hue) {
+  const cv = h('canvas', { width: FACE, height: FACE, class: 'ava big', 'data-h': hue, tabIndex: 0, role: 'img', 'aria-label': 'Аватарка. Стрелки сдвигают картинку' }), g = cv.getContext('2d'), base = FACE / Math.min(src.width, src.height); let zoom = 1, x = (FACE - src.width * base) / 2, y = (FACE - src.height * base) / 2;
+  const draw = () => { const w = src.width * base * zoom, t = src.height * base * zoom; x = Math.min(0, Math.max(FACE - w, x)); y = Math.min(0, Math.max(FACE - t, y)); g.clearRect(0, 0, FACE, FACE); g.imageSmoothingQuality = 'high'; g.drawImage(src, x, y, w, t); };
+  const to = z => { const k = z / zoom, m = FACE / 2; x = m - (m - x) * k; y = m - (m - y) * k; zoom = z; draw(); };
+  const rng = h('input', { type: 'range', min: 100, max: 400, step: 1, value: 100, 'aria-label': 'Масштаб', oninput: () => to(rng.value / 100) });
+  cv.onpointerdown = e => { if (e.button) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); cv.focus(); let px = e.clientX, py = e.clientY; cv.onpointermove = m => { const k = FACE / cv.getBoundingClientRect().width; x += (m.clientX - px) * k; y += (m.clientY - py) * k; px = m.clientX; py = m.clientY; draw(); }; };
+  cv.onpointerup = cv.onpointercancel = () => { cv.onpointermove = null; };
+  cv.onwheel = e => { e.preventDefault(); rng.value = +rng.value - Math.sign(e.deltaY) * 12; to(rng.value / 100); };
+  cv.onkeydown = e => { const d = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key]; if (d) { e.preventDefault(); x += d[0]; y += d[1]; draw(); } };
+  draw(); return { cv, rng, out: () => cv.toDataURL('image/webp', .9) };
+}
 function whoFormEl(fresh, done) {
-  const f = whoForm, prev = h('div', { class: 'who-prev' }), see = () => prev.replaceChildren(face({ ...f, name: f.name || 'П' }, 'big'));
-  const pick = (cls, list, get, put, make) => { const box = h('div', { class: cls, role: 'group' }); const fill = () => box.replaceChildren(...list.map((x, i) => { const b = make(x, i), on = get() === (cls === 'hues' ? i : x); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.onclick = () => { put(cls === 'hues' ? i : x); fill(); see(); }; return b; })); fill(); return box; };
+  const f = whoForm, prev = h('div', { class: 'who-prev' }), own = h('div', { class: 'who-own' }); let crop = null;
+  const see = () => { const on = f.pic === 'photo'; if (on && crop) { crop.cv.dataset.h = f.hue; if (crop.cv.parentNode !== prev) prev.replaceChildren(crop.cv); } else prev.replaceChildren(face({ ...f, name: f.name || 'П' }, 'big')); };
+  const load = () => askPhoto(c => { crop = cropper(c, f.hue); f.pic = 'photo'; f.img = ''; faces.redo(); see(); ownFill(); });
+  const ownFill = () => {
+    const on = f.pic === 'photo', b = (t, pic, fn) => h('button', { type: 'button', class: 'g', onclick: fn }, icon(pic), t);
+    own.replaceChildren(...(on ? [crop ? h('label', {}, 'Масштаб', crop.rng) : null, crop ? h('p', { class: 'sub' }, 'Потяни картинку в кружке, чтобы выбрать место.') : null, h('div', {}, b('Другая', 'image', load), b('Убрать', 'trash', () => { crop = null; f.img = ''; f.pic = ''; faces.redo(); see(); ownFill(); }))] : [h('div', {}, b('Своя картинка', 'image', () => { if (crop || f.img) { f.pic = 'photo'; faces.redo(); see(); ownFill(); } else load(); }))]).filter(Boolean));
+    if (pop && own.isConnected) { pop.style.top = Math.round(Math.max(8, Math.min(innerHeight - pop.offsetHeight - 8, under(bWho, 0).y))) + 'px'; decorate(pop); sendLayout(); }
+  };
+  const pick = (cls, list, get, put, make) => { const box = h('div', { class: cls, role: 'group' }); const fill = () => box.replaceChildren(...list.map((x, i) => { const b = make(x, i), on = get() === (cls === 'hues' ? i : x); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.onclick = () => { put(cls === 'hues' ? i : x); fill(); see(); ownFill(); }; return b; })); fill(); box.redo = fill; return box; };
   const inp = h('input', { class: 'field', type: 'text', maxLength: 30, placeholder: fresh ? 'Например, Учёба' : 'Имя профиля', 'aria-label': 'Имя профиля', value: f.name, oninput: e => { f.name = e.target.value; see(); }, onkeydown: e => { if (e.key === 'Enter') go(); } });
-  const go = () => { send(fresh ? 'whoNew' : 'whoSet', { name: f.name, hue: f.hue, pic: f.pic }); done(); }; see(); setTimeout(() => inp.focus());
-  return h('div', { class: 'who-form' }, prev, inp, pick('hues', HUES, () => f.hue, v => { f.hue = v; }, (n, i) => h('button', { type: 'button', 'data-h': i, class: 'ava', title: n, 'aria-label': n })), pick('faces', FACES, () => f.pic, v => { f.pic = v; }, x => h('button', { type: 'button', class: 'g', 'aria-label': x ? 'Значок' : 'Первая буква имени', title: x ? 'Значок' : 'Первая буква имени' }, x ? icon(x) : 'Аа')),
+  const go = () => { send(fresh ? 'whoNew' : 'whoSet', { name: f.name, hue: f.hue, pic: f.pic, img: f.pic === 'photo' ? crop ? crop.out() : f.img : '' }); done(); };
+  const faces = pick('faces', FACES, () => f.pic, v => { f.pic = v; }, x => h('button', { type: 'button', class: 'g', 'aria-label': x ? 'Значок' : 'Первая буква имени', title: x ? 'Значок' : 'Первая буква имени' }, x ? icon(x) : 'Аа')); see(); ownFill(); setTimeout(() => inp.focus());
+  return h('div', { class: 'who-form' }, prev, inp, pick('hues', HUES, () => f.hue, v => { f.hue = v; }, (n, i) => h('button', { type: 'button', 'data-h': i, class: 'ava', title: n, 'aria-label': n })), faces, own,
     fresh ? h('p', { class: 'sub' }, 'Откроется в новом окне. Закладки, история, входы на сайты и тема у него свои.') : null, main(btn(fresh ? 'Создать' : 'Сохранить', go)));
 }
 

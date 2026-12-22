@@ -17,8 +17,22 @@ namespace TenseiM
     static class People
     {
         public class One { public string Id, Name, Pic; public int Hue; }
-        const string Home = "people", File1 = "people.json";
-        static readonly string[] Pics = { "", "game", "spark", "moon", "brush", "star", "mask", "sound", "home", "code" };
+        const string Home = "people", File1 = "people.json", Photo = "avatar.webp";
+        static readonly string[] Pics = { "", "game", "spark", "moon", "brush", "star", "mask", "sound", "home", "code", "photo" };
+
+        // Своя картинка лежит в папке профиля и удаляется вместе с ним. Страница присылает готовый WebP, всё остальное не принимаем
+        static bool IsPhoto(byte[] b) { return b.Length > 16 && b.Length <= 400 * 1024 && Encoding.ASCII.GetString(b, 0, 4) == "RIFF" && Encoding.ASCII.GetString(b, 8, 4) == "WEBP"; }
+        public static string PhotoOf(string dir)
+        {
+            try { FileInfo f = new FileInfo(Path.Combine(dir, Photo)); if (!f.Exists || f.Length > 400 * 1024) return ""; byte[] b = File.ReadAllBytes(f.FullName); return IsPhoto(b) ? "data:image/webp;base64," + Convert.ToBase64String(b) : ""; } catch { return ""; }
+        }
+        public static void SetPhoto(string dir, string img)
+        {
+            string f = Path.Combine(dir, Photo), head = "data:image/webp;base64,"; if (string.IsNullOrEmpty(img)) { try { File.Delete(f); } catch { } return; }
+            byte[] b; try { if (!img.StartsWith(head) || img.Length > 600 * 1024) throw new FormatException(); b = Convert.FromBase64String(img.Substring(head.Length)); } catch (FormatException) { throw new Exception("картинка не подошла"); }
+            if (!IsPhoto(b)) throw new Exception("картинка не подошла");
+            File.WriteAllBytes(f + ".tmp", b); if (File.Exists(f)) File.Replace(f + ".tmp", f, null); else File.Move(f + ".tmp", f);
+        }
 
         static bool IsId(string s) { return s != null && Regex.IsMatch(s, "^p[0-9a-f]{8}$"); }
         // Папка основного профиля: в ней же лежит список остальных
@@ -113,8 +127,9 @@ namespace TenseiM
 
         async void SendWho()
         {
-            var l = await Task.Run(() => People.List(peopleHome)); string was = meTitle; NameMe(l); if (was != meTitle) Dirty();
-            Post(new { t = "who", me = me, list = l.Select(x => new { id = x.Id, name = x.Name, hue = x.Hue, pic = x.Pic, open = x.Id == me || People.IsOpen(People.DirOf(peopleHome, x.Id)) }).ToArray() });
+            var pics = new Dictionary<string, string>();
+            var l = await Task.Run(() => { var r = People.List(peopleHome); foreach (var x in r) if (x.Pic == "photo") pics[x.Id] = People.PhotoOf(People.DirOf(peopleHome, x.Id)); return r; }); string was = meTitle; NameMe(l); if (was != meTitle) Dirty();
+            Post(new { t = "who", me = me, list = l.Select(x => new { id = x.Id, name = x.Name, hue = x.Hue, pic = x.Pic, img = pics.ContainsKey(x.Id) ? pics[x.Id] : "", open = x.Id == me || People.IsOpen(People.DirOf(peopleHome, x.Id)) }).ToArray() });
         }
 
         void OpenWho(string id)
@@ -126,12 +141,12 @@ namespace TenseiM
 
         async void WhoCommand(string cmd, Dictionary<string, object> m)
         {
-            string id = Str(m, "who", ""), name = Str(m, "name", ""), pic = Str(m, "pic", ""); int hue = (int)Num(m, "hue", 0);
+            string id = Str(m, "who", ""), name = Str(m, "name", ""), pic = Str(m, "pic", ""), img = pic == "photo" ? Str(m, "img", "") : ""; int hue = (int)Num(m, "hue", 0);
             try
             {
                 if (cmd == "whoOpen") { OpenWho(id); await Task.Delay(1500); }
-                else if (cmd == "whoNew") { var o = await Task.Run(() => People.Create(peopleHome, name, hue, pic)); OpenWho(o.Id); await Task.Delay(1200); }
-                else if (cmd == "whoSet") await Task.Run(() => People.Edit(peopleHome, me, name, hue, pic));
+                else if (cmd == "whoNew") { var o = await Task.Run(() => { var n = People.Create(peopleHome, name, hue, pic); if (img != "") try { People.SetPhoto(People.DirOf(peopleHome, n.Id), img); } catch { } return n; }); OpenWho(o.Id); await Task.Delay(1200); }
+                else if (cmd == "whoSet") await Task.Run(() => { People.SetPhoto(People.DirOf(peopleHome, me), img); People.Edit(peopleHome, me, name, hue, pic); });
                 else if (cmd == "whoDrop" && id != me) { string gone = People.DirOf(peopleHome, id); await Task.Run(() => { if (gone != null && id != "main" && !People.IsOpen(gone)) SyncBook.Leave(gone); People.Drop(peopleHome, id); }); Toast("Профиль удалён"); }
             }
             catch (Exception ex) { Toast("Профиль: " + ex.Message); }

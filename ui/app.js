@@ -69,7 +69,7 @@ function openPop(key, at, width, kids, cls = '') {
 const popW = () => Math.min(innerWidth - 16, Math.round(320 * S.scale / 100)); // окно растёт вместе с размером интерфейса
 const under = (btn, w) => { const r = btn.getBoundingClientRect(); return { x: r.right - w, y: r.bottom + 6 }; };
 addEventListener('pointerdown', e => { if (pop && !pop.contains(e.target) && !e.target.closest('[data-pop],#omni,.search')) closePop(); }, true);
-addEventListener('blur', () => { if (popKey !== 'ext') closePop(); }); // щелчок внутри окошка расширения его не закрывает
+addEventListener('blur', () => { if (popKey !== 'ext' && !whoAsk) closePop(); }); // щелчок внутри окошка расширения его не закрывает
 // Окно получает фокус программно: не подсвечивать первую кнопку, пока человек сам не нажал Tab
 let tabKey = 0;
 addEventListener('keydown', e => { if (e.key === 'Tab') tabKey = Date.now(); }, true);
