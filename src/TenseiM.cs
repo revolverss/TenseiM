@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("2.3.0.0")]
+[assembly: AssemblyVersion("2.4.0.0")]
 
 namespace TenseiM
 {
@@ -30,16 +30,19 @@ namespace TenseiM
         [STAThread]
         static void Main(string[] args)
         {
+            Safe.Harden();
             string root = AppDomain.CurrentDomain.BaseDirectory;
             string profile = Path.Combine(root, "profile");
             string url = null;
-            foreach (string a in args)
+            string link = Safe.LinkFrom(Environment.CommandLine);
+            foreach (string a in link == null ? args : args.TakeWhile(x => x != "--url"))
             {
                 int pid;
                 if (a.StartsWith("--wait=") && int.TryParse(a.Substring(7), out pid)) try { using (Process old = Process.GetProcessById(pid)) old.WaitForExit(20000); } catch { }
-                if (a.StartsWith("--profile=")) profile = Path.GetFullPath(a.Substring(10));
-                else if (!a.StartsWith("--")) url = File.Exists(a) ? new Uri(Path.GetFullPath(a)).AbsoluteUri : a;
+                if (a.StartsWith("--profile=")) { if (!Safe.Remote(a.Substring(10))) profile = Path.GetFullPath(a.Substring(10)); }
+                else if (!a.StartsWith("--")) url = a;
             }
+            url = Safe.Outside(link ?? url); if (url == "") url = null;
             string key = "TenseiM-" + profile.ToLowerInvariant().GetHashCode().ToString("x");
             bool first;
             using (Mutex m = new Mutex(true, key, out first))
@@ -66,7 +69,7 @@ namespace TenseiM
         // Windows не даёт программе назначить себя самой: регистрируемся в списке браузеров, выбирает человек.
         public static void Register()
         {
-            Put(Prog, "", "TenseiM"); Put(Prog, "URL Protocol", ""); Put(Prog + @"\DefaultIcon", "", Exe + ",0"); Put(Prog + @"\shell\open\command", "", Quoted + " \"%1\"");
+            Put(Prog, "", "TenseiM"); Put(Prog, "URL Protocol", ""); Put(Prog + @"\DefaultIcon", "", Exe + ",0"); Put(Prog + @"\shell\open\command", "", Quoted + " --url \"%1\"");
             Put(Client, "", "TenseiM"); Put(Client + @"\DefaultIcon", "", Exe + ",0"); Put(Client + @"\shell\open\command", "", Quoted);
             string cap = Client + @"\Capabilities";
             Put(cap, "ApplicationName", "TenseiM"); Put(cap, "ApplicationDescription", "Браузер TenseiM"); Put(cap, "ApplicationIcon", Exe + ",0"); Put(cap + @"\StartMenu", "StartMenuInternet", "TenseiM");
@@ -102,7 +105,7 @@ namespace TenseiM
             {
                 Match a = Regex.Match(Get(Run, "TenseiM") as string ?? "", "^\"([^\"]+)\""), b = Regex.Match(Get(Prog + @"\shell\open\command", "") as string ?? "", "^\"([^\"]+)\"");
                 if (a.Success && !File.Exists(a.Groups[1].Value)) Put(Run, "TenseiM", Quoted + " --autostart");
-                if (b.Success && !File.Exists(b.Groups[1].Value)) Register();
+                if (b.Success && (!File.Exists(b.Groups[1].Value) || Get(Prog + @"\shell\open\command", "") as string == Quoted + " \"%1\"")) Register(); // прежняя запись пропускала лишние команды
                 // Список программ Windows: после самообновления показываем новый номер версии
                 const string entry = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\TenseiM"; string home = Get(entry, "InstallLocation") as string;
                 if (home != null && string.Equals(home.TrimEnd('\\'), Path.GetDirectoryName(Exe), StringComparison.OrdinalIgnoreCase))
@@ -123,7 +126,7 @@ namespace TenseiM
     {
         public int Id;
         public string Url = "", Title = "", Fav = "";
-        public bool Loading, Pinned, Private, Muted, Audio, Ready, Asleep, Closed, Typed, Dock, Pip; public string Home = ""; // Typed: на странице есть недописанный текст, её не выгружаем
+        public bool Loading, Pinned, Private, Muted, Audio, Ready, Asleep, Closed, Typed, Dock, Pip, Popup; public string Home = ""; // Typed: на странице есть недописанный текст, её не выгружаем
         public double Scroll;
         public WebView2 View;
         public DateTime Last = DateTime.UtcNow;
@@ -497,7 +500,7 @@ namespace TenseiM
             c.Settings.AreHostObjectsAllowed = false;
             c.Settings.IsPasswordAutosaveEnabled = Bool(settings, "savePw", false);
             c.Settings.IsGeneralAutofillEnabled = Bool(settings, "autofill", true);
-            c.IsMuted = t.Muted;
+            c.IsMuted = t.Muted; Protect(t, c);
             if (t.Private) ApplyProfile(c.Profile);
             v.KeyDown += OnKeys;
             v.GotFocus += delegate { if (t != active && t == Other) BeginInvoke((Action)(() => { if (t == Other) Activate(t); })); };
@@ -510,7 +513,7 @@ namespace TenseiM
                 try { if (await c.ExecuteScriptAsync("(()=>{const b=document.body,o=e=>/rgba\\(0, 0, 0, 0\\)/.test(getComputedStyle(e).backgroundColor);return !!b&&o(b)&&o(document.documentElement)&&b.innerText.trim().length>40})()") == "true") v.DefaultBackgroundColor = Color.White; }
                 catch { }
             };
-            c.SourceChanged += (s, a) => { if (c.Source != "about:blank" || t.Url == "") t.Url = c.Source; t.Fav = FavFor(t.Url); Dirty(); };
+            c.SourceChanged += (s, a) => { if (c.Source != "about:blank" || t.Url == "" || t.Popup) t.Url = c.Source; t.Fav = FavFor(t.Url); Dirty(); };
             c.HistoryChanged += (s, a) => Dirty();
             c.DocumentTitleChanged += (s, a) => { t.Title = c.DocumentTitle; if (t.Dock) PostDock(); else Record(t); Dirty(); };
             c.NavigationCompleted += (s, a) => { t.Loading = false; v.DefaultBackgroundColor = Color.White; Reveal(t); if (a.IsSuccess && !t.Dock) Record(t); Dirty(); if (t.Scroll > 0) { double y = t.Scroll; t.Scroll = 0; var go = c.ExecuteScriptAsync("setTimeout(()=>scrollTo(0," + (int)y + "),60)"); } };
@@ -548,15 +551,15 @@ namespace TenseiM
             {
                 if (a.Uri.StartsWith(VpnHome)) { a.Handled = true; return; } // страницу приветствия Proton заменяет его окошко
                 if (!a.IsUserInitiated && Bool(settings, "popups", true)) { a.Handled = true; Toast("Заблокировано всплывающее окно"); return; }
+                if (Regex.IsMatch(a.Uri, "^(tensei|edge|chrome|view-source|devtools):", RegexOptions.IgnoreCase) || a.Uri.StartsWith("file:") && !t.Url.StartsWith("file:")) { a.Handled = true; return; }
                 CoreWebView2Deferral d = a.GetDeferral();
                 try
                 {
-                    Tab n = new Tab { Id = nextId++, Private = t.Private, Url = a.Uri, Loading = true };
+                    Tab n = new Tab { Id = nextId++, Private = t.Private, Url = "about:blank", Popup = true, Loading = true }; // адрес покажем, когда сайт действительно откроется: иначе страница могла бы прикрыться чужим
                     tabs.Insert(t.Dock ? tabs.Count : tabs.IndexOf(t) + 1, n);
-                    if (n.Url == "" ) n.Url = "about:blank";
                     a.Handled = true;
-                    Activate(n);
-                    if (await MakeView(n)) a.NewWindow = n.Core;
+                    if (await MakeView(n)) a.NewWindow = n.Core; // сначала связь с открывшим сайтом, потом показ: на ней держится вход через Google и другие сервисы
+                    if (!n.Closed) Activate(n);
                 }
                 catch (Exception ex) { Toast("Не удалось открыть окно: " + ex.Message); }
                 finally { d.Complete(); }
@@ -664,7 +667,7 @@ namespace TenseiM
 
         void Drop(Tab t)
         {
-            WebView2 v = t.View;
+            WebView2 v = t.View; upgrades.Remove(t);
             t.View = null; t.Ready = false; t.Audio = false; t.Pip = false;
             if (v == null) return;
             Controls.Remove(v);
@@ -811,6 +814,7 @@ namespace TenseiM
         // ---------- сообщения от интерфейса ----------
         async void OnUi(object s, CoreWebView2WebMessageReceivedEventArgs e)
         {
+            if (!e.Source.StartsWith(UiHome)) return;
             try
             {
                 var m = js.Deserialize<Dictionary<string, object>>(e.WebMessageAsJson);
@@ -1007,7 +1011,7 @@ namespace TenseiM
             else if (d.Op != null && act == "resume") d.Op.Resume();
             else if (!File.Exists(f)) Toast("Файл перемещён или удалён");
             else if (act == "show") Process.Start("explorer.exe", "/select,\"" + f + "\"");
-            else if (act == "file" && d.Done) Process.Start(new ProcessStartInfo(f) { UseShellExecute = true });
+            else if (act == "file" && d.Done && MayRun(d, f)) Process.Start(new ProcessStartInfo(f) { UseShellExecute = true });
             dlDirty = true; Kick();
         }
 
@@ -1259,7 +1263,7 @@ namespace TenseiM
             if (m.Msg == 0x4A)
             {
                 Native.COPYDATA d = (Native.COPYDATA)Marshal.PtrToStructure(m.LParam, typeof(Native.COPYDATA));
-                string u = d.Size > 0 ? Marshal.PtrToStringUni(d.Data, d.Size / 2) : "";
+                string u = Safe.Outside(d.Size > 0 && d.Size < 65536 ? Marshal.PtrToStringUni(d.Data, d.Size / 2) : "");
                 if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
                 Native.SetForegroundWindow(Handle);
                 if (uiReady) BeginInvoke((Action)(() => NewTab(u, false, true)));
@@ -1303,7 +1307,7 @@ namespace TenseiM
                     closed = closed.Count, pair = pairA == null ? null : new { a = pairA.Id, b = pairB.Id, k = pairK, on = Split },
                     list = tabs.Select(x => new
                     {
-                        id = x.Id, url = x.Url, title = x.Title, fav = x.Fav, loading = x.Loading, pinned = x.Pinned, priv = x.Private,
+                        id = x.Id, url = x.Url, title = x.Title, fav = x.Fav, loading = x.Loading, pinned = x.Pinned, priv = x.Private, bad = x.Url.StartsWith("https:") && badCert.Contains(FullHost(x.Url)),
                         muted = x.Muted, audio = x.Audio, ready = x.Ready, asleep = x.Asleep,
                         back = x.Core != null && x.Core.CanGoBack, fwd = x.Core != null && x.Core.CanGoForward
                     }).ToArray()

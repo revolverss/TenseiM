@@ -153,12 +153,14 @@ let sugHome = null;
 $('omni').onsubmit = e => e.preventDefault();
 addr.onfocus = () => { const t = cur(); addr.value = t && t.url !== '' ? t.url : ''; setTimeout(() => addr.select()); };
 addr.addEventListener('blur', drawAddr);
+// Длинный адрес обрезаем слева: настоящий владелец сайта всегда написан в конце, а не в начале
+const tail = h1 => h1.length > 42 ? '…' + h1.slice(-42) : h1;
 function drawAddr() {
   const t = cur(); if (!t) return;
   const inn = internal(t), b = $('omniIcon');
-  if (document.activeElement !== addr) addr.value = t.url === '' ? '' : inn ? NAMES[t.url] || '' : /^https?:/.test(t.url) ? host(t.url) + (t.title ? '  ·  ' + t.title : '') : t.url;
-  b.ic = ''; b.replaceChildren(icon(t.priv ? 'mask' : inn ? 'search' : t.url.startsWith('https:') ? 'lock' : 'open'));
-  const bad = t.url.startsWith('http:') && !/^http:\/\/(localhost|127\.)/.test(t.url); b.classList.toggle('warn', bad); if (bad) b.append('Не защищено');
+  if (document.activeElement !== addr) addr.value = t.url === '' ? '' : inn ? NAMES[t.url] || '' : /^https?:/.test(t.url) ? tail(host(t.url)) + (t.title ? '  ·  ' + t.title : '') : t.url;
+  b.ic = ''; b.replaceChildren(icon(t.priv ? 'mask' : inn ? 'search' : t.url.startsWith('https:') && !t.bad ? 'lock' : 'open'));
+  const bad = t.bad || t.url.startsWith('http:') && !/^http:\/\/(localhost|127\.)/.test(t.url); b.classList.toggle('warn', bad); if (bad) b.append('Не защищено');
   $('star').hidden = inn; $('star').classList.toggle('on', marks.some(m => m.u === t.url));
   bBack.disabled = !t.back; bFwd.disabled = !t.fwd; bRel.disabled = inn; setIcon(bRel, t.loading && !inn ? 'stop' : 'reload');
 }

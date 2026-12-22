@@ -125,7 +125,7 @@ namespace TenseiM
         {
             try
             {
-                if (shieldTask != null) await shieldTask;
+                if (shieldTask != null) await shieldTask; await OnlyOurs();
                 string from = VpnFolder(), at = Path.Combine(VpnDir, "at.txt");
                 vpn = (await ui.CoreWebView2.Profile.GetBrowserExtensionsAsync()).FirstOrDefault(x => x.Id == VpnId);
                 if (from == null) { if (vpn != null) { await vpn.RemoveAsync(); vpn = null; } PostVpn(); return; }
