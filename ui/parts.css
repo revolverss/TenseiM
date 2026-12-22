@@ -16,7 +16,7 @@ body.mono svg .a, :is(.on, .notch, #wins button:last-child:hover) > svg .a { str
 #bSide .a { transition: d calc(.3s / var(--t)) var(--out); } body:not(.compact):not(.ptop) #bSide .a, body.railon #bSide .a { d: path("M12 8v8"); }
 .ib.busy::after { content: ""; position: absolute; inset: 1px; border-radius: 50%; background: conic-gradient(var(--accent) calc(var(--p) * 1turn), var(--fill2) 0); mask: radial-gradient(closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); } .ib { position: relative; }
 /* меню превращается в крестик */
-#bMenu path { transition: d calc(.3s / var(--t)) var(--out); } #bMenu:hover path { d: path("M4 8L14 8"); } #bMenu:hover path.a { d: path("M4 16L20 16"); }
+#bMenu path { transition: d calc(.3s / var(--t)) var(--out); }
 #bMenu.on path { d: path("M6 6L18 18"); } #bMenu.on path.a { d: path("M6 18L18 6"); } body.redraw #bMenu:hover > svg path { animation: none; }
 
 /* ---------- кнопки окна ---------- */

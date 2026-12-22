@@ -14,6 +14,7 @@ const ICONS = {
   sound: 'M5 10v4h3l4 4V6L8 10z|M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11', mute: 'M5 10v4h3l4 4V6L8 10z|M16 10l4 4M20 10l-4 4', pin: 'M9 4h6l-1 6 3 3H7l3-3z|M12 13v7', copy: 'M8 8h11v11H8z|M5 15V5h10', moon: 'M19 14A8 8 0 0 1 10 5a7.500 7.500 0 1 0 9 9z|M16 5h3l-3 4h3',
   brush: 'M19 5l-8 8|M11 13c-3-1-5 1-5 4 0 1-1 2-2 2 5 2 9 0 9-4z', spark: 'M12 4c1 5 3 7 8 8-5 1-7 3-8 8-1-5-3-7-8-8 5-1 7-3 8-8z', home: 'M5 11l7-6 7 6v8H5z|M12 19v-4', shield: 'M12 4l7 2.500V12c0 4-3 6.500-7 8-4-1.500-7-4-7-8V6.500z|M9 12l2.200 2.200L15 10', keys: 'M3 7h18v10H3z|M7 11h.01M12 11h.01M17 11h.01M8 14h8', info: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z|M12 11v5M12 8h.01',
   folder: 'M4 6h6l2 2h8v11H4z|M8 14h8', pause: 'M9 6v12|M15 6v12', play: 'M8 5l11 7-11 7z', layout: 'M4 5h16v14H4z|M4 10h16', image: 'M4 5h16v14H4z|M4 16l5-5 4 4 3-3 4 4M15 9h.01', clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z|M12 8v4h3.500', trash: 'M6 8l1 12h10l1-12|M4 6h16M10 4h4',
+  shape: 'M8 4h12v12l-4 4H4V8z|M9 12h6', frame: 'M4 9V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3|M20 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4',
   game: 'M7 8h10a4 4 0 0 1 4 4.500l-.6 3.500a2.200 2.200 0 0 1-4 .8L15 15H9l-1.400 1.800a2.200 2.200 0 0 1-4-.8L3 12.500A4 4 0 0 1 7 8z|M8 10v3M6.500 11.500h3M15.500 10.500h.01M17.500 12.500h.01'
 };
 function icon(n) {
@@ -197,12 +198,12 @@ let slideRun = 0;
 function slide(key, toRem, end) {
   const b = document.body, el = $(key), rem = parseFloat(getComputedStyle(document.documentElement).fontSize), from = el.offsetWidth, to = toRem * rem, run = ++slideRun, low = Math.min(from, to);
   if (S.anim === 'off' || Math.abs(from - to) < 1) { b.classList.remove('sliding', 'fold'); return end(); }
-  b.style.setProperty('--' + key, from + 'px'); b.classList.add('sliding'); b.classList.toggle('fold', to < from); if (to > from && key === 'side') b.classList.remove('compact');
-  const ms = (S.anim === 'calm' ? 200 : 340) / (S.speed / 100); let t0 = 0;
+  b.style.setProperty('--' + key, from + 'px'); b.classList.add('sliding'); b.classList.toggle('fold', to < from); if (key === 'rail') b.classList.toggle('railon', to > 0); if (to > from && key === 'side') b.classList.remove('compact');
+  const ms = Math.max(300, 430 / Math.sqrt(S.speed / 100)); let t0 = 0; // ход виден всегда, даже на большой скорости
   const step = now => {
-    if (run !== slideRun) return; t0 = t0 || now; const k = Math.min(1, (now - t0) / ms), w = from + (to - from) * (1 - (1 - k) ** 4);
+    if (run !== slideRun) return; t0 = t0 || now; const k = Math.min(1, (now - t0) / ms), w = from + (to - from) * k * k * (3 - 2 * k);
     b.style.setProperty('--' + key, w + 'px'); mark();
-    if (k < 1) { sendLayout(w - low, key === 'side' && S.tabsPos === 'right'); requestAnimationFrame(step); } else { b.classList.remove('sliding', 'fold'); end(); }
+    if (k < 1) { sendLayout(w - low); requestAnimationFrame(step); } else { b.classList.remove('sliding', 'fold'); end(); }
   };
   requestAnimationFrame(step);
 }

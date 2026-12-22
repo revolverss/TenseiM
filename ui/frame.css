@@ -1,0 +1,58 @@
+/* Обводка, формы, видимость значков, заставка. */
+
+/* ---------- обводка ---------- */
+#frame { grid-area: stage; margin: 0 var(--gap) var(--gap) 0; position: relative; z-index: 1; border-radius: var(--radius); overflow: hidden; pointer-events: none; }
+body.pright #frame { margin: 0 0 var(--gap) var(--gap); } body.ptop #frame { margin: 0 var(--gap) var(--gap); }
+.game #frame { border-radius: 0; --k: var(--radius) !important; clip-path: var(--cut); } body.home:not(.game) #frame { display: none; } body.lanim #stage::before { display: none; }
+.fr { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; background: var(--frame); animation: none !important; }
+body:not(.game) .fr { inset: -1px; z-index: 3; padding: var(--edge2); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); } body:not(.game) .card > .fr { inset: calc(-1 * max(1px, var(--edge))); padding: max(1px, var(--edge)); }
+body.lined:not(.game) .card { border-color: transparent; } .game .fr { z-index: -3; border-radius: 0; }
+:is(#frame, .fr) > i { position: absolute; width: var(--l); height: var(--ft); overflow: hidden; transform-origin: 0 0; clip-path: polygon(0 0, 100% 0, calc(100% - var(--ft)) 100%, var(--ft) 100%); }
+:is(#frame, .fr) > i:nth-child(1) { left: 0; top: 0; } :is(#frame, .fr) > i:nth-child(2) { left: 100%; top: 0; transform: rotate(90deg); } :is(#frame, .fr) > i:nth-child(3) { left: 100%; top: 100%; transform: rotate(180deg); } :is(#frame, .fr) > i:nth-child(4) { left: 0; top: 100%; transform: rotate(-90deg); }
+:is(#frame, .fr) b { position: absolute; left: 0; top: 0; height: 100%; width: calc(var(--l) + var(--p)); background: var(--strip) var(--s) 0 / calc(var(--p) / var(--ln)) 100%; animation: lrun var(--ldur) var(--lease) infinite var(--ldir); will-change: transform; }
+@keyframes lrun { to { transform: translateX(calc(-1 * var(--p))); } }
+body.idle :is(#frame, .fr) b { animation-play-state: paused; } body.off :is(#frame, .fr) b { animation: none !important; }
+.game :is(#omni, .float, .btn, .field, #hud, .seg, kbd)::before { inset: var(--edge2); }
+
+/* ---------- формы ---------- */
+body.tabfill .tab::before { content: ""; position: absolute; inset: 0; z-index: -2; border-radius: inherit; background: var(--fill); } .game.tabfill .tab::before { clip-path: var(--cut); background: var(--fill2); }
+.game :is(#omni, .field, .finder) { padding-inline: 1rem; } .game #omni { padding-right: .7rem; }
+.game .btn:hover::before { clip-path: var(--cut) !important; opacity: 0; } .game .btn::before { transition: opacity calc(.22s / var(--t)); }
+.shapes { display: grid; grid-template-columns: repeat(4, 5.6rem); gap: .5rem; justify-content: end; } .shapes button { padding: .55rem .4rem .4rem; border-radius: .7rem; color: var(--ink2); } .shapes button:hover { background: var(--fill); color: var(--ink); }
+.shapes i { display: block; height: 1.7rem; margin: 0 .3rem .35rem; background: var(--fill2); --k: 9px !important; } .shapes button.on { color: var(--ink); } .shapes button.on i { background: var(--grad, var(--af)); }
+h3.gap { margin: 1.8rem 0 .2rem; }
+
+/* ---------- значок всегда виден на заливке ---------- */
+/* в Game подсветка окрашена в цвет темы, поэтому обе линии значка при наведении белые */
+.game .glide { background: linear-gradient(100deg, color-mix(in srgb, var(--c1) 40%, var(--base)), color-mix(in srgb, var(--c2) 30%, var(--base))); }
+.game .g:hover:not(.on) { color: #fff; } .game .g:hover:not(.on) > svg .a, .game .g.ib:hover > svg .a { stroke: #fff; } .game .g.ib.on, .game .g.ib:hover { color: #fff; } .game .g.ib.on:not(:hover) { color: var(--accent); }
+:is(.btn:hover, .chip.on, .seg button.on, .set nav button.on, .notch, .add:hover) svg .a, .game :is(.add:hover svg, .notch svg) .a { stroke: currentColor !important; } .game .add:hover > svg { color: #0a0a0c; }
+.float .mi:hover > svg { color: var(--ink); } .game .mi:hover small, .game .mt:hover { color: #fff; } .game .chip:hover:not(.on) { color: #fff; }
+/* меню: при наведении обе полоски во всю ширину */
+#bMenu:hover path { d: path("M4 8L20 8"); } #bMenu:hover path.a { d: path("M4 16L20 16"); } #bMenu.on path { d: path("M6 6L18 18"); } #bMenu.on path.a { d: path("M6 18L18 6"); }
+
+/* ---------- выезд панели ---------- */
+body.sliding #rail > div { transform: translateX(calc(var(--rail, 0px) - 3.5rem)); }
+body.sliding:not(.fold):not(.ptop) :is(.tab .name, .add span) { animation: fadein .35s .1s backwards; }
+
+/* ---------- заставка ---------- */
+#splash { position: fixed; inset: 0; z-index: 50; background: var(--base, transparent); overflow: hidden; color: #fff; --ink: #fff; } #splash.thru { background: none; } #splash.sn { background: color-mix(in srgb, var(--c3) 40%, #05070d); } #splash.sn.thru { background: none; }
+#splash .world, #splash .scene { position: absolute; inset: 0; } #splash .scene { background: center/cover; will-change: transform; }
+.inkring { position: absolute; left: 50%; top: 40%; width: min(25rem, 58vh); aspect-ratio: 1; margin: calc(min(25rem, 58vh) / -2) 0 0 calc(min(25rem, 58vh) / -2); }
+.ring { width: 100%; height: 100%; overflow: visible; fill: none; stroke: #f6f3ec; stroke-linecap: round; } .ring path { stroke-dasharray: 1; stroke-dashoffset: 1; } .ring circle { fill: #f6f3ec; stroke: none; transform-box: fill-box; transform-origin: center; }
+.orbit { position: absolute; inset: 0; } .soul { position: absolute; left: 87.500%; top: 50%; width: 1.6rem; height: 1.6rem; margin: -.8rem; border-radius: 50%; background: radial-gradient(#fff 18%, color-mix(in srgb, var(--c1) 80%, #fff) 32%, color-mix(in srgb, var(--c1) 45%, transparent) 52%, transparent 70%); }
+.swords { position: absolute; left: 0; right: 0; top: calc(40% + min(12.5rem, 29vh) + 1.2rem); display: grid; justify-items: center; gap: .35rem; text-align: center; } .swords .logo { width: 13rem; margin-bottom: .7rem; } #splash .logo path { animation: none; stroke-dasharray: 1; } #splash.sg .logo path { stroke-dasharray: none; }
+.swords b { font: 600 1.5rem/1.2 var(--display); padding: 0 .3rem; } .swords span { font-size: .88rem; opacity: .78; padding: 0 .3rem; }
+.half { position: absolute; inset: 0; display: grid; place-items: center; background: repeating-linear-gradient(118deg, rgba(255,255,255,.03) 0 2px, transparent 2px 9px), radial-gradient(60vmax 40vmax at 50% 46%, color-mix(in srgb, var(--c1) 16%, transparent), transparent), var(--base); }
+.score { position: relative; width: min(30rem, 74vw); display: grid; gap: 1.6rem; } .slices { position: relative; aspect-ratio: 5.2; } .slice { position: absolute; inset: 0; } .slice .logo, .slice .logo svg { width: 100%; }
+.aim { position: absolute; inset: -2.6rem -3.4rem; } .aim i { position: absolute; width: 2.4rem; height: 2.4rem; border: solid var(--c1); border-width: 4px 0 0 4px; } .aim i:nth-child(1) { left: 0; top: 0; } .aim i:nth-child(2) { right: 0; top: 0; rotate: 90deg; border-color: var(--c2); } .aim i:nth-child(3) { right: 0; bottom: 0; rotate: 180deg; } .aim i:nth-child(4) { left: 0; bottom: 0; rotate: 270deg; border-color: var(--c2); }
+.sbar { display: flex; gap: 4px; height: .75rem; transform: skewX(-24deg); } .sbar i { flex: 1; background: var(--c1); } .sbar i:nth-child(n+13) { background: color-mix(in srgb, var(--c1), var(--c2)); } .sbar i:nth-child(n+19) { background: var(--c2); }
+.sg .swords { position: static; } .sg .swords b { text-transform: uppercase; letter-spacing: .04em; }
+.slashline { position: absolute; left: 62%; top: 0; height: 4px; margin-top: -2px; transform-origin: 0 50%; transform: rotate(var(--ang)); background: linear-gradient(90deg, var(--c1), #fff, var(--c2)); }
+
+/* ---------- о браузере ---------- */
+.about { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem 0 .8rem; } .about .logo { width: 12rem; } .about .chip { pointer-events: none; }
+.sub.gap { margin-top: 1.2rem; } #news { display: flex; align-items: center; gap: .9rem; padding: .8rem .8rem .8rem 1.1rem; }
+/* срезанные формы не дружат с тонкой рамкой: в Game вместо неё подложка */
+.game :is(#sites, #rail) .ib { border-color: transparent; } .game #sites .plus { border: 0; background-color: var(--fill); }
+.game #sites .site.open:not(.here) { box-shadow: none; background: var(--fill); }

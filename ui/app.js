@@ -39,12 +39,13 @@ function set(k, v, silent) {
 
 // ---------- раскладка и всплывающие окна ----------
 let lastLayout = '';
-function sendLayout(extra = 0, right = false) { // extra: на сколько панель ещё шире, чем будет в конце движения
+function sendLayout(extra = 0) { // extra: на сколько панель шире своего узкого вида. Ширина сайта при движении не меняется, он едет вместе с панелью
   if (!booted) return;
   const r = $('stage').getBoundingClientRect();
-  const e = S.edge, o = { l: r.left + e, top: r.top + e, r: innerWidth - r.right + e, b: innerHeight - r.bottom + e, hl: r.left + e, hr: innerWidth - r.right + e, radius: Math.max(0, S.radius - (game() ? 0 : e)), dpr: devicePixelRatio, cut: game(), pr: game() ? 12 : 18,
+  const e = S.edge, o = { l: r.left + e, top: r.top + e, r: innerWidth - r.right + e, b: innerHeight - r.bottom + e, hl: r.left + e, hr: innerWidth - r.right + e, radius: flat() ? 0 : Math.max(0, S.radius - (panelKind() ? 0 : e)), dpr: devicePixelRatio, cut: panelKind(), pr: flat() ? 0 : game() ? 12 : 18,
     pops: [...document.querySelectorAll('.float')].map(e => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight })) };
-  if (extra) o[right ? 'r' : 'l'] -= extra;
+  if (splashOn) o.pops.push({ x: -40, y: -40, w: innerWidth + 80, h: innerHeight + 80 });
+  o.r -= extra;
   const k = JSON.stringify(o);
   if (k !== lastLayout) { lastLayout = k; send('layout', o); }
 }
@@ -61,7 +62,7 @@ function openPop(key, at, width, kids, cls = '') {
   const w = pop.offsetWidth, hh = pop.offsetHeight;
   pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, at.x))) + 'px';
   pop.style.top = Math.round(Math.max(8, Math.min(innerHeight - hh - 8, at.y))) + 'px';
-  sendLayout(); return pop;
+  decorate(pop); sendLayout(); return pop;
 }
 const under = (btn, w) => { const r = btn.getBoundingClientRect(); return { x: r.right - w, y: r.bottom + 6 }; };
 addEventListener('pointerdown', e => { if (pop && !pop.contains(e.target) && !e.target.closest('[data-pop],#omni,.search')) closePop(); }, true);
@@ -78,7 +79,7 @@ let toastT;
 function toast(text) {
   $('toast')?.remove();
   const t = h('div', { id: 'toast', class: 'float', role: 'status' }, h('div', {}, text));
-  document.body.append(t);
+  document.body.append(t); decorate(t);
   t.style.left = Math.round((innerWidth - t.offsetWidth) / 2) + 'px'; t.style.top = Math.round(innerHeight - t.offsetHeight - 28) + 'px';
   sendLayout(); clearTimeout(toastT); toastT = setTimeout(() => { t.remove(); sendLayout(); }, 2600);
 }
@@ -187,11 +188,11 @@ function drawTabs() {
     e.fresh = fresh;
   });
   if (same && drawTabs.active === T.active) return;
+  mark(); if (move) { clearTimeout(drawTabs.fix); drawTabs.fix = setTimeout(mark, ms + 60); } // размер берём до анимации появления, потом сверяем
   if (move) for (const [id, e] of els) {
     if (e.fresh) { if (S.tabsPos === 'top') e.animate([{ maxWidth: 0, minWidth: 0, opacity: 0 }, { maxWidth: '12rem', opacity: 1 }], { duration: ms, easing: 'cubic-bezier(.2,.8,.25,1)' }); else e.animate([{ opacity: 0, transform: 'translateX(-1rem)' }, { opacity: 1, transform: 'none' }], { duration: ms * 1.1, easing: 'cubic-bezier(.2,.9,.25,1)' }); }
     else { const [x, y] = was.get(id), dx = x - e.offsetLeft, dy = y - e.offsetTop; if (dx || dy) e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.2,.9,.25,1)' }); }
   }
-  mark();
   if (drawTabs.active !== T.active) { drawTabs.active = T.active; els.get(T.active)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 }
 function makeTab(id) {
@@ -260,7 +261,7 @@ const ON = {
     if (!old.v || old.v < 2) for (const k of ['theme', 'veil', 'gap', 'radius', 'anim', 'speed', 'flow', 'clock', 'wall', 'custom', 'customDark', 'angle']) delete old[k]; // оформление версии 1.0 начинаем заново
     S = { ...DEF, ...old, v: 4 }; delete S.sleepMin; if ((old.v || 1) < 4) S.rail = true; if ((old.v || 1) < 3) { S.clock = 'none'; if (/^\s*tenseim\s*$/i.test(S.greet)) S.greet = ''; } // время теперь показывает виджет в углу
     S.custom = [...S.custom]; if (!FONTS[S.font]) S.font = DEF.font;
-    marks = m.bookmarks; favs = new Set(m.favs); version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 4) send('settings', { data: S });
+    marks = m.bookmarks; favs = new Set(m.favs); version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 4) send('settings', { data: S }); greetStart(m.hello);
   },
   tabs(m) { T = m; drawTabs(); drawAddr(); drawStage(); hereSites(); drawShield(); }, shield(m) { shieldId = m.id; if (S.shieldOff.length) shieldSend(); },
   bookmarks(m) { marks = m.list; drawAddr(); drawSites(); fillTiles(); if (cur()?.url === 'tensei:bookmarks') drawBookmarks(); },
@@ -273,7 +274,7 @@ const ON = {
   wall(m) { S.own = m.name; S.pic = 'own'; restyle(); toast('Обои обновлены'); },
   toast(m) { toast(m.text); },
   max(m) { document.body.classList.toggle('max', m.on); setIcon(bMax, m.on ? 'unmax' : 'max'); bMax.title = m.on ? 'Свернуть в окно' : 'Развернуть'; },
-  focus(m) { focused = m.on; hudRun(); fx(); },
+  focus(m) { focused = m.on; document.body.classList.toggle('idle', !m.on); if (m.on && sys.known) send('sys'); hudRun(); fx(); },
   full() { sendLayout(); }, omni() { addr.focus(); }, star, sidebar: toggleSide
 };
 chrome.webview.addEventListener('message', e => ON[e.data.t]?.(e.data));

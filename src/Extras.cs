@@ -1,0 +1,219 @@
+// Перенос данных из Chrome и Firefox, обновление через GitHub.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Net;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Web.Script.Serialization;
+
+namespace TenseiM
+{
+    // Чужие файлы только читаем: копируем во временную папку и разбираем копию.
+    static class Importer
+    {
+        public class Item { public string U, T; public double D; }
+        public class Result { public List<Item> Marks = new List<Item>(), History = new List<Item>(); public string Error; }
+
+        static string Base(string env, Environment.SpecialFolder f)
+        {
+#if TEST
+            return Environment.GetEnvironmentVariable(env) ?? "Z:\\нет"; // проверка идёт на искусственных данных
+#else
+            return Environment.GetFolderPath(f);
+#endif
+        }
+
+        static string Chrome()
+        {
+            string b = Path.Combine(Base("TENSEIM_LOCAL", Environment.SpecialFolder.LocalApplicationData), @"Google\Chrome\User Data"), name = "Default";
+            if (!Directory.Exists(b)) return null;
+            try { Match m = Regex.Match(File.ReadAllText(Path.Combine(b, "Local State")), "\"last_used\"\\s*:\\s*\"([^\"\\\\/]+)\""); if (m.Success) name = m.Groups[1].Value; } catch { }
+            foreach (string d in new[] { Path.Combine(b, name), Path.Combine(b, "Default") }) if (File.Exists(Path.Combine(d, "History")) || File.Exists(Path.Combine(d, "Bookmarks"))) return d;
+            return null;
+        }
+
+        static string Firefox()
+        {
+            string b = Path.Combine(Base("TENSEIM_ROAM", Environment.SpecialFolder.ApplicationData), @"Mozilla\Firefox\Profiles");
+            if (!Directory.Exists(b)) return null;
+            return Directory.GetDirectories(b).Where(d => File.Exists(Path.Combine(d, "places.sqlite"))).OrderByDescending(d => File.GetLastWriteTimeUtc(Path.Combine(d, "places.sqlite"))).FirstOrDefault();
+        }
+
+        public static object[] Sources() { return new object[] { new { id = "chrome", name = "Google Chrome", have = Chrome() != null }, new { id = "firefox", name = "Mozilla Firefox", have = Firefox() != null } }; }
+
+        public static Result Load(string id, bool marks, bool history)
+        {
+            Result r = new Result(); string tmp = Path.Combine(Path.GetTempPath(), "TenseiM-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(tmp);
+                string p = id == "chrome" ? Chrome() : Firefox();
+                if (p == null) { r.Error = "Данные этого браузера не найдены"; return r; }
+                if (id == "chrome")
+                {
+                    string bm = Path.Combine(p, "Bookmarks");
+                    if (marks && File.Exists(bm)) { var js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue, RecursionLimit = 500 }; Walk(js.DeserializeObject(Encoding.UTF8.GetString(Bytes(bm))), r.Marks); }
+                    if (history && File.Exists(Path.Combine(p, "History"))) r.History = Query(Copy(p, "History", tmp), "SELECT url,title,last_visit_time/1000-11644473600000 FROM urls WHERE hidden=0 AND last_visit_time>0 AND url LIKE 'http%' ORDER BY last_visit_time DESC LIMIT 5000");
+                }
+                else
+                {
+                    string db = Copy(p, "places.sqlite", tmp);
+                    if (marks) r.Marks = Query(db, "SELECT p.url,b.title,0 FROM moz_bookmarks b JOIN moz_places p ON b.fk=p.id WHERE b.type=1 AND p.url LIKE 'http%' ORDER BY b.dateAdded");
+                    if (history) r.History = Query(db, "SELECT url,title,last_visit_date/1000 FROM moz_places WHERE hidden=0 AND last_visit_date>0 AND url LIKE 'http%' ORDER BY last_visit_date DESC LIMIT 5000");
+                }
+            }
+            catch (IOException) { r.Error = "Файлы заняты. Закрой " + (id == "chrome" ? "Chrome" : "Firefox") + " и попробуй ещё раз"; }
+            catch (Exception ex) { r.Error = "Не получилось прочитать данные: " + ex.Message; }
+            finally { try { Directory.Delete(tmp, true); } catch { } }
+            return r;
+        }
+
+        static void Walk(object o, List<Item> to)
+        {
+            var d = o as Dictionary<string, object>;
+            if (d == null) { var a = o as IEnumerable; if (a != null && !(o is string)) foreach (object x in a) Walk(x, to); return; }
+            object u, t;
+            if (d.TryGetValue("url", out u) && u is string) { if (((string)u).StartsWith("http")) to.Add(new Item { U = (string)u, T = d.TryGetValue("name", out t) ? t as string : "" }); return; }
+            foreach (var k in d) if (k.Value is Dictionary<string, object> || k.Value is object[]) Walk(k.Value, to);
+        }
+
+        static byte[] Bytes(string f)
+        {
+            using (FileStream s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) using (MemoryStream m = new MemoryStream()) { s.CopyTo(m); return m.ToArray(); }
+        }
+        static string Copy(string dir, string name, string tmp)
+        {
+            foreach (string x in new[] { "", "-wal" }) { string f = Path.Combine(dir, name + x); if (File.Exists(f)) using (FileStream s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) using (FileStream o = File.Create(Path.Combine(tmp, name + x))) s.CopyTo(o); }
+            return Path.Combine(tmp, name);
+        }
+
+        // SQLite уже есть в Windows 10 и 11, отдельная библиотека не нужна.
+        static List<Item> Query(string file, string sql)
+        {
+            var list = new List<Item>(); IntPtr db, st, tail;
+            if (sqlite3_open16(file, out db) != 0) { sqlite3_close(db); throw new Exception("база не открылась"); }
+            try
+            {
+                if (sqlite3_prepare16_v2(db, sql, -1, out st, out tail) != 0) throw new Exception(Marshal.PtrToStringUni(sqlite3_errmsg16(db)));
+                while (sqlite3_step(st) == 100)
+                {
+                    string u = Marshal.PtrToStringUni(sqlite3_column_text16(st, 0)), t = Marshal.PtrToStringUni(sqlite3_column_text16(st, 1));
+                    if (u != null && u.Length < 2000) list.Add(new Item { U = u, T = string.IsNullOrEmpty(t) ? u : t, D = sqlite3_column_int64(st, 2) });
+                }
+                sqlite3_finalize(st);
+            }
+            finally { sqlite3_close(db); }
+            return list;
+        }
+        [DllImport("winsqlite3.dll", CharSet = CharSet.Unicode)] static extern int sqlite3_open16(string f, out IntPtr db);
+        [DllImport("winsqlite3.dll", CharSet = CharSet.Unicode)] static extern int sqlite3_prepare16_v2(IntPtr db, string sql, int n, out IntPtr st, out IntPtr tail);
+        [DllImport("winsqlite3.dll")] static extern int sqlite3_step(IntPtr st);
+        [DllImport("winsqlite3.dll")] static extern IntPtr sqlite3_column_text16(IntPtr st, int i);
+        [DllImport("winsqlite3.dll")] static extern long sqlite3_column_int64(IntPtr st, int i);
+        [DllImport("winsqlite3.dll")] static extern int sqlite3_finalize(IntPtr st);
+        [DllImport("winsqlite3.dll")] static extern int sqlite3_close(IntPtr db);
+        [DllImport("winsqlite3.dll")] static extern IntPtr sqlite3_errmsg16(IntPtr db);
+    }
+
+    // Новая версия берётся только из официального репозитория и ставится, лишь если её отпечаток совпал с указанным на GitHub.
+    static class Updater
+    {
+        const string Repo = "revolverss/TenseiM", Tail = ".old~";
+        public class Found { public string Ver, Url, Sha; public long Size; }
+
+        public static Version Mine
+        {
+            get
+            {
+#if TEST
+                string v = Environment.GetEnvironmentVariable("TENSEIM_VER"); if (v != null) return new Version(v);
+#endif
+                Version a = Assembly.GetExecutingAssembly().GetName().Version; return new Version(a.Major, a.Minor, a.Build);
+            }
+        }
+
+        static HttpWebRequest Ask(string url)
+        {
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            HttpWebRequest q = (HttpWebRequest)WebRequest.Create(url); q.UserAgent = "TenseiM"; q.Timeout = 15000; q.ReadWriteTimeout = 30000; return q;
+        }
+
+        // null: стоит последняя версия
+        public static Found Check()
+        {
+            HttpWebRequest q = Ask("https://api.github.com/repos/" + Repo + "/releases/latest"); q.Accept = "application/vnd.github+json";
+            string text; using (WebResponse r = q.GetResponse()) using (StreamReader s = new StreamReader(r.GetResponseStream(), Encoding.UTF8)) text = s.ReadToEnd();
+            var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(text);
+            Match m = Regex.Match((string)d["tag_name"], @"^v?(\d+)\.(\d+)(?:\.(\d+))?$");
+            if (!m.Success) throw new Exception("непонятный номер версии");
+            Version v = new Version(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), m.Groups[3].Success ? int.Parse(m.Groups[3].Value) : 0);
+            if (v <= Mine) return null;
+            foreach (Dictionary<string, object> a in ((IEnumerable)d["assets"]).OfType<Dictionary<string, object>>())
+            {
+                if ((string)a["name"] != "TenseiM.zip") continue;
+                object h; string sha = a.TryGetValue("digest", out h) ? h as string ?? "" : "", url = (string)a["browser_download_url"];
+                if (!Regex.IsMatch(sha, "^sha256:[0-9a-f]{64}$") || !url.StartsWith("https://github.com/" + Repo + "/releases/download/")) throw new Exception("у архива нет отпечатка для проверки");
+                return new Found { Ver = v.Build > 0 ? v.ToString(3) : v.ToString(2), Url = url, Sha = sha.Substring(7), Size = Convert.ToInt64(a["size"]) };
+            }
+            throw new Exception("в выпуске нет архива");
+        }
+
+        public static void Install(Found f, string root, string work, Action<int> step)
+        {
+            if (f.Size > 200L << 20) throw new Exception("архив слишком большой");
+            if (Directory.Exists(work)) Directory.Delete(work, true);
+            Directory.CreateDirectory(work);
+            byte[] zip;
+            using (WebResponse r = Ask(f.Url).GetResponse()) using (Stream s = r.GetResponseStream()) using (MemoryStream m = new MemoryStream())
+            {
+                byte[] b = new byte[65536]; int n, last = -1;
+                while ((n = s.Read(b, 0, b.Length)) > 0) { m.Write(b, 0, n); if (m.Length > f.Size) break; int p = (int)(m.Length * 100 / f.Size); if (p != last) step(last = p); }
+                zip = m.ToArray();
+            }
+            using (SHA256 h = SHA256.Create()) if (BitConverter.ToString(h.ComputeHash(zip)).Replace("-", "").ToLowerInvariant() != f.Sha) throw new Exception("архив повреждён, отпечаток не совпал");
+
+            string fresh = Path.Combine(work, "new"); var files = new List<string>();
+            using (ZipArchive a = new ZipArchive(new MemoryStream(zip)))
+                foreach (ZipArchiveEntry e in a.Entries)
+                {
+                    string rel = e.FullName.Replace('/', '\\');
+                    if (rel.EndsWith("\\")) continue;
+                    if (!rel.StartsWith("TenseiM\\")) throw new Exception("неожиданный файл в архиве");
+                    rel = rel.Substring(8);
+                    string to = Path.GetFullPath(Path.Combine(fresh, rel));
+                    if (!to.StartsWith(fresh + "\\") || rel.StartsWith("profile", StringComparison.OrdinalIgnoreCase)) throw new Exception("неожиданный файл в архиве");
+                    Directory.CreateDirectory(Path.GetDirectoryName(to)); e.ExtractToFile(to, true); files.Add(rel);
+                }
+            if (!files.Contains("TenseiM.exe") || !files.Contains("ui\\index.html")) throw new Exception("архив неполный");
+
+            // Работающие файлы нельзя перезаписать, но можно переименовать. Если что-то сорвётся, вернём всё как было.
+            var moved = new List<string>(); var added = new List<string>();
+            try
+            {
+                foreach (string rel in files)
+                {
+                    string to = Path.Combine(root, rel); Directory.CreateDirectory(Path.GetDirectoryName(to));
+                    if (File.Exists(to)) { if (File.Exists(to + Tail)) File.Delete(to + Tail); File.Move(to, to + Tail); moved.Add(to); } else added.Add(to);
+                    File.Copy(Path.Combine(fresh, rel), to);
+                }
+            }
+            catch
+            {
+                foreach (string x in added) try { File.Delete(x); } catch { }
+                foreach (string x in moved) try { if (File.Exists(x)) File.Delete(x); File.Move(x + Tail, x); } catch { }
+                throw;
+            }
+            foreach (string x in moved) try { File.Delete(x + Tail); } catch { }
+            try { Directory.Delete(work, true); } catch { }
+        }
+
+        public static void Clean(string root) { try { foreach (string x in Directory.GetFiles(root, "*" + Tail)) try { File.Delete(x); } catch { } } catch { } }
+    }
+}
