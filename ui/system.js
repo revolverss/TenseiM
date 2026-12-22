@@ -1,5 +1,5 @@
 'use strict';
-// Раздел «О приложении»: обновления, связь с Windows. Раздел «Перенос данных».
+// Раздел «О браузере»: обновления, связь с Windows. Раздел «Перенос данных».
 
 let sys = { def: false, auto: false, ver: '' }, upd = { state: '' }, imports = null, impNote = {};
 const redrawTab = t => { if (cur()?.url === 'tensei:settings' && tab === t) drawSettings(false); };
@@ -19,19 +19,19 @@ function newsToast() {
   const end = () => { e.remove(); sendLayout(); }; document.body.append(e); decorate(e); e.style.left = innerWidth - e.offsetWidth - 24 + 'px'; e.style.top = innerHeight - e.offsetHeight - 24 + 'px'; sendLayout(); setTimeout(() => e.isConnected && end(), 15000);
 }
 const brand = n => h('img', { src: `brand/${n}.svg`, alt: '', draggable: false }), go = url => () => send('newTab', { url });
-const product = (pic, name, what, url) => h('li', {}, brand(pic), h('div', {}, h('b', {}, name), h('span', { class: 'sub' }, what)), url ? btn('Открыть', go(url)) : h('span', { class: 'chip on' }, 'Это приложение'));
-const aboutSect = () => [
-  h('div', { class: 'abtop' }, brand('tenseim'), h('div', {}, h('b', {}, 'TenseiM'), h('span', { class: 'sub' }, 'TenseiM — продукт AETHRON')), h('span', { class: 'chip' }, 'Версия ' + sys.ver)),
-  h('div', { class: 'abrow' }, h('p', { id: 'updText', role: 'status' }, upd.state ? updText() : S.updates ? 'TenseiM сам проверяет обновления на GitHub при запуске. Новая версия ставится только по твоей кнопке.' : 'Проверка при запуске выключена, новую версию можно поискать вручную.'), updBtn() || ''),
-  h('div', { class: 'abrow' }, h('p', {}, 'Что-то не работает? Скопируй отчёт и пришли его в поддержку. В нём версия, Windows и ошибки этого запуска, без адресов сайтов, почты и паролей.'), btn('Скопировать отчёт', () => send('report'))),
-  h('div', { class: 'corph' }, brand('aethron'), h('h3', {}, 'Корпорация AETHRON')),
-  h('ul', { class: 'corp' }, product('tenseim', 'TenseiM', 'Браузер для Windows с темами и Game-режимом'), product('crowtone', 'Crowtone', 'Музыкальный плеер с медиатекой и плейлистами', 'https://electrontweaks.shop/crowtone'), product('fora', 'FORA Tweaks', 'Настройка Windows и игровые профили', 'https://electrontweaks.shop/electron-tweaks')),
-  h('p', { class: 'sub' }, 'Продукты независимы: браузер бесплатный, профиль Crowtone и лицензия FORA PRO для него не нужны.'),
-  h('button', { type: 'button', class: 'abhelp', onclick: go('https://t.me/aethronhelp_bot') }, h('i', {}, icon('send')), h('span', {}, h('b', {}, 'Есть вопросы? Нужна помощь?'), h('small', {}, 'Напиши в поддержку в Telegram: @aethronhelp_bot')), icon('fwd')),
-  h('h3', {}, 'Система'), sw('updates', 'Проверять обновления при запуске', ''),
+const product = (pic, name, what, url) => h('div', { class: 'opt prod' }, h('div', {}, brand(pic), h('div', {}, name, h('div', { class: 'sub' }, what))), url ? btn('Открыть', go(url)) : h('span', { class: 'sub' }, 'Этот браузер'));
+const aboutSect = reset => [
+  h('div', { class: 'about' }, logo(), h('span', { class: 'chip' }, 'Версия ' + sys.ver)), h('p', { class: 'sub' }, 'Тенсей (転生) значит «перерождение».'),
+  h('div', { class: 'opt' }, h('div', { id: 'updText', role: 'status' }, updText()), updBtn() || ''), sw('updates', 'Проверять при запуске', 'Новая версия ставится только по твоей кнопке.'),
   opt('Браузер по умолчанию', sys.def ? 'Ссылки из других программ открываются в TenseiM.' : 'Откроется окно Windows. Нажми в нём «Установить по умолчанию».', sys.def ? h('span', { class: 'sub' }, 'Уже выбран') : btn('Сделать основным', () => send('defBrowser'))),
   opt('Запускать вместе с Windows', 'TenseiM откроется сам после входа в систему.', h('button', { class: 'sw', type: 'button', role: 'switch', 'aria-checked': String(sys.auto), 'aria-label': 'Запускать вместе с Windows', onclick: () => send('autorun', { on: !sys.auto }) })),
-  opt('Движок Chromium', 'WebView2 обновляется вместе с Windows.', version)];
+  opt('Движок Chromium', 'WebView2 обновляется вместе с Windows.', version), reset,
+  h('h3', {}, 'Поддержка'),
+  opt('Есть вопросы? Нужна помощь?', 'Поддержка отвечает в Telegram: @aethronhelp_bot', btn('Написать', go('https://t.me/aethronhelp_bot'))),
+  opt('Отчёт для поддержки', 'Версия, Windows и ошибки этого запуска. Без адресов сайтов, почты и паролей.', btn('Скопировать', () => send('report'))),
+  h('h3', { class: 'corph' }, brand('aethron'), 'AETHRON Corporation'),
+  product('tenseim', 'TenseiM', 'Браузер для Windows с темами и Game-режимом'), product('crowtone', 'Crowtone', 'Музыкальный плеер с медиатекой и плейлистами', 'https://electrontweaks.shop/crowtone'), product('fora', 'FORA Tweaks', 'Настройка Windows и игровые профили', 'https://electrontweaks.shop/electron-tweaks'),
+  h('p', { class: 'sub gap' }, 'Браузер бесплатный. Профиль Crowtone и лицензия FORA PRO для него не нужны.')];
 let impM = true, impH = true, impSel = null, impBusy = false, impApart = false;
 function importSect() {
   if (!imports) { send('imports'); return [h('p', { class: 'sub' }, 'Ищу другие браузеры…')]; }

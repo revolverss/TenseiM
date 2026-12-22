@@ -79,12 +79,6 @@ body.site #stage#stage::before, body.site #frame#frame { clip-path: var(--ring);
 .btn.main { background: var(--af, var(--accent)); color: var(--onf, var(--on)); }
 .extpop .exthead { width: 0; min-width: 100%; }
 .game :is(input.field, #none) { background: var(--fill2); } .game :is(.btn.main, #none)::before { background: var(--af, var(--accent)); }
-/* о приложении */
-.abtop { display: flex; align-items: center; gap: 1rem; padding: .3rem 0 1rem; } .abtop img { width: 3.4rem; height: 3.4rem; } .abtop div { flex: 1; min-width: 0; } .abtop b { display: block; font: 700 1.3rem var(--display); } .abtop .chip { pointer-events: none; }
-.abrow, .corp li { display: flex; align-items: center; gap: 1rem; padding: .8rem 1rem; border-radius: min(var(--radius), .8rem); background: var(--fill); } .abrow { margin-bottom: .6rem; } .abrow p { flex: 1; min-width: 0; margin: 0; font-size: .9rem; line-height: 1.45; } .abrow .btn, .corp .btn, .corp .chip { flex: none; }
-.corph { display: flex; align-items: center; gap: .7rem; margin: 1rem 0 .6rem; padding-top: 1rem; border-top: 1px solid var(--line); } .corph img { width: 1.5rem; } .corph h3 { margin: 0; }
-.corp { list-style: none; margin: 0 0 .7rem; padding: 0; display: grid; gap: .5rem; } .corp li { border: 1px solid var(--line); } .corp img { width: 2.4rem; height: 2.4rem; flex: none; } .corp div { flex: 1; min-width: 0; } .corp b { display: block; font: 600 1rem var(--display); } .corp .chip { pointer-events: none; }
-.abhelp { display: flex; align-items: center; gap: 1rem; width: 100%; margin: 1rem 0; padding: .9rem 1rem; text-align: left; border-radius: min(var(--radius), .8rem); border: 1px solid var(--line); background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 28%, transparent), var(--fill)); transition: border-color .2s; } .abhelp:is(:hover, :focus-visible) { border-color: var(--accent); }
-.abhelp i { flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); } .abhelp svg { width: 1.2rem; height: 1.2rem; flex: none; } .abhelp span { flex: 1; min-width: 0; } .abhelp b { display: block; font: 600 1rem var(--display); } .abhelp small { color: var(--ink2); }
-.game :is(.abrow, .corp li, .abhelp) { border-radius: 0; } @media (max-width: 860px) { .abrow, .corp li { flex-wrap: wrap; } }
-.corp .chip.on { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+/* о браузере */
+.prod > div:first-child { display: flex; align-items: center; gap: .9rem; } .prod > div > div { flex: 1; min-width: 0; } .prod img { width: 2.1rem; height: 2.1rem; flex: none; }
+.corph { display: flex; align-items: center; gap: .6rem; } .corph img { width: 1.4rem; height: 1.4rem; }

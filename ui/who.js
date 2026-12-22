@@ -60,7 +60,7 @@ const synRedraw = () => { redrawTab('who'); if (cur()?.url === 'tensei:account')
 function whoSect() {
   return [h('p', { class: 'sub' }, 'У каждого профиля свои закладки, история, входы на сайты, расширения и тема. Профиль открывается отдельным окном.'),
     h('div', { class: 'who-cards' }, who.list.map(x => h('div', { class: 'who-card' }, face(x, 'big'), h('div', {}, h('b', {}, x.name), h('small', {}, x.id === who.me ? 'Это окно' : x.open ? 'Окно открыто' : 'Закрыт')), h('div', { class: 'btns' }, x.id === who.me ? btn('Изменить', () => { whoForm = { ...x }; whoTap(); whoGo('edit'); }) : btn(x.open ? 'Показать' : 'Открыть', () => send('whoOpen', { who: x.id })), x.id === who.me || x.id === 'main' ? null : dropBtn(x)))),
-      h('button', { type: 'button', class: 'who-card add', onclick: () => { whoForm = { name: '', hue: who.list.length % 8, pic: '' }; whoTap(); whoGo('new'); } }, icon('plus'), h('b', {}, 'Создать профиль'))),
+      h('button', { type: 'button', class: 'who-card who-new', onclick: () => { whoForm = { name: '', hue: who.list.length % 8, pic: '' }; whoTap(); whoGo('new'); } }, icon('plus'), h('b', {}, 'Создать профиль'))),
     syn.mailOn ? h('h3', {}, 'Аккаунт') : null, syn.mailOn ? acc.mail ? opt(acc.mail, 'Пароль этого аккаунта шифрует синхронизацию.', h('div', { class: 'btns' }, syn.on ? null : btn('Выбрать папку', () => { send('accFolder'); accOpen(); }), twice('Выйти', () => send('accOut')))) : opt('Вход по почте', 'Тогда на втором компьютере хватит почты и пароля, без секретной фразы.', h('div', { class: 'btns' }, btn('Войти', () => accOpen(false)), main(btn('Регистрация', () => accOpen(true))))) : null,
     h('h3', {}, 'Синхронизация'), ...(syn.on ? synOn() : synOff())];
 }

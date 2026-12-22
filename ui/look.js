@@ -239,7 +239,7 @@ const SECT = {
   ext: ['puzzle', 'Расширения', () => extSect()],
   import: ['copy', 'Перенос данных', () => importSect()],
   keys: ['keys', 'Клавиши', () => [['Ctrl+T', 'Новая вкладка'], ['Ctrl+Shift+N', 'Приватная вкладка'], ['Ctrl+W', 'Закрыть вкладку'], ['Ctrl+Shift+T', 'Возродить закрытую вкладку'], ['Ctrl+Tab', 'Следующая вкладка'], ['Ctrl+1 … 9', 'Вкладка по номеру'], ['Ctrl+L', 'Адресная строка'], ['Ctrl+K', 'Поиск по всему'], ['Ctrl+Shift+E', 'Два сайта рядом'], ['Ctrl+Shift+M', 'Боковое окно'], ['Ctrl+Shift+S', 'Снимок части страницы'], ['Ctrl+D', 'Добавить в закладки'], ['Ctrl+F', 'Найти на странице'], ['Ctrl+H', 'История'], ['Ctrl+J', 'Загрузки'], ['Ctrl+Shift+B', 'Свернуть панель вкладок'], ['F11', 'На весь экран'], ['Ctrl+,', 'Настройки']].map(([k, n]) => opt(n, '', h('kbd', {}, k)))],
-  about: ['info', 'О приложении', () => [...aboutSect(), opt('Сбросить настройки', 'Закладки и история останутся.', h('div', {}, twice('Сбросить', () => { S = { ...DEF, custom: [...DEF.custom], own: S.own, lives: S.lives, seen: S.seen }; restyle(); })))]]
+  about: ['info', 'О браузере', () => aboutSect(opt('Сбросить настройки', 'Закладки и история останутся.', h('div', {}, twice('Сбросить', () => { S = { ...DEF, custom: [...DEF.custom], own: S.own, lives: S.lives, seen: S.seen }; restyle(); }))))]
 };
 function twice(t, fn) { let armed = 0; const b = btn(t, () => { if (armed) { clearTimeout(armed); armed = 0; b.textContent = t; fn(); } else { b.textContent = 'Точно?'; armed = setTimeout(() => { armed = 0; b.textContent = t; }, 3000); } }); return b; }
 function wipe(t, o) { return twice(t, () => { send('clear', o); if (o.history) { top8 = []; wipeFavs(); } }); }
