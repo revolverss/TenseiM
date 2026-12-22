@@ -31,3 +31,8 @@
 .tsets { display: grid; grid-template-columns: repeat(5, 1fr); gap: .6rem; margin-bottom: .8rem; } .ts { display: flex; align-items: center; justify-content: center; gap: .35rem; height: 4.2rem; border-radius: min(var(--radius), .8rem); background: var(--fill); font-style: normal; } .fset.on .ts { background: color-mix(in srgb, var(--accent) 26%, transparent); }
 .ts b { width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--ink2); } .ts.many b:nth-child(1) { background: #e5484d; } .ts.many b:nth-child(2) { background: #3f86e0; } .ts.many b:nth-child(3) { background: #4caf6e; } .ts.k-plate { flex-direction: column; gap: .25rem; } .ts.k-plate b { width: 60%; height: .65rem; border-radius: .25rem; } .ts.k-card b { width: 1.5rem; height: 1.8rem; border-radius: .3rem; } .ts.k-text { flex-direction: column; gap: .3rem; } .ts.k-text b { width: 50%; height: .2rem; border-radius: .2rem; } .ts.k-text b:nth-child(2) { width: 34%; }
 @media (max-width: 860px) { .tsets { grid-template-columns: repeat(3, 1fr); } }
+.tpair { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; } #toast:has(.btn) { display: flex; align-items: center; gap: 1rem; }
+/* «Добавить» видна и поверх картинки */
+.card.bare .tile.plus { opacity: 1; } .card.bare .tiles.v-icon .tile.plus .fav { background: rgba(10,14,22,.62); color: #fff; }
+/* список закладок: кнопки не занимают место названия, булавка видна у сайтов со стартовой */
+.bcard { position: relative; } .bcard > .ib { display: none; } .bcard:is(:hover, :focus-within) > .ib, .bcard > .ib.on { display: grid; opacity: 1; } .bcard { gap: .5rem; } .bcard > .fav { margin-right: .4rem; } .bcard > .ib.on { color: var(--accent); }

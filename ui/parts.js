@@ -87,10 +87,15 @@ function fillHistory(list) {
 const blank = (ic, t, s) => h('div', { class: 'blank' }, icon(ic), h('h3', {}, t), h('p', { class: 'sub' }, s));
 
 // ---------- закладки ----------
+// Булавка: поставить сайт на стартовую или убрать. Список не перерисовывается, поиск и прокрутка остаются на месте
+function pinBtn(u) {
+  const is = () => !!marks.find(x => x.u === u)?.s, b = ib('pin', '', e => { e.stopPropagation(); const s = is() ? 0 : 1; marks = marks.map(x => x.u === u ? { ...x, s } : x); send('marks', { list: marks }); if (s && !favs.has(host(u))) send('favLoad', { urls: [u] }); show(); });
+  const show = () => { b.classList.toggle('on', is()); b.title = is() ? 'Убрать со стартовой' : 'Поставить на стартовую'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', String(is())); }; show(); return b;
+}
 function drawBookmarks() {
   const box = h('div', { class: 'bgrid' }), fill = q => {
     const l = marks.filter(m => (m.u + ' ' + m.t + ' ' + (m.n || '')).toLowerCase().includes(q.toLowerCase()));
-    box.replaceChildren(...l.map(m => h('div', { class: 'bcard', tabIndex: 0, title: m.u, onclick: () => send('newTab', { url: m.u }), onkeydown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) send('newTab', { url: m.u }); } }, markIcon(m), h('div', { class: 'main' }, h('div', {}, m.n || m.t || m.u), h('div', { class: 'sub' }, host(m.u))), ib('brush', 'Изменить', e => { e.stopPropagation(); tileForm(e.currentTarget, m); }), ib('x', 'Удалить закладку', e => { e.stopPropagation(); send('bookmark', { url: m.u }); }))));
+    box.replaceChildren(...l.map(m => h('div', { class: 'bcard', tabIndex: 0, title: m.u, onclick: () => send('newTab', { url: m.u }), onkeydown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) send('newTab', { url: m.u }); } }, markIcon(m), h('div', { class: 'main' }, h('div', {}, m.n || m.t || m.u), h('div', { class: 'sub' }, host(m.u))), pinBtn(m.u), ib('brush', 'Изменить', e => { e.stopPropagation(); tileForm(e.currentTarget, m); }), ib('x', 'Удалить закладку', e => { e.stopPropagation(); send('bookmark', { url: m.u }); }))));
     if (!l.length) box.replaceChildren(blank('star', marks.length ? 'Ничего не нашлось' : 'Закладок пока нет', marks.length ? 'Попробуй другой запрос.' : 'Открой сайт и нажми значок закладки в адресной строке или Ctrl+D.'));
   }; fill('');
   $('stage').replaceChildren(h('div', { class: 'page sheet' }, h('div', { class: 'list' }, head('Закладки', marks.length ? plural(marks.length, 'сайт', 'сайта', 'сайтов') : ''), finder('Найти закладку', fill), box)));

@@ -44,7 +44,7 @@ namespace TenseiM
                 if (l != "") y["l"] = l;
                 if (Regex.IsMatch(c, "^#[0-9a-fA-F]{6}$")) y["c"] = c;
                 if (Regex.IsMatch(p, @"^m-\d+\.png$")) y["p"] = p;
-                if (Num(x, "h", 0) == 1) y["h"] = 1;
+                if (Num(x, "s", 0) == 1) y["s"] = 1;
                 fresh.Add(y);
             }
             bookmarks = fresh; Save("bookmarks.json", bookmarks.ToArray());

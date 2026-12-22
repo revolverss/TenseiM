@@ -78,12 +78,12 @@ addEventListener('contextmenu', e => e.preventDefault());
 const item = (ic, text, fn, hint) => h('button', { class: 'mi g', type: 'button', onclick: () => { closePop(); fn(); } }, icon(ic), h('span', {}, text), hint ? h('small', {}, hint) : null);
 const sep = () => h('div', { class: 'sep' });
 let toastT;
-function toast(text) {
+function toast(text, act, fn) {
   $('toast')?.remove();
-  const t = h('div', { id: 'toast', class: 'float', role: 'status' }, h('div', {}, text));
+  const t = h('div', { id: 'toast', class: 'float', role: 'status' }, h('div', {}, text), act ? h('button', { type: 'button', class: 'btn', onclick: () => { t.remove(); sendLayout(); fn(); } }, act) : null);
   document.body.append(t); decorate(t);
   t.style.left = Math.round((innerWidth - t.offsetWidth) / 2) + 'px'; t.style.top = Math.round(innerHeight - t.offsetHeight - 28) + 'px';
-  sendLayout(); clearTimeout(toastT); toastT = setTimeout(() => { t.remove(); sendLayout(); }, 2600);
+  sendLayout(); clearTimeout(toastT); toastT = setTimeout(() => { t.remove(); sendLayout(); }, act ? 7000 : 2600);
 }
 
 // ---------- верхняя панель ----------
@@ -268,9 +268,9 @@ const ON = {
   init(m) {
     const old = m.settings;
     if (!old.v || old.v < 2) for (const k of ['theme', 'veil', 'gap', 'radius', 'anim', 'speed', 'flow', 'clock', 'wall', 'custom', 'customDark', 'angle']) delete old[k]; // оформление версии 1.0 начинаем заново
-    S = { ...DEF, ...old, v: 6 }; upgrade(old); if ((old.v || 1) < 6) { S.fx = true; S.memLimit = 1024; } delete S.sleepMin; if ((old.v || 1) < 4) S.rail = true; if ((old.v || 1) < 3) { S.clock = 'none'; if (/^\s*tenseim\s*$/i.test(S.greet)) S.greet = ''; } // время теперь показывает виджет в углу
+    S = { ...DEF, ...old, v: 7 }; upgrade(old); if ((old.v || 1) < 6) { S.fx = true; S.memLimit = 1024; } delete S.sleepMin; if ((old.v || 1) < 4) S.rail = true; if ((old.v || 1) < 3) { S.clock = 'none'; if (/^\s*tenseim\s*$/i.test(S.greet)) S.greet = ''; } // время теперь показывает виджет в углу
     S.custom = [...S.custom]; if (!FONTS[S.font]) S.font = DEF.font;
-    marks = m.bookmarks || []; favs = new Set(m.favs); animePics = new Map(Object.entries(m.anime)); version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 6) send('settings', { data: S }); animeAsk(picId()); greetStart(m.hello);
+    marks = m.bookmarks || []; if ((old.v || 1) < 7) pickTiles(); favs = new Set(m.favs); animePics = new Map(Object.entries(m.anime)); version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 7) send('settings', { data: S }); animeAsk(picId()); greetStart(m.hello);
   },
   tabs(m) { T = m; drawTabs(); drawAddr(); drawStage(); hereSites(); drawShield(); splitDraw(); bPip.hidden = !cur()?.audio; }, shield(m) { shieldId = m.id; if (m.fresh) { again = '?1'; apply(); } if (S.shieldOff.length) shieldSend(); },
   bookmarks(m) { marks = m.list; drawAddr(); drawSites(); fillTiles(); if (cur()?.url === 'tensei:bookmarks') drawBookmarks(); },
