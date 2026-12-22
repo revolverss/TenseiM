@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyVersion("2.2.0.0")]
 
 namespace TenseiM
 {
@@ -659,7 +659,16 @@ namespace TenseiM
             t.View = null; t.Ready = false; t.Audio = false; t.Pip = false;
             if (v == null) return;
             Controls.Remove(v);
-            if (v.CoreWebView2 != null) v.Dispose(); // иначе освободит MakeView
+            if (v.CoreWebView2 != null) Bury(v); // иначе освободит MakeView
+        }
+
+        // Закрытие страницы на миг останавливает окно. Закрываем по одной с паузами, чтобы кнопки не замирали.
+        readonly Queue<WebView2> grave = new Queue<WebView2>(); bool burying;
+        async void Bury(WebView2 v)
+        {
+            try { v.CoreWebView2.IsMuted = true; } catch { }
+            grave.Enqueue(v); if (burying) return; burying = true;
+            try { while (grave.Count > 0) { await Task.Delay(60); try { grave.Dequeue().Dispose(); } catch { } } } finally { burying = false; }
         }
 
         void Reborn()
@@ -915,7 +924,13 @@ namespace TenseiM
                         else if (w == "max") WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
                         else if (w == "close") Close();
                         else if (w == "full") SetFull(!full);
-                        else if (w == "top") { Native.ReleaseCapture(); Native.PostMessage(Handle, 0xA1, new IntPtr(12), IntPtr.Zero); }
+                        else if (w == "move") { if (Native.LeftDown()
+#if TEST
+ || true
+#endif
+) { Native.ReleaseCapture(); Native.PostMessage(Handle, 0xA1, new IntPtr(2), Native.CursorParam()); } }
+            else if (w == "menu") { bool z = WindowState == FormWindowState.Maximized; IntPtr sm = Native.GetSystemMenu(Handle, false); foreach (int[] it in new[] { new[] { 0xF120, z ? 0 : 1 }, new[] { 0xF010, z ? 1 : 0 }, new[] { 0xF000, z ? 1 : 0 }, new[] { 0xF030, z ? 1 : 0 } }) Native.EnableMenuItem(sm, (uint)it[0], (uint)it[1]); Point c = Cursor.Position; int cmd = Native.TrackPopupMenu(sm, 0x100, c.X, c.Y, 0, Handle, IntPtr.Zero); if (cmd != 0) Native.PostMessage(Handle, 0x112, new IntPtr(cmd), IntPtr.Zero); }
+            else if (w == "top") { Native.ReleaseCapture(); Native.PostMessage(Handle, 0xA1, new IntPtr(12), IntPtr.Zero); }
                         break;
                 }
             }
@@ -1463,6 +1478,12 @@ namespace TenseiM
         [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, ref COPYDATA l);
         [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, int m, IntPtr w, IntPtr l);
         [DllImport("user32.dll")] public static extern bool ReleaseCapture();
+        [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int k);
+        [DllImport("user32.dll")] public static extern IntPtr GetSystemMenu(IntPtr h, bool revert);
+        [DllImport("user32.dll")] public static extern bool EnableMenuItem(IntPtr m, uint id, uint state);
+        [DllImport("user32.dll")] public static extern int TrackPopupMenu(IntPtr m, uint flags, int x, int y, int r, IntPtr h, IntPtr rect);
+        public static bool LeftDown() { return GetAsyncKeyState(SystemInformation.MouseButtonsSwapped ? 2 : 1) < 0; }
+        public static IntPtr CursorParam() { Point p = Cursor.Position; return new IntPtr((p.Y << 16) | (p.X & 0xFFFF)); }
         [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
         [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);

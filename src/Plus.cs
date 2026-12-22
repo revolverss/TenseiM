@@ -38,7 +38,8 @@ namespace TenseiM
             CoreWebView2 c = v.CoreWebView2;
             // Интерфейс лежит на этом же компьютере и другие адреса не открывает. Проверка его «репутации» задерживала запуск на секунду. На сайтах во вкладках она включена.
             c.Settings.IsReputationCheckingRequired = false;
-            c.Settings.IsNonClientRegionSupportEnabled = true;
+            // Перетаскивание окна делаем сами: движок заводит вокруг каждой кнопки свои невидимые окна (около 50) и пересоздаёт их при любом сдвиге, окно от этого зависало на секунды.
+            c.Settings.IsNonClientRegionSupportEnabled = false;
             c.Settings.AreDefaultContextMenusEnabled = false;
             c.Settings.AreDevToolsEnabled = false;
             c.Settings.IsZoomControlEnabled = false;

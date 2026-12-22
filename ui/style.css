@@ -34,8 +34,7 @@ body.home:not(.game) :is(#bar, #side) { background: linear-gradient(var(--tint),
 /* ---------- верхняя панель ---------- */
 #grip { position: fixed; top: 0; left: .5rem; right: 9rem; height: 4px; z-index: 5; cursor: ns-resize; }
 body.max #grip { display: none; }
-#bar { grid-area: bar; display: flex; align-items: center; gap: .5rem; padding-left: .5rem; position: relative; z-index: 2; app-region: drag; -webkit-app-region: drag; }
-#bar button, #omni { app-region: no-drag; -webkit-app-region: no-drag; }
+#bar { grid-area: bar; display: flex; align-items: center; gap: .5rem; padding-left: .5rem; position: relative; z-index: 2; }
 .gb { position: relative; isolation: isolate; }
 .glide { position: absolute; left: 0; top: 0; z-index: -1; border-radius: .7rem; background: var(--fill2); pointer-events: none; transition: transform calc(.3s / var(--t)) var(--out), width calc(.3s / var(--t)) var(--out), height calc(.3s / var(--t)) var(--out), opacity .2s; }
 .group { display: flex; align-items: center; gap: .125rem; }

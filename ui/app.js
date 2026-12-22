@@ -100,6 +100,15 @@ const bMax = wb('max', 'Развернуть', 'max');
 $('wins').append(wb('min', 'Свернуть', 'min'), bMax, wb('wx', 'Закрыть', 'close'));
 $('star').append(icon('star')); $('star').title = 'Закладка (Ctrl+D)'; $('star').onclick = star;
 $('grip').onpointerdown = () => send('win', { act: 'top' });
+// За пустое место панели окно перетаскивается, двойной щелчок разворачивает, правая кнопка открывает системное меню
+const hold = e => !e.target.closest('button,input,a,#omni,.tab,.ib,#hud,#sites') && (e.target.closest('#bar') || document.body.classList.contains('ptop') && e.target.closest('#side'));
+addEventListener('pointerdown', e => {
+  if (e.button || e.detail > 1 || !hold(e)) return; const x = e.screenX, y = e.screenY, end = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', end); removeEventListener('blur', end); };
+  const mv = m => { if (!(m.buttons & 1)) return end(); if (Math.hypot(m.screenX - x, m.screenY - y) > 3) { end(); send('win', { act: 'move' }); } };
+  addEventListener('pointermove', mv); addEventListener('pointerup', end); addEventListener('blur', end);
+});
+addEventListener('dblclick', e => { if (hold(e)) send('win', { act: 'max' }); });
+addEventListener('contextmenu', e => { if (hold(e)) { e.preventDefault(); send('win', { act: 'menu' }); } });
 function star() { const t = cur(); if (!internal(t)) send('bookmark', { url: t.url, title: nameOf(t) }); }
 let perfT;
 function perf() {
