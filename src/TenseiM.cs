@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
 
 namespace TenseiM
 {
@@ -319,9 +319,9 @@ namespace TenseiM
         void Boot()
         {
             UiAnswered();
-            if (uiReady) { SendInit(); SendSys(); if (shieldReady) Post(new { t = "shield", id = shield.Id }); PostDock(); dlDirty = true; Kick(); Unhold(0); LayoutAll(); return; }
+            if (uiReady) { SendInit(); SendSys(); if (shieldReady) Post(new { t = "shield", id = shield.Id }); PostDock(); PostVpn(); dlDirty = true; Kick(); Unhold(0); LayoutAll(); return; }
             uiReady = true;
-            shieldTask = SetupShield();
+            shieldTask = SetupShield(); SetupVpn().ContinueWith(x => { });
             held = startUrl == null; // сайт начнёт открываться, когда приветствие уже нарисовано
             var ses = Read<Dictionary<string, object>>("session.json");
             if (ses != null && ses.ContainsKey("tabs"))
@@ -546,6 +546,7 @@ namespace TenseiM
             };
             c.NewWindowRequested += async (s, a) =>
             {
+                if (a.Uri.StartsWith(VpnHome)) { a.Handled = true; return; } // страницу приветствия Proton заменяет его окошко
                 if (!a.IsUserInitiated && Bool(settings, "popups", true)) { a.Handled = true; Toast("Заблокировано всплывающее окно"); return; }
                 CoreWebView2Deferral d = a.GetDeferral();
                 try
@@ -832,6 +833,9 @@ namespace TenseiM
                     case "dock": if (Str(m, "url", "") != "") OpenDock(Str(m, "url", "")); else HideDock(); break;
                     case "dockAct": if (dock != null && dock.Core != null) { if (Str(m, "act", "") == "reload") dock.Core.Reload(); else if (Str(m, "act", "") == "home") dock.Core.Navigate(dock.Home); else if (Str(m, "act", "") == "tab") { string du = dock.Url; HideDock(); NewTab(du, false, true); } } break;
                     case "dockDrop": Tab gone = docks.FirstOrDefault(x => x.Home == Str(m, "url", "")); if (gone != null) { if (gone == dock) HideDock(); CloseDock(gone); } break;
+                    case "vpn": OpenVpn(Num(m, "x", 0), Num(m, "y", 0)); break;
+                    case "vpnGet": GetVpn(); break;
+                    case "vpnDrop": DropVpn(); break;
                     case "pip": Pip(t, false); break;
                     case "news": SendNews(Bool(m, "force", false)); break;
                     case "shot": await Shot(); break;

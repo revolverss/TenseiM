@@ -47,3 +47,4 @@ body.barart:not(.game) #omni { border-color: color-mix(in srgb, var(--bar1) 45%,
 /* на ярких готовых фонах цветной логотип терялся */
 .game.photo .card .logo path { stroke: #fff; } .game.photo .card .logo path.a { stroke: var(--c1); }
 .photo .card .logo { filter: drop-shadow(0 0 2px rgba(0,0,0,.55)) drop-shadow(0 2px 12px rgba(0,0,0,.75)); }
+#bVpn { width: auto; padding: 0 .6rem; } #bVpn span { font: 700 .72rem var(--display); letter-spacing: .04em; } #bVpn.live { background: var(--accent); color: var(--on); }

@@ -8,7 +8,7 @@ const DEF = {
   anim: 'full', speed: 100, hover: 'glide', redraw: true, fx: true, barArt: true, snd: true, sndVol: 30, pipAuto: true, gameGuard: true, corner: true, cornerTab: 'free', btnDock: true, dockPin: false, dockW: 420, dockLast: '', dockApps: [{ u: 'https://web.telegram.org/a/', t: 'Telegram' }, { u: 'https://discord.com/app', t: 'Discord' }, { u: 'https://music.yandex.ru/', t: 'Яндекс Музыка' }],
   card: true, cardPos: 'center', cardW: 560, clock: 'none', greet: '', logo: 'line', wins: 'capsule', duo: true, rail: true, sites: [], railMarks: true, shieldOff: [],
   wid: 'slab', widPos: 'bl', wid2: 'none', wid2Pos: 'tr', widSize: 100, widSkin: 'plain', widColor: 'theme', widOwn: '#ffd36e', widFont: 'theme', widFx: 'roll', widLive: true, widSec: true, widDate: true, note: '', focusMin: 25, tiles: true, tileSize: 100, tileView: 'icon', tileName: 'site', tileLines: 1, tileTint: 'theme', tileOwn: '#3f86e0', tileHover: 'ring', tileIcon: 48, tileGap: 0, tileCols: 0, tileMax: 12, tileOften: false, tileAdd: true, tileHide: [], engine: 'google', startup: 'restore',
-  saver: 'max', memLimit: 1024, warm: true, shield: true, tracking: 'balanced', popups: true, savePw: false, autofill: true, scheme: 'dark', base: '#0d2031',
+  saver: 'max', memLimit: 1024, warm: true, shield: true, vpnBtn: true, tracking: 'balanced', popups: true, savePw: false, autofill: true, scheme: 'dark', base: '#0d2031',
   wallCols: true, lineKind: 'auto', lineBy: {}, line: 'auto', lineAng: 118, lineStyle: 'flow', lineTime: 12, lineDir: 'cw', lineLen: 30, lineCount: 1, lineBase: 20, lineEco: false, lineEase: false, lineAll: true,
   fTab: 'cut', fBtn: 'cut', fIcon: 'cut', fPanel: 'cut', nTab: 'auto', nBtn: 'auto', nIcon: 'auto', nPanel: 'auto', fTile: 'auto', nTile: 'auto', bk: 8, tabFill: false, splash: 'on', splashSpeed: 100, splashHold: 500, hello: '', lives: 0, seen: 0, updates: true
 };
@@ -230,6 +230,7 @@ const SECT = {
     opt('Перед игрой', 'Сразу выгружает все вкладки в фоне, кроме тех, где играет звук.', btn('Освободить память', () => send('sleepAll')))]],
   priv: ['shield', 'Приватность', () => [
     sw('shield', 'Блокировать рекламу и счётчики', 'Свой блокировщик: рекламные сети, баннеры, реклама в видео YouTube, записи с пометкой «Реклама». Отключить для одного сайта можно щитом в адресной строке.'), shieldList(), seg('tracking', 'Защита от слежки', 'Строгая может ломать некоторые сайты.', { basic: 'Базовая', balanced: 'Обычная', strict: 'Строгая' }),
+    sw('vpnBtn', 'Кнопка VPN', 'Бесплатный Proton VPN в верхней панели. Защищает только браузер, кроме приватных вкладок.'), vpnRow(),
     sw('popups', 'Блокировать всплывающие окна', ''), sw('savePw', 'Предлагать сохранять пароли', 'Применится к страницам после обновления.'), sw('autofill', 'Запоминать данные форм', 'Имена, адреса и подобное.'),
     opt('Очистить', 'Удаление нельзя отменить. Очистка cookie выйдет из аккаунтов на сайтах.', h('div', { class: 'btns' }, wipe('Историю', { history: true }), wipe('Кэш', { cache: true }), wipe('Cookie', { cookies: true })))]],
   import: ['copy', 'Перенос данных', () => importSect()],
