@@ -58,6 +58,43 @@ namespace TenseiSetup
             return on;
         }
 
+        // Прежний TenseiM, который жил в другой папке (например, распакованный из архива). Ищем по запущенным, ярлыкам и записям Windows.
+        public static string Before(string target)
+        {
+            var all = new List<string>(); Action<string> add = x => { if (!string.IsNullOrEmpty(x)) all.Add(x.TrimEnd('\\')); };
+            foreach (Process p in Process.GetProcessesByName("TenseiM")) using (p) try { add(Path.GetDirectoryName(p.MainModule.FileName)); } catch { }
+            add(Get(Entry, "InstallLocation") as string);
+            foreach (string k in new[] { @"Software\Microsoft\Windows\CurrentVersion\Run|TenseiM", @"Software\Classes\TenseiMURL\shell\open\command|", @"Software\Clients\StartMenuInternet\TenseiM\shell\open\command|" })
+                try { string[] a = k.Split('|'), v = (Get(a[0], a[1]) as string ?? "").Split('"'); if (v.Length > 1) add(Path.GetDirectoryName(v[1])); } catch { }
+            foreach (string f in new[] { Desk, Menu }) if (File.Exists(f)) try { dynamic sh = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")); add(Path.GetDirectoryName((string)sh.CreateShortcut(f).TargetPath)); } catch { }
+            return all.Distinct(StringComparer.OrdinalIgnoreCase).Where(x => !Same(x, (target ?? "").TrimEnd('\\')) && HasProfile(x)).OrderByDescending(Weight).FirstOrDefault();
+        }
+        // Где накоплено больше закладок и истории, та копия и главная
+        static long Weight(string root) { long n = 0; foreach (string f in new[] { "history.json", "bookmarks.json" }) try { n += new FileInfo(Path.Combine(root, "profile", f)).Length; } catch { } return n; }
+        public static bool Blank(string root) { return Weight(root) < 10; }
+        public static string Pick(string dir)
+        {
+            foreach (string x in new[] { dir, Path.Combine(dir, "TenseiM"), Path.Combine(dir, "app"), Path.GetDirectoryName(dir) }) if (x != null && HasProfile(x)) return x.TrimEnd('\\');
+            return null;
+        }
+
+        // Копируем, а не переносим: прежняя папка остаётся нетронутой. Временные файлы сайтов не берём.
+        static void Carry(string from, string to, Action<int> step, Func<bool> stop)
+        {
+            string args = "\"" + from + "\" \"" + to + "\" /E /R:2 /W:1 /XJ /NJH /NJS /NDL /NC /NS /NP /XF lockfile /XD Cache \"Code Cache\" GPUCache ShaderCache GrShaderCache GraphiteDawnCache DawnGraphiteCache DawnWebGPUCache Crashpad";
+            int all = Copy(args + " /L", null, stop), done = 0;
+            Copy(args, () => step(60 + Math.Min(35, ++done * 35 / Math.Max(1, all))), stop);
+        }
+        static int Copy(string args, Action line, Func<bool> stop)
+        {
+            using (Process p = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "robocopy.exe"), args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true }))
+            {
+                int n = 0; string s;
+                while ((s = p.StandardOutput.ReadLine()) != null) { if (stop()) { try { p.Kill(); } catch { } p.WaitForExit(); throw new OperationCanceledException(); } if (s.Trim() == "") continue; n++; if (line != null) line(); }
+                p.WaitForExit(); if (p.ExitCode >= 8) throw new Halt("Не получилось скопировать закладки и входы. Закрой прежний TenseiM и попробуй ещё раз. Прежние данные целы."); return n;
+            }
+        }
+
         // Движок Chromium: в Windows 11 есть всегда, в старых сборках Windows 10 его может не быть
         public static bool HasRuntime()
         {
@@ -89,7 +126,7 @@ namespace TenseiSetup
             {
                 if (Directory.Exists(full) && !File.Exists(Path.Combine(full, "TenseiM.exe")))
                     foreach (string x in Directory.EnumerateFileSystemEntries(full))
-                        if (!Same(Path.GetFileName(x), "profile")) throw new Halt("В этой папке уже лежат другие файлы. Выбери пустую или новую.");
+                        if (!Same(Path.GetFileName(x), "profile") && !Path.GetFileName(x).StartsWith("profile-old-")) throw new Halt("В этой папке уже лежат другие файлы. Выбери пустую или новую.");
                 DriveInfo drive = new DriveInfo(full.Substring(0, 3));
                 if (!drive.IsReady) throw new Halt("Такого диска нет.");
                 if (drive.AvailableFreeSpace < 100L << 20) throw new Halt("На диске мало места, нужно хотя бы 100 МБ.");
@@ -102,9 +139,9 @@ namespace TenseiSetup
         static Stream Res(string n) { Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(n); if (s == null) throw new Halt("Установщик повреждён, скачай его заново."); return s; }
         static void Retry(Action a) { for (int i = 0; ; i++) try { a(); return; } catch (Exception e) { if (i > 14 || !(e is IOException || e is UnauthorizedAccessException)) throw; Thread.Sleep(200); } }
 
-        public static void Install(string root, bool desk, bool menu, string theme, Action<int> step, Func<bool> stop)
+        public static void Install(string root, bool desk, bool menu, string theme, string from, Action<int> step, Func<bool> stop)
         {
-            bool existed = Directory.Exists(root);
+            string fresh = Path.Combine(root, "profile.new~"), live = Path.Combine(root, "profile"), aside = null; bool swapped = false;
             var moved = new List<string>(); var added = new List<string>(); var made = new List<string>();
             Action<string> dir = d => { var need = new Stack<string>(); while (!Directory.Exists(d)) { need.Push(d); d = Path.GetDirectoryName(d); } foreach (string x in need) { Directory.CreateDirectory(x); made.Add(x); } };
             Action<string, Action<string>> put = (rel, write) =>
@@ -129,16 +166,25 @@ namespace TenseiSetup
 #if TEST
                         if (Environment.GetEnvironmentVariable("TENSEIM_SLOW") != null) Thread.Sleep(40);
 #endif
-                        done += e.Length; step((int)(done * 96 / all));
+                        done += e.Length; step((int)(done * (from == null ? 96 : 60) / all));
                     }
                 }
                 put(Gone, to => { using (Stream s = Res("gone.exe")) using (FileStream f = File.Create(to)) s.CopyTo(f); });
                 if (stop()) throw new OperationCanceledException();
+                if (from != null)
+                {
+                    if (Directory.Exists(fresh)) Retry(() => Directory.Delete(fresh, true));
+                    Carry(Path.Combine(from, "profile"), fresh, step, stop); if (stop()) throw new OperationCanceledException();
+                    if (Directory.Exists(live)) { string a = Path.Combine(root, "profile-old-" + DateTime.Now.ToString("yyyyMMdd-HHmmss")); Retry(() => Directory.Move(live, a)); aside = a; }
+                    Retry(() => Directory.Move(fresh, live)); swapped = true;
+                }
                 string set = Path.Combine(root, "profile", "settings.json");
                 if (theme != null && !File.Exists(set)) { dir(Path.GetDirectoryName(set)); added.Add(set); File.WriteAllText(set, theme, new UTF8Encoding(false)); }
             }
             catch
             {
+                try { if (Directory.Exists(fresh)) Directory.Delete(fresh, true); } catch { }
+                try { if (swapped) Directory.Delete(live, true); if (aside != null) Directory.Move(aside, live); } catch { }
                 foreach (string x in added) try { File.Delete(x); } catch { }
                 foreach (string x in moved) try { if (File.Exists(x)) File.Delete(x); File.Move(x + Tail, x); } catch { }
                 for (int i = made.Count - 1; i >= 0; i--) try { Directory.Delete(made[i]); } catch { } // удаляются только пустые
@@ -183,7 +229,7 @@ namespace TenseiSetup
             var jobs = new List<Action>();
             foreach (string f in Files) { string x = Path.Combine(root, f); jobs.Add(() => { if (File.Exists(x)) File.Delete(x); }); }
             foreach (string f in Directory.GetFiles(root, "*" + Tail).Concat(Directory.GetFiles(root, "TenseiM.old*.exe"))) { string x = f; jobs.Add(() => File.Delete(x)); }
-            foreach (string d in data ? Dirs.Concat(new[] { "profile" }) : Dirs) { string x = Path.Combine(root, d); jobs.Add(() => { if (Directory.Exists(x)) Directory.Delete(x, true); }); }
+            foreach (string d in data ? Dirs.Concat(new[] { "profile" }).Concat(Directory.GetDirectories(root, "profile-old-*").Select(Path.GetFileName)) : Dirs) { string x = Path.Combine(root, d); jobs.Add(() => { if (Directory.Exists(x)) Directory.Delete(x, true); }); }
             for (int i = 0; i < jobs.Count; i++) { Retry(jobs[i]); step((i + 1) * 90 / jobs.Count); }
 
             Unlink(Desk, exe); Unlink(Menu, exe);

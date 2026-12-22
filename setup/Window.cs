@@ -166,7 +166,7 @@ namespace TenseiSetup
         protected override void OnClosed(EventArgs e) { base.OnClosed(e); if (finished) Engine.Vanish(root); }
 #else
         bool Cancellable { get { return target < 97; } }
-        Grid panel; TextBox folder; Switch desk, menu; StackPanel themes; TextBlock themeName, slip; Btn go, side; string was; bool tuned;
+        Grid panel; TextBox folder; Switch desk, menu; StackPanel themes; TextBlock themeName, slip; Btn go, side, seek; string was, from; bool tuned; Switch carry; TextBlock carryNote; Grid carryRow;
         void Build()
         {
             was = Engine.Installed(); root = was ?? Engine.Usual;
@@ -179,13 +179,30 @@ namespace TenseiSetup
         void Greet()
         {
             Warn(""); Version v = was == null ? null : Engine.VersionIn(was); string mine = Engine.Short(Engine.Mine);
-            if (v == null) { head.Text = "Браузер, который перерождается под тебя.\nВерсия " + mine; go.Text = "Установить"; }
+            if (v == null) { head.Text = From != null ? "Нашёл твой прежний TenseiM. Закладки, история\nи входы на сайты перейдут в новый." : "Браузер, который перерождается под тебя.\nВерсия " + mine; go.Text = "Установить"; }
             else if (v > Engine.Mine) { head.Text = "У тебя уже стоит версия " + Engine.Short(v) + ", она новее этой.\nУстанавливать ничего не нужно."; go.Text = "Запустить"; side.Visibility = Visibility.Collapsed; }
             else { head.Text = (v == Engine.Mine ? "Версия " + mine + " уже установлена, можно поставить её заново." : "Обновлю версию " + Engine.Short(v) + " до " + mine + ".") + "\nЗакладки и настройки останутся."; go.Text = v == Engine.Mine ? "Переустановить" : "Обновить"; }
         }
+        string From { get { return from != null && carry.IsChecked == true ? from : null; } }
+        // Прежние данные: сами включаем перенос, только если в выбранной папке ещё пусто
+        void Source(string dir, bool chosen)
+        {
+            from = dir; carryNote.Text = dir ?? ""; carryNote.ToolTip = dir; carry.Visibility = dir == null ? Visibility.Collapsed : Visibility.Visible; seek.Visibility = dir == null ? Visibility.Visible : Visibility.Collapsed;
+            carry.IsChecked = dir != null && (chosen || Engine.Blank(folder.Text)); Fade();
+        }
+        void Fade() { bool on = From == null; themes.IsEnabled = on; themes.Opacity = on ? 1 : .4; }
+        void Seek()
+        {
+            using (var d = new Forms.FolderBrowserDialog { Description = "Папка, где лежит прежний TenseiM", ShowNewFolderButton = false })
+            {
+                var o = new Forms.NativeWindow(); o.AssignHandle(new WindowInteropHelper(this).Handle);
+                try { if (d.ShowDialog(o) != Forms.DialogResult.OK) return; } finally { o.ReleaseHandle(); }
+                string p = Engine.Pick(d.SelectedPath); if (p == null || string.Equals(p, folder.Text.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) slip.Text = "Здесь нет данных прежнего TenseiM."; else { slip.Text = ""; Source(p, true); }
+            }
+        }
         void MakePanel()
         {
-            panel = new Grid { Width = 428, Height = 474, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 32, 48), Opacity = 0, Visibility = Visibility.Collapsed, RenderTransform = panelX };
+            panel = new Grid { Width = 428, Height = 520, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 32, 18), Opacity = 0, Visibility = Visibility.Collapsed, RenderTransform = panelX };
             panel.Children.Add(new Plate { Fill = Look.Panel, Line = Look.Edge, Round = 22 }); var s = new StackPanel { Margin = new Thickness(26, 22, 26, 22) }; panel.Children.Add(s);
             themes = new StackPanel(); var cap = new DockPanel(); themeName = Look.Txt(Look.Now.Name, 13, Look.A); DockPanel.SetDock(themeName, Dock.Right); themeName.VerticalAlignment = VerticalAlignment.Bottom; cap.Children.Add(themeName); cap.Children.Add(Look.Txt("С какой темой начать", 16, null, true)); themes.Children.Add(cap);
             var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 4, Margin = new Thickness(0, 12, -8, 0) }; foreach (Theme t in Look.All) { Theme x = t; grid.Children.Add(new Tile(x, () => { Paint(x); themeName.Text = x.Name + (x.Game ? " · Game" : ""); })); } themes.Children.Add(grid);
@@ -193,12 +210,15 @@ namespace TenseiSetup
             var fl = Look.Txt("Папка", 16, null, true); fl.Margin = new Thickness(0, 18, 0, 10); s.Children.Add(fl);
             var row = new DockPanel { Height = 40 }; var br = new Btn("Обзор", false, 84, 40, Browse) { Margin = new Thickness(8, 0, 0, 0) }; DockPanel.SetDock(br, Dock.Right); row.Children.Add(br);
             var box = new Grid(); var bg = new Plate { Fill = Look.Soft, Line = Look.Edge, Round = 12 }; folder = new TextBox { Text = root, Background = Look.None, BorderThickness = new Thickness(0), Foreground = Look.Ink, CaretBrush = Look.Ink, FontSize = 13, Padding = new Thickness(10, 0, 10, 0), VerticalContentAlignment = VerticalAlignment.Center, FocusVisualStyle = null }; AutomationProperties.SetName(folder, "Папка для установки");
-            folder.GotKeyboardFocus += delegate { bg.Line = Look.A; }; folder.LostKeyboardFocus += delegate { bg.Line = Look.Edge; }; folder.TextChanged += delegate { slip.Text = ""; }; box.Children.Add(bg); box.Children.Add(folder); row.Children.Add(box); s.Children.Add(row);
+            folder.GotKeyboardFocus += delegate { bg.Line = Look.A; }; folder.LostKeyboardFocus += delegate { bg.Line = Look.Edge; }; folder.TextChanged += delegate { slip.Text = ""; Source(Engine.Before(folder.Text), false); }; box.Children.Add(bg); box.Children.Add(folder); row.Children.Add(box); s.Children.Add(row);
             slip = Look.Txt("", 12, Look.Bad); slip.Margin = new Thickness(0, 5, 0, 0); slip.MinHeight = 17; AutomationProperties.SetLiveSetting(slip, AutomationLiveSetting.Assertive); s.Children.Add(slip);
             desk = new Switch("Ярлык на рабочем столе", null, was == null || Engine.HasDesk) { Height = 34 }; menu = new Switch("Ярлык в меню «Пуск»", null, was == null || Engine.HasMenu) { Height = 34 }; s.Children.Add(desk); s.Children.Add(menu);
+            carry = new Switch("Перенести прежние закладки и входы", null, false) { Height = 42 }; carryNote = Look.Txt("", 11.5, Look.Dim); carryNote.TextWrapping = TextWrapping.NoWrap; carryNote.TextTrimming = TextTrimming.CharacterEllipsis; carry.Note(carryNote);
+            RoutedEventHandler flip = delegate { Fade(); }; carry.Checked += flip; carry.Unchecked += flip;
+            seek = new Btn("Перенести данные из прежнего TenseiM", false, 376, 34, Seek) { Margin = new Thickness(0, 6, 0, 0) }; carryRow = new Grid(); carryRow.Children.Add(carry); carryRow.Children.Add(seek); s.Children.Add(carryRow); Source(Engine.Before(root), false);
             var foot2 = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(26, 0, 26, 22) };
             foot2.Children.Add(new Btn("Назад", false, 104, 44, () => Back())); foot2.Children.Add(new Btn(was == null ? "Установить" : "Продолжить", true, 168, 44, () => Go(true)) { Margin = new Thickness(10, 0, 0, 0) }); panel.Children.Add(foot2); room.Children.Add(panel);
-            if (Engine.HasProfile(root)) { themes.Visibility = Visibility.Collapsed; panel.Height = 300; panel.VerticalAlignment = VerticalAlignment.Center; }
+            if (Engine.HasProfile(root)) { themes.Visibility = Visibility.Collapsed; panel.Height = 346; panel.VerticalAlignment = VerticalAlignment.Center; }
         }
         void Tune()
         {
@@ -222,11 +242,13 @@ namespace TenseiSetup
             string to; try { to = Engine.Folder(folder.Text); } catch (Halt e) { say(e.Message); if (!panelOn) { Tune(); slip.Text = e.Message; } return; }
             Version there = Engine.VersionIn(to); if (there != null && there > Engine.Mine) { say("В этой папке уже стоит версия новее."); return; }
             if (Engine.Running(to)) { say("Браузер сейчас открыт. Закрой его и нажми ещё раз."); return; }
-            root = to; folder.Text = to; Fold(); Warn(""); Feet("work"); head.Text = "Собираю твой мир…"; bool d = desk.IsChecked == true, m2 = menu.IsChecked == true; string theme = Look.Now.Json;
-            Exception bad = await Work(s => Engine.Install(to, d, m2, theme, s, () => stop));
+            string src = From; if (src != null && string.Equals(src, to, StringComparison.OrdinalIgnoreCase)) src = null;
+            if (src != null && Engine.Running(src)) { say("Прежний TenseiM сейчас открыт. Закрой его и нажми ещё раз."); return; }
+            root = to; if (!string.Equals(folder.Text, to)) folder.Text = to; Fold(); Warn(""); Feet("work"); head.Text = "Собираю твой мир…"; bool d = desk.IsChecked == true, m2 = menu.IsChecked == true; string theme = Look.Now.Json;
+            Exception bad = await Work(s => Engine.Install(to, d, m2, theme, src, s, () => stop));
             if (bad != null) { Rest(); if (bad is OperationCanceledException) { Greet(); head.Text = "Установка отменена, всё осталось как было."; } else { head.Text = "Установка не удалась, изменения отменены."; Warn(Why(bad)); } Feet("start"); return; }
             Code = 0; was = to; Burst();
-            if (Engine.HasRuntime()) { head.Text = "Готово. Твоя новая жизнь начинается здесь."; Feet("end"); }
+            if (Engine.HasRuntime()) { head.Text = src == null ? "Готово. Твоя новая жизнь начинается здесь." : "Готово. Закладки, история и входы уже на месте."; Feet("end"); }
             else { head.Text = "TenseiM установлен, но в Windows нет движка WebView2.\nСкачай «Evergreen Bootstrapper» с сайта Microsoft и запусти браузер."; Feet("engine"); }
         }
 #endif
@@ -247,7 +269,7 @@ namespace TenseiSetup
                     int i = c.IndexOf(':'); string k = c.Substring(0, i), v = c.Substring(i + 1);
                     if (k == "wait") await Task.Delay(int.Parse(v)); else if (k == "shot") Shot(v); else if (k == "press") Press(v); else if (k == "say") Console.WriteLine(v + ": " + head.Text.Replace("\n", " ") + " | " + warn.Text);
 #if !GONE
-                    else if (k == "theme") Tiles(room).First(t => t.T.Id == v).IsChecked = true; else if (k == "dir") folder.Text = v; else if (k == "slip") Console.WriteLine("под папкой: " + slip.Text);
+                    else if (k == "theme") Tiles(room).First(t => t.T.Id == v).IsChecked = true; else if (k == "dir") folder.Text = v; else if (k == "carry") Console.WriteLine("перенос: " + (From ?? "нет")); else if (k == "slip") Console.WriteLine("под папкой: " + slip.Text);
 #else
                     else if (k == "data") data.IsChecked = true;
 #endif
@@ -275,7 +297,7 @@ namespace TenseiSetup
 #if GONE
                         string r = (dir ?? AppDomain.CurrentDomain.BaseDirectory).TrimEnd('\\'); if (Engine.Running(r)) return 5; Engine.Uninstall(r, false, delegate { }); Engine.Vanish(r);
 #else
-                        string r = Engine.Folder(dir ?? Engine.Installed() ?? Engine.Usual); Version v = Engine.VersionIn(r); if (v != null && v > Engine.Mine) return 6; if (Engine.Running(r)) return 5; Engine.Install(r, true, true, null, delegate { }, () => false);
+                        string r = Engine.Folder(dir ?? Engine.Installed() ?? Engine.Usual); Version v = Engine.VersionIn(r); if (v != null && v > Engine.Mine) return 6; if (Engine.Running(r)) return 5; Engine.Install(r, true, true, null, Arg(args, "--from="), delegate { }, () => false);
 #endif
                         return 0;
                     }

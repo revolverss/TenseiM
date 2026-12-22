@@ -142,6 +142,7 @@ namespace TenseiSetup
     // Строка с переключателем
     class Switch : ToggleButton
     {
+        readonly StackPanel words; public void Note(TextBlock t) { words.Children.Add(t); }
         public Switch(string text, string note, bool on)
         {
             Bare.Strip(this, text); var g = new DockPanel { LastChildFill = true }; var box = new Grid { Width = 44, Height = 24, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(box, Dock.Right);
@@ -149,7 +150,7 @@ namespace TenseiSetup
             var knob = new Plate { Fill = Look.Ink, Round = 9, Width = 16, Height = 16, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(4, 0, 0, 0), RenderTransform = move };
             box.Children.Add(off); box.Children.Add(full); box.Children.Add(knob);
             var t = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) }; t.Children.Add(Look.Txt(text, 14)); if (note != null) t.Children.Add(Look.Txt(note, 12, Look.Dim));
-            g.Children.Add(box); g.Children.Add(t); Content = g; IsChecked = on;
+            words = t; g.Children.Add(box); g.Children.Add(t); Content = g; IsChecked = on;
             RoutedEventHandler re = delegate { bool v = IsChecked == true; full.To(OpacityProperty, v ? 1 : 0, 180); move.To(TranslateTransform.XProperty, v ? 20 : 0, 220); }; Checked += re; Unchecked += re;
             GotKeyboardFocus += delegate { if (Bare.Keys) { off.Line = Look.Ink; full.Line = Look.Ink; } }; LostKeyboardFocus += delegate { off.Line = Look.Edge; full.Line = null; };
         }
