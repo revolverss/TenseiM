@@ -81,7 +81,7 @@ body.redraw :is(.ib, .mi, .add, .notch, .set nav button):hover > svg path { anim
 .tab.asleep .name, .tab.asleep .fav { opacity: .55; }
 .tab .mini { flex: none; width: 1.5rem; height: 1.5rem; border-radius: .5rem; display: grid; place-items: center; }
 .tab .mini svg { width: .85rem; height: .85rem; } .tab .mini:hover { background: var(--fill2); color: var(--accent); }
-.tab .x { opacity: 0; } .tab:hover .x, .tab.on .x, .tab .x:focus-visible { opacity: 1; }
+.tab { container-type: inline-size; } .tab .x { opacity: .6; } .tab:hover .x, .tab.on .x { opacity: 1; } @container (max-width: 7.5rem) { .tab:not(:hover, .on) .x { display: none; } }
 .tab.priv .name { font-style: italic; } .tab.pin .x { display: none; }
 .tab.drag { z-index: 3; background: var(--base); outline: 1px solid var(--accent); } .tab.ghost { position: absolute; pointer-events: none; }
 #sideEnd { flex: none; padding-top: .2rem; }

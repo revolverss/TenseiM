@@ -117,7 +117,7 @@ namespace TenseiM
 
         // ---------- память ----------
         readonly System.Windows.Forms.Timer guard = new System.Windows.Forms.Timer { Interval = 3000 };
-        bool guarding; int over; string warnedFor = "";
+        bool guarding; DateTime squeezed; int over; string warnedFor = "";
 
         static double PrivateMb(Process p)
         {
@@ -136,20 +136,38 @@ namespace TenseiM
             if (!Idle(t)) return false;
             try { if (!t.Asleep) await Task.WhenAny(Remember(t), Task.Delay(300)); } catch { }
             if (!Idle(t) || t.Typed) return false;
+            await RestWorkers(t.Core);
+            if (!Idle(t)) return false;
             t.Loading = false; Unload(t); return true;
         }
 
-        // Перед открытием сайта заранее освобождаем для него место.
-        async Task MakeRoom()
+        // Закрытый сайт ещё полминуты держит в памяти свои фоновые скрипты. Останавливаем их: нужные запустятся сами.
+        static async Task RestWorkers(CoreWebView2 c)
+        {
+            try
+            {
+                await Task.WhenAny(c.CallDevToolsProtocolMethodAsync("ServiceWorker.enable", "{}"), Task.Delay(200));
+                await Task.WhenAny(c.CallDevToolsProtocolMethodAsync("ServiceWorker.stopAllWorkers", "{}"), Task.Delay(200));
+            }
+            catch { }
+        }
+        // Сайт уже открывается, а мы в это время освобождаем для него место. Щелчок этого не ждёт.
+        bool making;
+        async void MakeRoom()
         {
             double limit = Num(settings, "memLimit", 1024);
-            if (limit <= 0) return;
-            double free = limit * .55; int n = 0;
-            foreach (Tab t in tabs.Where(x => Idle(x)).OrderBy(x => x.Last).ToArray())
+            if (limit <= 0 || making) return;
+            making = true;
+            try
             {
-                if ((await FreshUsage()) < free && tabs.Count(x => Idle(x)) - n <= (limit <= 1024 ? 3 : 6)) return;
-                if (await Evict(t)) await Task.Delay(120); else n++;
+                foreach (Tab t in tabs.Where(x => Idle(x) && !(x.Loading && (DateTime.UtcNow - x.Last).TotalSeconds < 2)).OrderBy(x => x.Last).ToArray())
+                {
+                    if ((await FreshUsage()) < limit * .65) return;
+                    if (await Evict(t)) await Task.Delay(120);
+                }
             }
+            catch { }
+            finally { making = false; }
         }
         async Task<double> FreshUsage() { while (measuring) await Task.Delay(30); return (await Usage())[0]; }
 
@@ -163,21 +181,25 @@ namespace TenseiM
                 double limit = Num(settings, "memLimit", 1024);
                 if (limit <= 0) return;
                 double m = (await Usage())[0];
-                guard.Interval = m > limit * .7 ? 700 : 3000;
-                if (m < limit * .8) { over = 0; return; }
+                guard.Interval = m > limit * .55 && tabs.Any(x => Idle(x)) ? 700 : 3000;
+                if (m < limit * .78) { over = 0; return; }
                 // Чем ближе предел, тем строже: запасная вкладка, спрятанное боковое окно, затем фон от самых давних.
                 DropSpare();
                 foreach (Tab d in docks.ToArray()) if (d != dock || !dockOpen) if (!d.Audio && !d.Pip) CloseDock(d);
                 foreach (Tab t in tabs.Where(x => Idle(x)).OrderBy(x => x.Last).ToArray())
                 {
-                    if (m < limit * .7) break;
-                    if (m < limit * .85 && (DateTime.UtcNow - t.Last).TotalSeconds < 15) continue;
+                    if (m < limit * .68) break;
+                    if (m < limit * .8 && (DateTime.UtcNow - t.Last).TotalSeconds < 8) continue;
                     if (await Evict(t)) { await Task.Delay(150); m = await FreshUsage(); }
                 }
                 if (m <= limit * .95) { over = 0; return; }
-                // Остались только открытые страницы: просим движок отдать всё лишнее.
-                foreach (Tab t in tabs.Concat(docks).Where(x => x.Core != null).ToArray()) await Squeeze(t.Core);
-                await Squeeze(ui.CoreWebView2);
+                // Остались только открытые страницы. Чистка на миг останавливает страницу, поэтому то, на что человек смотрит, не трогаем:
+                // чистим, только когда окно не активно, и не чаще раза в две минуты.
+                if (ActiveForm == null && (DateTime.UtcNow - squeezed).TotalMinutes >= 2)
+                {
+                    squeezed = DateTime.UtcNow;
+                    foreach (Tab t in tabs.Concat(docks).Where(x => x.Core != null && !x.Audio && !x.Pip).ToArray()) await Squeeze(t.Core);
+                }
                 over++;
                 if (over == 6 && active != null && !active.Internal && warnedFor != Host(active.Url) && m > limit)
                 {

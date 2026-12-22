@@ -37,3 +37,6 @@ body.dockpin #stage { margin-right: calc(var(--dockw) + 2 * var(--gap) + .2rem);
 .ngrid .blank { column-span: all; } .game .ncard { border-radius: 0; clip-path: var(--cut); }
 
 .card.bare #corner { padding: .7rem; border-radius: var(--radius); background: rgba(10,14,22,.6); text-shadow: none; } .card.bare #corner .seg { background: rgba(255,255,255,.1); } .game .card.bare #corner { border-radius: 0; clip-path: var(--cut); --k: 12px; }
+
+/* только значки: крестик появляется в углу при наведении */
+body.compact .tab .x { display: none; } body.compact .tab:hover .x { display: grid; position: absolute; right: -.1rem; top: -.1rem; width: 1.15rem; height: 1.15rem; background: var(--base); border-radius: 50%; } body.compact .tab .x svg { width: .7rem; height: .7rem; } body.ptop.compact .tab .mini:not(.x) { top: auto; bottom: -.1rem; }

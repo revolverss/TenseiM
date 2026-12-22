@@ -185,7 +185,8 @@ function drawTabs() {
       e.className = ['tab g', t.id === T.active && 'on', t.loading && 'load', t.pinned && 'pin', t.priv && 'priv', t.asleep && 'asleep', mateOf(t.id) && 'mate'].filter(Boolean).join(' ');
       e.setAttribute('aria-selected', t.id === T.active); e.title = nameOf(t) + (t.asleep ? '\nСпит, память свободна' : '') + '\nДвойной щелчок закроет вкладку';
       e.replaceChildren(fav(t.url, t.fav), h('span', { class: 'name' }, nameOf(t)),
-        t.audio || t.muted ? h('button', { class: 'mini', type: 'button', title: t.muted ? 'Включить звук' : 'Выключить звук', onclick: () => send('mute', { id: t.id }) }, icon(t.muted ? 'mute' : 'sound')) : '');
+        t.audio || t.muted ? h('button', { class: 'mini', type: 'button', title: t.muted ? 'Включить звук' : 'Выключить звук', onclick: () => send('mute', { id: t.id }) }, icon(t.muted ? 'mute' : 'sound')) : '',
+        t.pinned ? '' : h('button', { class: 'mini x', type: 'button', tabIndex: -1, title: 'Закрыть вкладку', 'aria-label': 'Закрыть вкладку', onclick: () => { xAt = Date.now(); send('close', { id: t.id }); } }, icon('x')));
     }
     if (prev.nextSibling !== e) prev.after(e);
     prev = e;
@@ -200,10 +201,11 @@ function drawTabs() {
   if (drawTabs.active !== T.active) { drawTabs.active = T.active; els.get(T.active)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 }
 const quickMark = id => { const now = T.active; els.get(now)?.classList.remove('on'); els.get(id)?.classList.add('on'); T.active = id; mark(); T.active = now; }; // подсветка едет сразу, не дожидаясь ответа окна
+let xAt = 0; // только что закрыли крестиком: второй щелчок не должен закрыть соседнюю вкладку
 function makeTab(id) {
   const e = h('div', { role: 'tab', tabIndex: 0 });
   e.onkeydown = k => { if (k.key === 'Enter' && k.target === e) send('activate', { id }); };
-  e.ondblclick = m => { if (!m.target.closest('.mini')) send('close', { id }); };
+  e.ondblclick = m => { if (!m.target.closest('.mini') && Date.now() - xAt > 600) send('close', { id }); };
   e.onmousedown = m => { if (m.button === 1) m.preventDefault(); };
   e.onauxclick = m => { if (m.button === 1) send('close', { id }); };
   e.oncontextmenu = m => tabMenu(id, m.clientX, m.clientY);

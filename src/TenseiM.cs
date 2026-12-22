@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("1.6.1.0")]
+[assembly: AssemblyVersion("1.7.0.0")]
 
 namespace TenseiM
 {
@@ -447,9 +447,9 @@ namespace TenseiM
         {
             try
             {
-                await WaitShield(); await MakeRoom();
+                await WaitShield();
                 if (t.Closed) return;
-                if (await MakeView(t)) t.Core.Navigate(url);
+                if (await MakeView(t)) { t.Core.Navigate(url); MakeRoom(); } // место освобождаем, пока сайт уже грузится
             }
             catch (Exception ex) { t.Loading = false; Toast("Не удалось открыть: " + ex.Message); Dirty(); }
         }
@@ -778,7 +778,7 @@ namespace TenseiM
             {
                 await Task.Delay(delay);
                 double cap = Num(settings, "memLimit", 1024);
-                if (IsDisposed || !uiReady || gaming || (cap > 0 && (await Usage())[0] > cap * .65)) return;
+                if (IsDisposed || !uiReady || gaming || (cap > 0 && (await Usage())[0] > cap * .5)) return;
                 WebView2 v = new WebView2 { Visible = false };
                 Controls.Add(v);
                 v.SendToBack();

@@ -18,8 +18,12 @@ const THEMES = {
   sunset: ['Сумерки', '#ffb59c', '#a964a8', '#2a2152', '#1c173a', 1, 0, 'fly'], fuji: ['Сакура', '#ffd9e4', '#f2a9c0', '#7a5466', '#fff5f7', 0, 1, 'petal'],
   moon: ['Полночь', '#8fc2ff', '#2f66c4', '#0d2152', '#0a1738', 1, 0, 'fly'], autumn: ['Осенний лес', '#ffc05c', '#e2622a', '#35130f', '#2a100c', 1, 1, 'leaf'],
   winter: ['Зимняя тишина', '#cfe5f6', '#4f8fd0', '#1f4469', '#eef6fd', 0, 1, 'snow'], dunes: ['Дюны', '#ffb873', '#e2574f', '#5b2a5e', '#3a1532', 1, 0, 'fly'],
-  bamboo: ['Бамбук', '#cfe59a', '#4f9a45', '#143f28', '#f1f7dc', 0, 1, 'leaf'], lighthouse: ['Маяк', '#8fe0d4', '#17849b', '#07283f', '#062233', 1, 0, 'snow']
+  bamboo: ['Бамбук', '#cfe59a', '#4f9a45', '#143f28', '#f1f7dc', 0, 1, 'leaf'], lighthouse: ['Маяк', '#8fe0d4', '#17849b', '#07283f', '#062233', 1, 0, 'snow'],
+  ghoul: ['Токийский гуль', '#ff7078', '#c0303a', '#1b0a10', '#14080c', 1, 0, 'leaf'], mage: ['Реинкарнация безработного', '#9fd4f5', '#2f86cf', '#1f4a6a', '#f2f8fc', 0, 1, 'fly'],
+  blades: ['Мастер меча онлайн', '#ffc4a8', '#9a70c0', '#17285a', '#161a3e', 1, 0, 'fly'], aegis: ['Герой щита', '#9cf0b4', '#2f9a68', '#0e2c2a', '#0a2220', 1, 0, 'fly'],
+  slime: ['Перерождение в слизь', '#8fdcff', '#2b86dc', '#0f3a66', '#0c2c50', 1, 1, 'fly'], frost: ['Re:Zero', '#d4bcff', '#8a6ad0', '#241a50', '#191238', 1, 0, 'snow']
 };
+const ANIME = ['ghoul', 'mage', 'blades', 'aegis', 'slime', 'frost'], CALM = Object.keys(THEMES).filter(id => !ANIME.includes(id));
 const GAMES = {
   neon: ['Неон-сити', '#ff7ab4', '#9b86ff', '#2a1040', '#0e0916', 'city', 'ember'], inferno: ['Инферно', '#ff6a52', '#ffb868', '#3a0d0b', '#120808', 'volcano', 'ember'],
   synth: ['Синтвейв', '#ff86c4', '#8a78ff', '#2a1060', '#0d0819', 'synth', 'ember'], toxic: ['Чаща', '#7df0cc', '#2fae90', '#07292a', '#061516', 'toxic', 'fly'],
@@ -185,18 +189,18 @@ const wallCard = id => { const on = picId() === id, b = h('button', { type: 'but
 const SECT = {
   themes: ['brush', 'Режим и темы', () => [
     opt('Режим', game() ? 'Тёмный игровой стиль: срезанные углы, градиентная обводка, датчики.' : 'Спокойный стиль с рисованными пейзажами.', modeSeg()),
-    h('div', { class: 'themes' }, [...Object.keys(game() ? GAMES : THEMES), 'custom'].map(id => themeTile(id))),
+    h('div', { class: 'themes' }, [...(game() ? Object.keys(GAMES) : CALM), 'custom'].map(id => themeTile(id))), ...(game() ? [] : [h('h3', {}, 'Аниме'), h('div', { class: 'themes' }, ANIME.map(id => themeTile(id)))]),
     opt('Цвета своей темы', 'Выбери три цвета, тема применится сразу.', h('div', { class: 'cols' }, [0, 1, 2].map(i => h('input', { type: 'color', value: S.custom[i], 'aria-label': 'Цвет ' + (i + 1), oninput: e => { S.custom[i] = e.target.value; S[game() ? 'gTheme' : 'nTheme'] = 'custom'; set('custom', S.custom, true); }, onchange: () => drawSettings(false) })))),
     game() ? null : sw('customDark', 'Своя тема тёмная', 'Выключи, если выбрал светлые цвета.'),
     opt('Акцентный цвет', S.accent ? 'Задан вручную.' : 'Сейчас берётся из темы.', h('div', { class: 'cols' }, h('input', { type: 'color', value: S.accent || palette().accent, 'aria-label': 'Акцентный цвет', oninput: e => set('accent', e.target.value, true), onchange: () => drawSettings(false) }), S.accent ? btn('Как в теме', () => set('accent', '')) : null)),
     seg('scheme', 'Тема сайтов', 'Для сайтов, у которых есть тёмный вариант.', { dark: 'Тёмная', light: 'Светлая', auto: 'Как в Windows' })]],
   walls: ['image', 'Обои', () => [
     sw('wallCols', 'Цвета под обои', 'Панели, кнопки и обводка берут цвета выбранной картинки. Выключи, чтобы оставить цвета темы.'),
-    h('div', { class: 'themes' }, Object.keys(THEMES).map(wallCard)), h('h3', {}, 'Игровые'), h('div', { class: 'themes' }, Object.values(GAMES).map(g => wallCard(g[5]))),
+    h('div', { class: 'themes' }, CALM.map(wallCard)), h('h3', {}, 'Аниме'), h('div', { class: 'themes' }, ANIME.map(wallCard)), h('h3', {}, 'Игровые'), h('div', { class: 'themes' }, Object.values(GAMES).map(g => wallCard(g[5]))),
     opt('Своя картинка', S.pic === 'own' ? 'Сейчас стоит твоя картинка.' : 'JPG, PNG, WEBP или GIF.', h('div', { class: 'btns' }, btn('Выбрать файл', () => send('wall')), S.pic === 'own' ? btn('Вернуть обои темы', e => pickWall(picOf(themeId()), e)) : null)),
     rng('dim', 'Затемнение обоев', '', 0, 70, 5, pc)]],
   look: ['layout', 'Панели', () => [
-    seg('tabsPos', 'Вкладки', '', { left: 'Слева', right: 'Справа', top: 'Сверху' }, true), sw(S.tabsPos === 'top' ? 'tabIcons' : 'compact', 'Только значки вкладок', 'Название видно при наведении. Вкладку закрывает двойной щелчок.'), sw('railMarks', 'Закладки на боковой линии', 'Показывать значки закладок под своими сайтами.'),
+    seg('tabsPos', 'Вкладки', '', { left: 'Слева', right: 'Справа', top: 'Сверху' }, true), sw(S.tabsPos === 'top' ? 'tabIcons' : 'compact', 'Только значки вкладок', 'Название и крестик видны при наведении. Двойной щелчок тоже закрывает вкладку.'), sw('railMarks', 'Закладки на боковой линии', 'Показывать значки закладок под своими сайтами.'),
     rng('sideW', 'Ширина панели вкладок', '', 170, 340, 2, px), rng('veil', 'Плотность панелей', 'Чем меньше, тем виднее обои под ними.', 20, 100, 2, pc),
     rng('scale', 'Размер интерфейса', '', 85, 130, 5, pc),
     seg('font', 'Шрифт заголовков и часов', '', Object.fromEntries(Object.entries(FONTS).map(([k, f]) => [k, f[0]]))),
