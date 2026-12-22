@@ -1,4 +1,4 @@
-// Перенос данных из Chrome и Firefox, обновление через GitHub.
+// Перенос данных из Chrome, Edge и Firefox, обновление через GitHub.
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -20,6 +20,7 @@ namespace TenseiM
     {
         public class Item { public string U, T; public double D; }
         public class Result { public List<Item> Marks = new List<Item>(), History = new List<Item>(); public string Error; }
+        public class Source { public string Id, Kind, Browser, Name, Dir; public double At; }
 
         static string Base(string env, Environment.SpecialFolder f)
         {
@@ -30,36 +31,79 @@ namespace TenseiM
 #endif
         }
 
-        static string Chrome()
+        static JavaScriptSerializer Json() { return new JavaScriptSerializer { MaxJsonLength = int.MaxValue, RecursionLimit = 500 }; }
+        static double Used(params string[] files)
         {
-            string b = Path.Combine(Base("TENSEIM_LOCAL", Environment.SpecialFolder.LocalApplicationData), @"Google\Chrome\User Data"), name = "Default";
-            if (!Directory.Exists(b)) return null;
-            try { Match m = Regex.Match(File.ReadAllText(Path.Combine(b, "Local State")), "\"last_used\"\\s*:\\s*\"([^\"\\\\/]+)\""); if (m.Success) name = m.Groups[1].Value; } catch { }
-            foreach (string d in new[] { Path.Combine(b, name), Path.Combine(b, "Default") }) if (File.Exists(Path.Combine(d, "History")) || File.Exists(Path.Combine(d, "Bookmarks"))) return d;
-            return null;
+            DateTime at = DateTime.MinValue; foreach (string f in files) if (File.Exists(f)) { DateTime x = File.GetLastWriteTimeUtc(f); if (x > at) at = x; }
+            return at == DateTime.MinValue ? 0 : Math.Floor((at - new DateTime(1970, 1, 1)).TotalMilliseconds);
         }
 
-        static string Firefox()
+        // Chrome и Edge устроены одинаково: имена профилей записаны в общем файле, сами данные в папках Default, Profile 1, Profile 2…
+        static void Chromium(List<Source> to, string kind, string browser, string folder)
         {
-            string b = Path.Combine(Base("TENSEIM_ROAM", Environment.SpecialFolder.ApplicationData), @"Mozilla\Firefox\Profiles");
-            if (!Directory.Exists(b)) return null;
-            return Directory.GetDirectories(b).Where(d => File.Exists(Path.Combine(d, "places.sqlite"))).OrderByDescending(d => File.GetLastWriteTimeUtc(Path.Combine(d, "places.sqlite"))).FirstOrDefault();
+            string b = Path.Combine(Base("TENSEIM_LOCAL", Environment.SpecialFolder.LocalApplicationData), folder); if (!Directory.Exists(b)) return;
+            var names = new Dictionary<string, string>();
+            try
+            {
+                var o = Json().Deserialize<Dictionary<string, object>>(Encoding.UTF8.GetString(Bytes(Path.Combine(b, "Local State")))); object p, c, n;
+                if (o.TryGetValue("profile", out p) && ((Dictionary<string, object>)p).TryGetValue("info_cache", out c))
+                    foreach (var x in (Dictionary<string, object>)c) names[x.Key] = ((Dictionary<string, object>)x.Value).TryGetValue("name", out n) ? n as string : null;
+            }
+            catch { }
+            foreach (string d in Directory.GetDirectories(b))
+            {
+                string f = Path.GetFileName(d), name; if (!names.TryGetValue(f, out name) && !Regex.IsMatch(f, @"^(Default|Profile \d+)$")) continue;
+                double at = Used(Path.Combine(d, "History"), Path.Combine(d, "Bookmarks")); if (at == 0) continue;
+                to.Add(new Source { Id = kind + "|" + f, Kind = kind, Browser = browser, Name = string.IsNullOrWhiteSpace(name) ? (f == "Default" ? "Основной" : f) : name, Dir = d, At = at });
+            }
         }
 
-        public static object[] Sources() { return new object[] { new { id = "chrome", name = "Google Chrome", have = Chrome() != null }, new { id = "firefox", name = "Mozilla Firefox", have = Firefox() != null } }; }
+        static void Firefox(List<Source> to)
+        {
+            string b = Path.Combine(Base("TENSEIM_ROAM", Environment.SpecialFolder.ApplicationData), @"Mozilla\Firefox"); if (!Directory.Exists(b)) return;
+            var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); string name = null, path = null; bool near = true;
+            Action flush = () => { if (path != null) try { string d = Path.GetFullPath(near ? Path.Combine(b, path.Replace('/', '\\')) : path); if (!Safe.Remote(d)) names[d] = name; } catch { } name = path = null; near = true; };
+            try
+            {
+                foreach (string line in Encoding.UTF8.GetString(Bytes(Path.Combine(b, "profiles.ini"))).Split('\n').Select(x => x.Trim()))
+                {
+                    if (line.StartsWith("[")) flush();
+                    else if (line.StartsWith("Name=")) name = line.Substring(5); else if (line.StartsWith("Path=")) path = line.Substring(5); else if (line.StartsWith("IsRelative=")) near = line.Substring(11) != "0";
+                }
+                flush();
+            }
+            catch { }
+            // Новые профили Firefox (с картинками) записаны отдельно
+            string groups = Path.Combine(b, "Profile Groups"), tmp = Path.Combine(Path.GetTempPath(), "TenseiM-" + Guid.NewGuid().ToString("N"));
+            if (Directory.Exists(groups))
+                try { foreach (string g in Directory.GetFiles(groups, "*.sqlite")) { Directory.CreateDirectory(tmp); foreach (Item x in Query(Copy(groups, Path.GetFileName(g), tmp), "SELECT path,name,0 FROM Profiles")) try { string d = Path.GetFullPath(Path.IsPathRooted(x.U) ? x.U : Path.Combine(b, x.U.Replace('/', '\\'))); if (!Safe.Remote(d)) names[d] = x.T; } catch { } } }
+                catch { }
+                finally { try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch { } }
+            string all = Path.Combine(b, "Profiles"); if (Directory.Exists(all)) foreach (string d in Directory.GetDirectories(all)) if (!names.ContainsKey(d)) names[d] = null;
+            foreach (var x in names)
+            {
+                double at = Used(Path.Combine(x.Key, "places.sqlite"), Path.Combine(x.Key, "places.sqlite-wal")); if (at == 0) continue;
+                string f = Path.GetFileName(x.Key); to.Add(new Source { Id = "firefox|" + f, Kind = "firefox", Browser = "Mozilla Firefox", Name = string.IsNullOrWhiteSpace(x.Value) ? Regex.Replace(f, @"^[a-z0-9]{8}\.", "") : x.Value, Dir = x.Key, At = at });
+            }
+        }
 
-        public static Result Load(string id, bool marks, bool history)
+        public static List<Source> Find()
+        {
+            var l = new List<Source>();
+            foreach (Action a in new Action[] { () => Chromium(l, "chrome", "Google Chrome", @"Google\Chrome\User Data"), () => Firefox(l), () => Chromium(l, "edge", "Microsoft Edge", @"Microsoft\Edge\User Data") }) try { a(); } catch { }
+            return l.GroupBy(x => x.Kind).SelectMany(g => g.OrderByDescending(x => x.At)).ToList();
+        }
+
+        public static Result Load(Source s, bool marks, bool history)
         {
             Result r = new Result(); string tmp = Path.Combine(Path.GetTempPath(), "TenseiM-" + Guid.NewGuid().ToString("N"));
             try
             {
-                Directory.CreateDirectory(tmp);
-                string p = id == "chrome" ? Chrome() : Firefox();
-                if (p == null) { r.Error = "Данные этого браузера не найдены"; return r; }
-                if (id == "chrome")
+                Directory.CreateDirectory(tmp); string p = s.Dir;
+                if (s.Kind != "firefox")
                 {
                     string bm = Path.Combine(p, "Bookmarks");
-                    if (marks && File.Exists(bm)) { var js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue, RecursionLimit = 500 }; Walk(js.DeserializeObject(Encoding.UTF8.GetString(Bytes(bm))), r.Marks); }
+                    if (marks && File.Exists(bm)) Walk(Json().DeserializeObject(Encoding.UTF8.GetString(Bytes(bm))), r.Marks);
                     if (history && File.Exists(Path.Combine(p, "History"))) r.History = Query(Copy(p, "History", tmp), "SELECT url,title,last_visit_time/1000-11644473600000 FROM urls WHERE hidden=0 AND last_visit_time>0 AND url LIKE 'http%' ORDER BY last_visit_time DESC LIMIT 5000");
                 }
                 else
@@ -69,7 +113,7 @@ namespace TenseiM
                     if (history) r.History = Query(db, "SELECT url,title,last_visit_date/1000 FROM moz_places WHERE hidden=0 AND last_visit_date>0 AND url LIKE 'http%' ORDER BY last_visit_date DESC LIMIT 5000");
                 }
             }
-            catch (IOException) { r.Error = "Файлы заняты. Закрой " + (id == "chrome" ? "Chrome" : "Firefox") + " и попробуй ещё раз"; }
+            catch (IOException) { r.Error = "Файлы заняты. Закрой " + s.Browser + " и попробуй ещё раз"; }
             catch (Exception ex) { r.Error = "Не получилось прочитать данные: " + ex.Message; }
             finally { try { Directory.Delete(tmp, true); } catch { } }
             return r;

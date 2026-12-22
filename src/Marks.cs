@@ -30,6 +30,19 @@ namespace TenseiM
             foreach (string f in Directory.GetFiles(FavDir, "_*")) if (!keep.Contains(Path.GetFileNameWithoutExtension(f).Substring(1))) try { File.Delete(f); } catch { }
         }
 
+        // Только известные поля, каждое проверено: закладка могла прийти и с другого устройства
+        static Dictionary<string, object> TidyMark(Dictionary<string, object> x)
+        {
+            string u = Str(x, "u", ""); var y = new Dictionary<string, object> { { "u", u }, { "t", Cut(Str(x, "t", u), 300) } };
+            string n = Cut(Str(x, "n", ""), 40), l = Cut(Str(x, "l", ""), 8), c = Str(x, "c", ""), p = Str(x, "p", "");
+            if (n != "") y["n"] = n;
+            if (l != "") y["l"] = l;
+            if (Regex.IsMatch(c, "^#[0-9a-fA-F]{6}$")) y["c"] = c;
+            if (Regex.IsMatch(p, @"^m-\d+\.png$")) y["p"] = p;
+            if (Num(x, "s", 0) == 1) y["s"] = 1;
+            return y;
+        }
+
         void SetMarks(Dictionary<string, object> m)
         {
             if (!m.ContainsKey("list")) return;
@@ -38,14 +51,7 @@ namespace TenseiM
             {
                 var x = o as Dictionary<string, object>; if (x == null) continue;
                 string u = Str(x, "u", ""); if (u == "" || !seen.Add(u)) continue;
-                var y = new Dictionary<string, object> { { "u", u }, { "t", Cut(Str(x, "t", u), 300) } };
-                string n = Cut(Str(x, "n", ""), 40), l = Cut(Str(x, "l", ""), 8), c = Str(x, "c", ""), p = Str(x, "p", "");
-                if (n != "") y["n"] = n;
-                if (l != "") y["l"] = l;
-                if (Regex.IsMatch(c, "^#[0-9a-fA-F]{6}$")) y["c"] = c;
-                if (Regex.IsMatch(p, @"^m-\d+\.png$")) y["p"] = p;
-                if (Num(x, "s", 0) == 1) y["s"] = 1;
-                fresh.Add(y);
+                fresh.Add(TidyMark(x));
             }
             bookmarks = fresh; Save("bookmarks.json", bookmarks.ToArray());
             var used = new HashSet<string>(bookmarks.Select(b => Str(b, "p", "")));

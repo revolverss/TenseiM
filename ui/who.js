@@ -1,0 +1,146 @@
+'use strict';
+// Профили, синхронизация и вход по почте. Данные и ключи держит браузер, здесь только показ.
+let who = { me: 'main', list: [] }, syn = { on: false, devs: [], exts: [], clouds: [] }, acc = { step: 'form', mail: '' };
+let whoPage = 'main', whoDev = '', whoForm = null, synPick = 0, synJoin = false, synText = '', synSay = '', synShow = '', accReg = true, whoT = 0;
+const HUES = ['Голубой', 'Оранжевый', 'Мятный', 'Розовый', 'Сиреневый', 'Жёлтый', 'Красный', 'Бирюзовый'], FACES = ['', 'game', 'spark', 'moon', 'brush', 'star', 'mask', 'sound', 'home', 'code'];
+const meNow = () => who.list.find(x => x.id === who.me) || { id: 'main', name: 'Основной', hue: 0, pic: 'spark' };
+const face = (o, cls = '') => h('i', { class: 'ava ' + cls, 'data-h': o.hue, 'aria-hidden': 'true' }, o.pic ? icon(o.pic) : (o.name.trim()[0] || '?').toUpperCase());
+const ago = at => { const s = Math.max(0, Math.round((Date.now() - at) / 1000)); return !at ? 'ещё не было' : s < 10 ? 'только что' : s < 60 ? plural(s, 'секунду', 'секунды', 'секунд') + ' назад' : s < 3600 ? plural(Math.round(s / 60), 'минуту', 'минуты', 'минут') + ' назад' : s < 86400 ? plural(Math.round(s / 3600), 'час', 'часа', 'часов') + ' назад' : s < 86400 * 30 ? plural(Math.round(s / 86400), 'день', 'дня', 'дней') + ' назад' : new Date(at).toLocaleDateString('ru', { day: 'numeric', month: 'long', year: 'numeric' }); };
+const agoEl = at => h('time', { class: 'ago', 'data-at': at || 0 }, ago(at));
+const sayIt = s => s ? s[0].toUpperCase() + s.slice(1).replace(/\.$/, '') + '.' : '';
+const main = b => (b.classList.add('main'), b);
+const whoSet = () => { tab = 'who'; send('open', { page: 'settings' }); redrawTab('who'); };
+const accOpen = reg => { if (reg !== undefined) accReg = reg; send('open', { page: 'account' }); };
+
+const bWho = h('button', { type: 'button', class: 'ib g', id: 'bWho', 'data-pop': 1, onclick: () => whoTap() }); bMenu.before(bWho);
+function drawWho() { const o = meNow(), bad = syn.on && syn.error; bWho.replaceChildren(face(o, 'sm'), ...(syn.on ? [h('b', { class: 'dot' + (bad ? ' bad' : syn.busy ? ' run' : '') })] : [])); bWho.title = `Профиль «${o.name}»` + (syn.on ? bad ? ', синхронизация остановилась' : ', синхронизация включена' : ''); bWho.setAttribute('aria-label', bWho.title); }
+
+// ---------- меню профиля ----------
+function whoTap() {
+  whoPage = 'main'; send('who'); send('sync'); const w = Math.min(innerWidth - 16, Math.round(340 * S.scale / 100));
+  if (openPop('who', under(bWho, w), w, [h('div', { id: 'whoBox' })], 'who-pop')) { bWho.classList.add('on'); whoFill(); clearInterval(whoT); whoT = setInterval(() => { if (popKey !== 'who') return clearInterval(whoT); document.querySelectorAll('.ago').forEach(e => { const t = ago(+e.dataset.at); if (e.textContent !== t) e.textContent = t; }); }, 1000); }
+}
+const row = (pic, name, sub, fn, end) => h('button', { type: 'button', class: 'who-row g', onclick: fn }, pic, h('span', {}, h('b', {}, name), sub ? h('small', {}, sub) : null), end || null);
+const whoGo = p => { whoPage = p; whoFill(); };
+function whoFill() {
+  const b = $('whoBox'); if (!b) return; const o = meNow();
+  const head = (t, back) => h('div', { class: 'vpn-head' }, ib('back', 'Назад', back || (() => whoGo('main'))), h('b', {}, t));
+  if (whoPage === 'new' || whoPage === 'edit') b.replaceChildren(head(whoPage === 'new' ? 'Новый профиль' : 'Мой профиль'), whoFormEl(whoPage === 'new', () => { if (whoPage === 'new') closePop(); else whoGo('main'); }));
+  else if (whoPage === 'dev') {
+    const d = syn.devs.find(x => x.id === whoDev); if (!d) return whoGo('main');
+    b.replaceChildren(head(d.name), h('p', { class: 'sub who-note' }, 'Был на связи ', agoEl(d.at)), h('div', { class: 'who-list' }, d.tabs.length ? d.tabs.map(t => row(fav(t.u), t.t || host(t.u), host(t.u), () => { closePop(); send('newTab', { url: t.u }); })) : h('p', { class: 'sub who-note' }, 'Открытых сайтов нет.')));
+  } else {
+    const others = who.list.filter(x => x.id !== who.me);
+    b.replaceChildren(...[
+      h('div', { class: 'who-me' }, face(o, 'big'), h('div', {}, h('b', {}, o.name), h('small', {}, acc.mail || 'Профиль на этом компьютере')), ib('brush', 'Имя и цвет профиля', () => { whoForm = { ...o }; whoGo('edit'); })),
+      syn.mailOn && !acc.mail ? row(icon('user'), 'Войти или создать аккаунт', 'По почте и паролю', () => { closePop(); accOpen(); }) : null,
+      syn.on ? row(icon('cloud'), syn.busy ? 'Синхронизация…' : syn.error ? 'Синхронизация остановилась' : 'Синхронизация включена', syn.error ? sayIt(syn.error) : agoEl(syn.at), () => send('syncNow'), icon('reload')) : row(icon('cloud'), 'Включить синхронизацию', 'Закладки и темы на всех компьютерах', () => { closePop(); whoSet(); }),
+      ...(syn.on && syn.devs.length ? [h('h4', {}, 'Другие устройства'), ...syn.devs.slice(0, 6).map(d => row(icon('layout'), d.name, h('span', {}, syn.tabs ? plural(d.tabs.length, 'вкладка', 'вкладки', 'вкладок') + ', ' : '', agoEl(d.at)), () => { whoDev = d.id; whoGo('dev'); }, icon('fwd')))] : []),
+      h('h4', {}, 'Профили'), h('div', { class: 'who-list' }, others.map(x => row(face(x), x.name, x.open ? 'Окно открыто' : '', () => { closePop(); send('whoOpen', { who: x.id }); }))),
+      row(icon('plus'), 'Создать профиль', '', () => { whoForm = { name: '', hue: who.list.length % 8, pic: '' }; whoGo('new'); }),
+      sep(), item('copy', 'Перенести из другого браузера', () => { tab = 'import'; send('open', { page: 'settings' }); redrawTab('import'); }), item('gear', 'Профили и синхронизация', whoSet)].filter(Boolean));
+  }
+  const p = pop; p.style.top = Math.round(Math.max(8, Math.min(innerHeight - p.offsetHeight - 8, under(bWho, 0).y))) + 'px'; decorate(p); sendLayout();
+}
+function whoFormEl(fresh, done) {
+  const f = whoForm, prev = h('div', { class: 'who-prev' }), see = () => prev.replaceChildren(face({ ...f, name: f.name || 'П' }, 'big'));
+  const pick = (cls, list, get, put, make) => { const box = h('div', { class: cls, role: 'group' }); const fill = () => box.replaceChildren(...list.map((x, i) => { const b = make(x, i), on = get() === (cls === 'hues' ? i : x); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.onclick = () => { put(cls === 'hues' ? i : x); fill(); see(); }; return b; })); fill(); return box; };
+  const inp = h('input', { class: 'field', type: 'text', maxLength: 30, placeholder: fresh ? 'Например, Учёба' : 'Имя профиля', 'aria-label': 'Имя профиля', value: f.name, oninput: e => { f.name = e.target.value; see(); }, onkeydown: e => { if (e.key === 'Enter') go(); } });
+  const go = () => { send(fresh ? 'whoNew' : 'whoSet', { name: f.name, hue: f.hue, pic: f.pic }); done(); }; see(); setTimeout(() => inp.focus());
+  return h('div', { class: 'who-form' }, prev, inp, pick('hues', HUES, () => f.hue, v => { f.hue = v; }, (n, i) => h('button', { type: 'button', 'data-h': i, class: 'ava', title: n, 'aria-label': n })), pick('faces', FACES, () => f.pic, v => { f.pic = v; }, x => h('button', { type: 'button', class: 'g', 'aria-label': x ? 'Значок' : 'Первая буква имени', title: x ? 'Значок' : 'Первая буква имени' }, x ? icon(x) : 'Аа')),
+    fresh ? h('p', { class: 'sub' }, 'Откроется в новом окне. Закладки, история, входы на сайты и тема у него свои.') : null, main(btn(fresh ? 'Создать' : 'Сохранить', go)));
+}
+
+// ---------- настройки ----------
+const toggle = (k, name, hint) => opt(name, hint, h('button', { class: 'sw', type: 'button', role: 'switch', 'aria-checked': String(!!syn[k]), 'aria-label': name, onclick: () => send('syncOpt', { k, on: !syn[k] }) }));
+const copyText = async t => { try { await navigator.clipboard.writeText(t); } catch { const a = h('textarea', { value: t }); document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } toast('Скопировано'); };
+const cloudRows = () => h('div', { class: 'clouds', role: 'group', 'aria-label': 'Папка' }, syn.clouds.map((c, i) => h('button', { type: 'button', class: 'g' + (i === synPick ? ' on' : ''), 'aria-pressed': String(i === synPick), onclick: () => { synPick = i; synRedraw(); } }, icon('cloud'), h('span', {}, h('b', {}, c.name), h('small', {}, c.path)), i === synPick ? icon('tick') : null)),
+  !syn.clouds.length ? h('p', { class: 'sub' }, 'Папка облака не найдена. Установи программу Google Диск, OneDrive или Яндекс Диск на этот и второй компьютер или выбери папку сам.') : null, btn(syn.clouds.length ? 'Другая папка' : 'Выбрать папку', () => send('syncPick')));
+const synRedraw = () => { redrawTab('who'); if (cur()?.url === 'tensei:account') accDraw(); };
+function whoSect() {
+  return [h('p', { class: 'sub' }, 'У каждого профиля свои закладки, история, входы на сайты, расширения и тема. Профиль открывается отдельным окном.'),
+    h('div', { class: 'who-cards' }, who.list.map(x => h('div', { class: 'who-card' }, face(x, 'big'), h('div', {}, h('b', {}, x.name), h('small', {}, x.id === who.me ? 'Это окно' : x.open ? 'Окно открыто' : 'Закрыт')), h('div', { class: 'btns' }, x.id === who.me ? btn('Изменить', () => { whoForm = { ...x }; whoTap(); whoGo('edit'); }) : btn(x.open ? 'Показать' : 'Открыть', () => send('whoOpen', { who: x.id })), x.id === who.me || x.id === 'main' ? null : dropBtn(x)))),
+      h('button', { type: 'button', class: 'who-card add', onclick: () => { whoForm = { name: '', hue: who.list.length % 8, pic: '' }; whoTap(); whoGo('new'); } }, icon('plus'), h('b', {}, 'Создать профиль'))),
+    syn.mailOn ? h('h3', {}, 'Аккаунт') : null, syn.mailOn ? acc.mail ? opt(acc.mail, 'Пароль этого аккаунта шифрует синхронизацию.', h('div', { class: 'btns' }, syn.on ? null : btn('Выбрать папку', () => { send('accFolder'); accOpen(); }), twice('Выйти', () => send('accOut')))) : opt('Вход по почте', 'Тогда на втором компьютере хватит почты и пароля, без секретной фразы.', h('div', { class: 'btns' }, btn('Войти', () => accOpen(false)), main(btn('Регистрация', () => accOpen(true))))) : null,
+    h('h3', {}, 'Синхронизация'), ...(syn.on ? synOn() : synOff())];
+}
+const dropBtn = x => { const b = twice('Удалить', () => send('whoDrop', { who: x.id })); b.title = 'Закладки, история и входы этого профиля удалятся навсегда'; b.addEventListener('click', () => { if (b.textContent === 'Точно?') toast(`Закладки, история и входы профиля «${x.name}» удалятся навсегда`); }); return b; };
+function synOff() {
+  const inp = h('input', { class: 'field', id: 'synPhrase', type: 'text', spellcheck: false, autocomplete: 'off', placeholder: 'XXXX-XXXX-XXXX-XXXX-XXXX', 'aria-label': 'Секретная фраза', value: synText, oninput: e => { synText = e.target.value; } });
+  const go = main(btn(syn.busy ? 'Подключаю…' : 'Включить', () => { synSay = ''; if (!syn.clouds[synPick]) { toast('Сначала выбери папку'); return; } send('syncStart', { cloud: synPick, phrase: synText, join: synJoin }); })); go.disabled = !!syn.busy;
+  if (!synJoin && !synText) send('syncPhrase');
+  return [h('p', { class: 'sub' }, 'TenseiM сохраняет зашифрованный файл в папку твоего облака, а облако само копирует её на другие компьютеры. Прочитать файл без секретной фразы нельзя, даже самому облаку.'),
+    h('div', { class: 'seg gb wide' }, [[false, 'Это первый компьютер'], [true, 'Уже включена на другом']].map(([v, n]) => h('button', { type: 'button', class: 'g' + (synJoin === v ? ' on' : ''), 'aria-pressed': String(synJoin === v), onclick: () => { if (synJoin === v) return; synJoin = v; synText = ''; synSay = ''; redrawTab('who'); } }, n))),
+    h('h4', {}, synJoin ? 'Та же папка облака' : 'Папка облака'), cloudRows(), h('h4', {}, 'Секретная фраза'),
+    h('p', { class: 'sub' }, synJoin ? 'Открой TenseiM на первом компьютере: «Профили и синхронизация», «Показать фразу».' : 'Запиши её: она понадобится на втором компьютере. Восстановить забытую фразу нельзя. Можно придумать свою, от 12 букв и цифр.'),
+    h('div', { class: 'extadd' }, inp, synJoin ? null : btn('Скопировать', () => copyText(synText))), synJoin ? h('p', { class: 'sub' }, 'Закладки и история объединятся, темы и настройки придут с первого компьютера.') : null,
+    synSay || syn.error ? h('p', { class: 'extwarn', role: 'alert' }, sayIt(synSay || syn.error)) : null, h('div', { class: 'btns synbtn' }, go)];
+}
+function synOn() {
+  const name = h('input', { class: 'field', type: 'text', maxLength: 40, value: syn.name, 'aria-label': 'Имя этого компьютера', onchange: e => send('syncName', { name: e.target.value }) });
+  return [opt(syn.error ? 'Остановилась' : syn.busy ? 'Обновляю…' : 'Работает', syn.error ? sayIt(syn.error) : h('span', {}, 'Последний раз: ', agoEl(syn.at), '. Папка: ' + syn.folder), btn('Обновить сейчас', () => send('syncNow'))), opt('Имя этого компьютера', 'Его видно на других устройствах.', name),
+    acc.mail ? null : opt('Секретная фраза', synShow ? h('b', { class: 'phrase' }, synShow) : 'Нужна, чтобы подключить ещё один компьютер.', synShow ? h('div', { class: 'btns' }, btn('Скопировать', () => copyText(synShow)), btn('Скрыть', () => { synShow = ''; redrawTab('who'); })) : btn('Показать фразу', () => send('syncPhrase'))),
+    h('h3', {}, 'Что синхронизировать'), toggle('marks', 'Закладки', 'Вместе с порядком, значками и цветами.'), toggle('hist', 'История', 'Если очистить её здесь, она очистится на всех устройствах.'), toggle('set', 'Темы и настройки', 'Своя картинка на обоях, размеры панелей и память остаются у каждого компьютера свои.'), toggle('tabs', 'Открытые вкладки', 'Их список виден на других устройствах в меню профиля. Приватные вкладки не попадают никуда.'), toggle('ext', 'Список расширений', 'Ставить их на другом компьютере нужно самому.'),
+    h('p', { class: 'sub gap' }, 'Пароли и входы на сайты не передаются: на втором компьютере в каждый сайт нужно войти один раз.'),
+    h('h3', {}, 'Другие устройства'), ...(syn.devs.length ? syn.devs.map(d => opt(d.name, h('span', {}, 'Был на связи ', agoEl(d.at)), twice('Убрать', () => send('syncDrop', { dev: d.id })))) : [h('p', { class: 'sub' }, 'Пока только этот компьютер. На втором включи синхронизацию с той же папкой' + (acc.mail ? ', почтой и паролем.' : ' и фразой.'))]),
+    opt('Выключить синхронизацию', 'На этом компьютере всё останется. Зашифрованную копию можно убрать из облака сразу.', h('div', { class: 'btns' }, twice('Выключить', () => send('syncOff')), twice('Выключить и убрать копию', () => send('syncOff', { wipe: true }))))];
+}
+SECT.who = ['user', 'Профили и синхронизация', whoSect]; { const e = SECT.import, a = SECT.keys, b = SECT.about; delete SECT.import; delete SECT.keys; delete SECT.about; Object.assign(SECT, { import: e, keys: a, about: b }); }
+
+// Расширения с других устройств: только предложение, установка обычная, с показом прав
+const extSectWas = SECT.ext[2]; SECT.ext[2] = () => [...extSectWas(), ...(syn.on && syn.exts.length ? [h('h3', {}, 'На других устройствах'), ...syn.exts.map(x => opt(x.name, '', btn('Поставить здесь', () => extTake('https://chromewebstore.google.com/detail/' + x.id))))] : [])];
+
+// ---------- вход по почте ----------
+let accT = 0, accMailText = '', accLast = '';
+const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function accPage() { accLast = ''; clearInterval(accT); const c = h('div', { class: 'card acc', id: 'accCard' }); setTimeout(() => { send('sync'); accDraw(); }); return h('div', { class: 'page hero left' }, c); }
+function accDraw() {
+  const c = $('accCard'); if (!c) return; clearInterval(accT);
+  const say = acc.error || synSay, warn = h('p', { class: 'extwarn', role: 'alert' }, sayIt(say)), field = (id, name, props) => [h('label', { for: id }, name), h('input', { class: 'field', id, ...props })]; let kids, foc = '';
+  if (acc.step === 'code') {
+    const cells = h('span', { class: 'cells', 'aria-hidden': 'true' }, Array.from({ length: 6 }, () => h('i'))), left = h('span', {}), again = btn('', () => send('accAgain'));
+    const inp = h('input', { id: 'accCode', inputMode: 'numeric', autocomplete: 'one-time-code', maxLength: 12, 'aria-label': 'Код из письма, шесть цифр', disabled: acc.busy || acc.dead, oninput: () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); fill(); if (inp.value.length === 6) send('accCode', { code: inp.value }); }, onfocus: () => fill(), onblur: () => fill() });
+    const fill = () => [...cells.children].forEach((e, i) => { e.textContent = inp.value[i] || ''; e.classList.toggle('at', document.activeElement === inp && i === Math.min(5, inp.value.length)); });
+    const box = h('div', { class: 'codebox' + (acc.busy ? ' busy' : acc.dead ? ' dead' : '') }, cells, inp); if (acc.busy) inp.value = c.dataset.code || ''; else if (acc.error && S.anim !== 'off') box.classList.add('no'); inp.addEventListener('input', () => { c.dataset.code = inp.value; });
+    const tick = () => { const t = acc.until - Date.now(), a = acc.again - Date.now(); left.textContent = acc.dead || t <= 0 ? 'Код больше не действует' : 'Код действует ещё ' + mmss(t); again.disabled = a > 0 || !!acc.busy; again.textContent = a > 0 ? 'Отправить ещё раз через ' + mmss(a) : 'Отправить ещё раз'; }; tick(); accT = setInterval(() => $('accCard') && acc.step === 'code' ? tick() : clearInterval(accT), 1000);
+    kids = [h('h1', {}, 'Код из письма'), h('p', {}, 'Отправили шесть цифр на ', h('b', {}, acc.mail), '. Если письма нет, проверь «Спам».'), box, h('p', { class: 'left' }, left, h('br'), 'Никому не сообщай код, даже поддержке.'), warn, h('div', { class: 'btns' }, btn('Назад', () => send('accCancel')), again)]; setTimeout(fill); foc = 'accCode';
+  } else if (acc.step === 'folder') {
+    const pass = !acc.reg && synSay ? field('accPass', 'Пароль ещё раз', { type: 'password', autocomplete: 'current-password', maxLength: 128 }) : [];
+    const go = main(btn(syn.busy ? 'Подключаю…' : 'Включить синхронизацию', () => { if (!syn.clouds[synPick]) { toast('Сначала выбери папку'); return; } if ($('accPass')?.value) send('accPass', { password: $('accPass').value }); synSay = ''; send('syncStart', { cloud: synPick, acc: true }); })); go.disabled = !!syn.busy;
+    kids = [h('h1', {}, acc.reg ? 'Аккаунт создан' : 'Почта подтверждена'), h('p', {}, acc.reg ? 'Осталось выбрать папку облака. Там будет зашифрованная копия, твой пароль — единственный ключ к ней.' : 'Выбери ту же папку облака, что на первом компьютере.'), cloudRows(), ...pass, warn, h('div', { class: 'btns' }, btn('Позже', () => send('accLater')), go)];
+  } else if (acc.step === 'in') kids = [h('h1', {}, 'Ты в аккаунте'), h('p', {}, h('b', {}, acc.mail)), h('p', {}, syn.on ? 'Синхронизация включена.' : 'Синхронизация ещё не включена: не выбрана папка облака.'), h('div', { class: 'btns' }, twice('Выйти', () => send('accOut')), main(syn.on ? btn('Профили и синхронизация', whoSet) : btn('Выбрать папку', () => send('accFolder'))))];
+  else {
+    const f = h('form', { onsubmit: e => { e.preventDefault(); accMailText = $('accMail').value; send('accStart', { mail: accMailText, password: $('accWord').value, reg: accReg }); } }, ...field('accMail', 'Почта', { type: 'email', autocomplete: 'username', required: true, maxLength: 254, placeholder: 'name@example.com', value: accMailText }), ...field('accWord', 'Пароль', { type: 'password', autocomplete: accReg ? 'new-password' : 'current-password', required: true, maxLength: 128, minLength: accReg ? 10 : 1, placeholder: accReg ? 'От 10 знаков' : '' }),
+      h('p', { class: 'left' }, accReg ? 'Пароль не покидает этот компьютер, поэтому восстановить его нельзя. Запиши его.' : 'Почта и пароль те же, что на первом компьютере.'), warn, main(h('button', { type: 'submit', class: 'btn', disabled: acc.busy }, acc.busy ? 'Отправляю письмо…' : 'Получить код')));
+    kids = [h('h1', {}, accReg ? 'Регистрация' : 'Вход'), h('p', {}, accReg ? 'Аккаунт нужен, чтобы закладки, история и темы совпадали на твоих компьютерах.' : 'Подключи этот компьютер к своему аккаунту TenseiM.'), f, h('button', { type: 'button', class: 'link', onclick: () => { accReg = !accReg; acc.error = ''; accMailText = $('accMail').value; accDraw(); } }, accReg ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Регистрация')]; foc = accMailText ? 'accWord' : 'accMail';
+  }
+  const keep = c.querySelector('#accWord')?.value; c.replaceChildren(logo(), ...kids); if (acc.step === 'form' && keep && $('accWord') && acc.error) $('accWord').value = keep;
+  const step = acc.step + acc.busy + !!acc.error; if (foc && step !== accLast) $(foc)?.focus(); accLast = step; decorate(c);
+}
+
+// ---------- сообщения от браузера ----------
+Object.assign(ON, {
+  who(m) { who = m; drawWho(); if (popKey === 'who' && whoPage === 'main') whoFill(); redrawTab('who'); },
+  sync(m) {
+    const typing = document.activeElement, id = typing?.id, at = typing?.selectionStart, off = m.mailOn === false && syn.mailOn !== false, same = JSON.stringify({ ...syn, at: 0, busy: 0 }) === JSON.stringify({ ...m, at: 0, busy: 0 }); syn = m; if (synPick >= m.clouds.length) synPick = 0; drawWho(); if (off && cur()?.url === 'tensei:account') { shown = ''; drawStage(); } if (popKey === 'who' && whoPage !== 'new' && whoPage !== 'edit') whoFill();
+    if (cur()?.url === 'tensei:settings' && ['who', 'ext'].includes(tab) && !(tab === 'ext' && same) && !(typing?.closest?.('.opt') && typing.matches('input'))) { drawSettings(false); if (id === 'synPhrase' && $(id)) { $(id).focus(); $(id).setSelectionRange(at, at); } }
+    if (!same || m.busy) { if (acc.step !== 'code' && acc.step !== 'form') accDraw(); } else if (acc.step === 'folder') accDraw();
+  },
+  syncPhrase(m) { if (m.mine) synShow = m.text; else if (!synJoin && !synText) synText = m.text; redrawTab('who'); },
+  syncFail(m) { synSay = m.text; synRedraw(); }, syncDone(m) { synText = synSay = synShow = ''; toast(m.join ? 'Компьютер подключён, данные объединяются' : 'Синхронизация включена'); },
+  acc(m) { acc = m; if (m.step === 'form') accReg = m.mail ? m.reg : accReg; accDraw(); drawWho(); redrawTab('who'); if (popKey === 'who' && whoPage === 'main') whoFill(); },
+  // Настройки с другого устройства: берём только знакомые и того же вида
+  syncSet(m) {
+    let n = 0; for (const [k, v] of Object.entries(m.set)) if (k in DEF && typeof v === typeof DEF[k] && Array.isArray(v) === Array.isArray(DEF[k]) && v !== null) { S[k] = v; n++; }
+    if (!n) return; if (!FONTS[S.font]) S.font = DEF.font; if (S.custom.length !== 3 || S.custom.some(c => !/^#[0-9a-f]{6}$/i.test(c))) S.custom = [...DEF.custom]; animeAsk(picId()); restyle(); fillTiles(); shieldSend(); drawVpn(); sendLayout();
+  }
+});
+drawWho();
+
+// Узкое окно: лишние кнопки прячутся (они есть в меню), чтобы кнопки окна не уехали за край
+const barFit = () => {
+  const bar = $('bar'), all = [...$('tools').children].filter(x => x !== bMenu && x !== bWho); all.forEach(x => x.classList.remove('tight')); bar.classList.remove('slim');
+  for (const x of [bPerf, bDl, ...all.filter(b => ![bPerf, bDl, bMode, $('bVpn')].includes(b)).reverse(), bMode, $('bVpn')]) { if (bar.scrollWidth <= bar.clientWidth) break; x?.classList.add('tight'); }
+  if (bar.scrollWidth > bar.clientWidth) bar.classList.add('slim');
+};
+const barRo = new ResizeObserver(barFit); [$('bar'), $('nav'), $('wins'), bMenu, bMode, bWho].forEach(x => barRo.observe(x)); new MutationObserver(barFit).observe($('tools'), { subtree: true, childList: true, attributeFilter: ['hidden'] });

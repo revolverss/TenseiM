@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("2.8.0.0")]
+[assembly: AssemblyVersion("2.9.0.0")]
 
 namespace TenseiM
 {
@@ -32,7 +32,7 @@ namespace TenseiM
         {
             Safe.Harden();
             string root = AppDomain.CurrentDomain.BaseDirectory;
-            string profile = Path.Combine(root, "profile");
+            string profile = null;
             string url = null;
             string link = Safe.LinkFrom(Environment.CommandLine);
             foreach (string a in link == null ? args : args.TakeWhile(x => x != "--url"))
@@ -43,7 +43,8 @@ namespace TenseiM
                 else if (!a.StartsWith("--")) url = a;
             }
             url = Safe.Outside(link ?? url); if (url == "") url = null;
-            string key = "TenseiM-" + profile.ToLowerInvariant().GetHashCode().ToString("x");
+            if (profile == null) profile = People.Last(Path.Combine(root, "profile")); // без указания открывается тот профиль, которым пользовались последним
+            string key = People.Key(profile);
             bool first;
             using (Mutex m = new Mutex(true, key, out first))
             {
@@ -183,8 +184,9 @@ namespace TenseiM
             Directory.CreateDirectory(Path.Combine(dir, "wall"));
             settings = Read<Dictionary<string, object>>("settings.json") ?? settings;
             bookmarks = Read<List<Dictionary<string, object>>>("bookmarks.json") ?? bookmarks;
+            marksLost = bookmarks.Count == 0 && File.Exists(Path.Combine(dir, "bookmarks.json")) && Read<List<Dictionary<string, object>>>("bookmarks.json") == null;
             history = Read<List<Dictionary<string, object>>>("history.json") ?? history;
-            LoadFavs();
+            LoadFavs(); ReadMe(); ReadAcc(); ReadSync();
             foreach (var d in Read<List<Dictionary<string, object>>>("downloads.json") ?? new List<Dictionary<string, object>>())
                 downloads.Add(new Download { Id = nextId++, File = Str(d, "f", ""), Host = Str(d, "h", ""), Size = Num(d, "s", 0), Date = Num(d, "d", 0) });
 
@@ -322,7 +324,7 @@ namespace TenseiM
         void Boot()
         {
             UiAnswered();
-            if (uiReady) { SendInit(); SendSys(); if (shieldReady) Post(new { t = "shield", id = ShieldId }); PostDock(); PostVpn(); PostExt(); dlDirty = true; Kick(); Unhold(0); LayoutAll(); return; }
+            if (uiReady) { SendInit(); SendSys(); if (shieldReady) Post(new { t = "shield", id = ShieldId }); PostDock(); PostVpn(); PostExt(); SendWho(); PostAcc(); PostSync(); dlDirty = true; Kick(); Unhold(0); LayoutAll(); return; }
             uiReady = true;
             ReadVpn(); ReadExt(); PostExt(); shieldTask = SetupShield(); vpnSetup = SetupVpn(); StartExt();
             held = startUrl == null; // сайт начнёт открываться, когда приветствие уже нарисовано
@@ -340,7 +342,7 @@ namespace TenseiM
                     tabs.Add(t);
                 }
             }
-            tabsDirty = true;
+            tabsDirty = true; SendWho(); PostAcc(); PostSync(); syncSoon();
             WinLink.Repair();
             SendSys();
             if (shieldReady) Post(new { t = "shield", id = ShieldId });
@@ -369,9 +371,15 @@ namespace TenseiM
             if (Bool(settings, "updates", true) && !IsDisposed) CheckUpdate(true);
         }
 
+        async void syncSoon() { await Task.Delay(6000); if (!IsDisposed) SyncNow(false); } // после приветствия
+
+        // Другой профиль мог уже поставить новую версию: тогда нужен только перезапуск
+        static string OnDisk() { try { Version v = AssemblyName.GetAssemblyName(Application.ExecutablePath).Version; v = new Version(v.Major, v.Minor, v.Build); return v > Updater.Mine ? v.Build > 0 ? v.ToString(3) : v.ToString(2) : null; } catch { return null; } }
+
         async void CheckUpdate(bool quiet)
         {
             if (updating || installed) return;
+            string disk = OnDisk(); if (disk != null) { installed = true; Post(new { t = "upd", state = "ready", ver = disk }); return; }
             updating = true;
             if (!quiet) Post(new { t = "upd", state = "check" });
             try
@@ -387,6 +395,7 @@ namespace TenseiM
         async void InstallUpdate()
         {
             if (updating || installed || update == null) return;
+            string disk = OnDisk(); if (disk != null) { installed = true; Post(new { t = "upd", state = "ready", ver = disk }); return; }
             updating = true; Updater.Found f = update;
             Post(new { t = "upd", state = "load", ver = f.Ver, p = 0 });
             try
@@ -405,9 +414,32 @@ namespace TenseiM
             Close();
         }
 
-        async void Import(string id, bool withMarks, bool withHistory)
+        async void SendImports() { var l = await Task.Run(() => Importer.Find()); Post(new { t = "imports", list = l.Select(x => new { id = x.Id, kind = x.Kind, browser = x.Browser, name = x.Name, at = x.At }).ToArray() }); }
+
+        // Выбранные профили по очереди: в этот профиль или каждый в свой новый
+        async void ImportAll(List<string> ids, bool withMarks, bool withHistory, bool apart)
         {
-            Importer.Result r = await Task.Run(() => Importer.Load(id, withMarks, withHistory));
+            var all = await Task.Run(() => Importer.Find());
+            foreach (string id in ids.Distinct().Take(20))
+            {
+                var s = all.FirstOrDefault(x => x.Id == id); if (s == null) continue;
+                Importer.Result r = await Task.Run(() => Importer.Load(s, withMarks, withHistory));
+                if (!apart || r.Error != null) { Import(id, r); continue; }
+                try { var o = await Task.Run(() => ImportNew(s, r)); Post(new { t = "imported", id = id, marks = r.Marks.Count, hist = r.History.Count, who = o.Id, name = o.Name }); } catch (Exception ex) { Post(new { t = "imported", id = id, error = ex.Message }); }
+            }
+            Post(new { t = "imported", id = "" }); if (apart) SendWho();
+        }
+        People.One ImportNew(Importer.Source s, Importer.Result r)
+        {
+            var seen = new HashSet<string>(); r.Marks = r.Marks.Where(b => seen.Add(b.U)).ToList();
+            var o = People.Create(peopleHome, s.Name, Math.Abs(s.Id.GetHashCode() % 8), ""); string to = People.DirOf(peopleHome, o.Id); var j = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+            File.WriteAllText(Path.Combine(to, "bookmarks.json"), j.Serialize(r.Marks.Select(b => new { u = b.U, t = string.IsNullOrEmpty(b.T) ? b.U : b.T }).ToArray()), new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(to, "history.json"), j.Serialize(r.History.OrderBy(x => x.D).Select(x => new { u = x.U, t = x.T, d = x.D }).ToArray()), new UTF8Encoding(false));
+            return o;
+        }
+
+        void Import(string id, Importer.Result r)
+        {
             int nm = 0, nh = 0;
             if (r.Error == null)
             {
@@ -745,7 +777,7 @@ namespace TenseiM
         async void SlowTick()
         {
             slowTicks++;
-            SaveAll(false);
+            SaveAll(false); SyncTick();
             string mode = Str(settings, "saver", "max");
             double nap = mode == "max" ? 1 : 5, drop = mode == "max" ? 5 : 30;
             int keep = mode == "max" ? 2 : 5;
@@ -840,8 +872,13 @@ namespace TenseiM
                     case "updCheck": CheckUpdate(false); break;
                     case "updGo": InstallUpdate(); break;
                     case "updRestart": if (installed) RestartNew(); break;
-                    case "imports": Post(new { t = "imports", list = Importer.Sources() }); break;
-                    case "import": Import(Str(m, "from", ""), Bool(m, "marks", false), Bool(m, "history", false)); break;
+                    case "imports": SendImports(); break;
+                    case "import": ImportAll(Strs(m, "from").ToList(), Bool(m, "marks", false), Bool(m, "history", false), Bool(m, "apart", false)); break;
+                    case "who": SendWho(); break;
+                    case "whoOpen": case "whoNew": case "whoSet": case "whoDrop": WhoCommand(Str(m, "cmd", ""), m); break;
+                    case "sync": case "syncPick": case "syncPhrase": case "syncStart": case "syncNow": case "syncOff": case "syncName": case "syncOpt": case "syncDrop": SyncCommand(Str(m, "cmd", ""), m); break;
+                    case "acc": PostAcc(); break;
+                    case "accStart": case "accCode": case "accAgain": case "accPass": case "accLater": case "accFolder": case "accCancel": case "accOut": AccCommand(Str(m, "cmd", ""), m); break;
                     case "defBrowser": WinLink.Register(); Process.Start("ms-settings:defaultapps?registeredAppUser=TenseiM"); break;
                     case "autorun": WinLink.SetAutoRun(Bool(m, "on", false)); SendSys(); break;
                     case "layout": ReadLayout(m); break;
@@ -945,7 +982,7 @@ namespace TenseiM
                         break;
                     case "historyDel":
                         double when = Num(m, "d", 0); string hu = Str(m, "url", "");
-                        history.RemoveAll(h => Num(h, "d", 0) == when && Str(h, "u", "") == hu); saveHistory = true; break;
+                        history.RemoveAll(h => Num(h, "d", 0) == when && Str(h, "u", "") == hu); saveHistory = true; SyncForget(hu, when); break;
                     case "top": object[] tops = TopSites(); Post(new { t = "top", list = tops }); break;
                     case "tints": Tints(L2(m)); break;
                     case "clear":
@@ -980,7 +1017,7 @@ namespace TenseiM
         async Task ClearData(Dictionary<string, object> m)
         {
             CoreWebView2BrowsingDataKinds k = 0;
-            if (Bool(m, "history", false)) { history.Clear(); topCache = null; WipeFavs(); closed.Clear(); saveHistory = true; k |= CoreWebView2BrowsingDataKinds.BrowsingHistory; }
+            if (Bool(m, "history", false)) { SyncWipe(); history.Clear(); topCache = null; WipeFavs(); closed.Clear(); saveHistory = true; k |= CoreWebView2BrowsingDataKinds.BrowsingHistory; }
             if (Bool(m, "cache", false)) k |= CoreWebView2BrowsingDataKinds.DiskCache | CoreWebView2BrowsingDataKinds.CacheStorage;
             if (Bool(m, "cookies", false)) k |= CoreWebView2BrowsingDataKinds.Cookies | CoreWebView2BrowsingDataKinds.AllDomStorage;
             if (k != 0) await (await Keep()).Profile.ClearBrowsingDataAsync(k);
@@ -1286,7 +1323,7 @@ namespace TenseiM
             if (mx != sentMax) { sentMax = mx; Post(new { t = "max", on = mx }); }
         }
 
-        protected override void OnActivated(EventArgs e) { base.OnActivated(e); EndGame(); Post(new { t = "focus", on = true }); }
+        protected override void OnActivated(EventArgs e) { base.OnActivated(e); ActiveMe(); EndGame(); Post(new { t = "focus", on = true }); }
         protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); ExtShut(true); Post(new { t = "focus", on = false }); }
 
         protected override void WndProc(ref Message m)
@@ -1330,7 +1367,7 @@ namespace TenseiM
             slow.Stop(); flush.Stop(); guard.Stop();
             if (full) SetFull(false);
             if (uiReady) saveSession = true;
-            SaveAll();
+            SaveAll(); if (uiReady) SyncClosing();
             Rectangle b = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
             Save("window.json", new { x = b.X, y = b.Y, w = b.Width, h = b.Height, max = WindowState == FormWindowState.Maximized });
             uiReady = false; vpnRun++; if (tor != null) tor.Stop();
@@ -1383,7 +1420,7 @@ namespace TenseiM
                         back = x.Core != null && x.Core.CanGoBack, fwd = x.Core != null && x.Core.CanGoForward
                     }).ToArray()
                 });
-                Text = active == null || active.Internal || active.Title == "" ? "TenseiM" : active.Title + " — TenseiM";
+                Text = (active == null || active.Internal || active.Title == "" ? "TenseiM" : active.Title + " — TenseiM") + meTitle;
             }
             if (dlDirty && uiReady)
             {
@@ -1468,7 +1505,7 @@ namespace TenseiM
                 history.Add(new Dictionary<string, object> { { "u", t.Url }, { "t", title }, { "d", (double)(long)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds } });
                 if (history.Count > 5000) history.RemoveRange(0, history.Count - 5000);
             }
-            saveHistory = true;
+            saveHistory = histDirty = true;
         }
 
         object[] Suggest(string q)
@@ -1520,6 +1557,7 @@ namespace TenseiM
         Task saver = Task.FromResult(0);
         void Save(string name, object o)
         {
+            if (name == "bookmarks.json" || name == "settings.json") syncDirty = true;
             // Объекты сюда передаются готовыми снимками: после вызова их никто не меняет.
             saver = saver.ContinueWith(_ =>
             {
@@ -1578,6 +1616,16 @@ namespace TenseiM
         [DllImport("user32.dll")] public static extern int GetSystemMetricsForDpi(int i, uint dpi);
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
         [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int s);
+
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int c);
+        public static bool Front(string key)
+        {
+            bool ok = false; EnumWindows((h, l) => { if (GetProp(h, key) == IntPtr.Zero) return true; ok = true; if (IsIconic(h)) ShowWindow(h, 9);
+#if !TEST
+                SetForegroundWindow(h);
+#endif
+                return false; }, IntPtr.Zero); return ok;
+        }
 
         public static void SendToRunning(string key, string url)
         {

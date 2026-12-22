@@ -9,8 +9,8 @@ Object.assign(ON, {
     const p = upd; upd = m; if (m.state !== 'found' || !m.quiet) $('news')?.remove(); if (m.state === 'load' && p.state === 'load' && $('updText')) { put($('updText'), updText()); return; } redrawTab('about');
     if (m.state === 'found' && m.quiet && !(cur()?.url === 'tensei:settings' && tab === 'about')) newsToast();
   },
-  imports(m) { imports = m.list; redrawTab('import'); },
-  imported(m) { impNote[m.id] = m.error || (m.marks || m.hist ? `Перенесено: ${plural(m.marks, 'закладка', 'закладки', 'закладок')}, ${plural(m.hist, 'запись', 'записи', 'записей')} истории.` : 'Всё уже перенесено, нового нет.'); redrawTab('import'); }
+  imports(m) { imports = m.list; if (!impSel) impSel = new Set(imports.length === 1 ? [imports[0].id] : []); redrawTab("import"); },
+  imported(m) { if (!m.id) { impBusy = false; impSel = new Set(); } else impNote[m.id] = m.error ? m.error : (m.who ? `Создан профиль «${m.name}». ` : "") + (m.marks || m.hist ? `Перенесено: ${plural(m.marks, "закладка", "закладки", "закладок")}, ${plural(m.hist, "запись", "записи", "записей")} истории.` : "Всё уже перенесено, нового нет."); redrawTab("import"); }
 });
 const updText = () => ({ check: 'Проверяю…', latest: `У тебя последняя версия — ${sys.ver}.`, found: `Вышла версия ${upd.ver}. Архив ${sizeOf(upd.size)}, закладки и настройки останутся.`, load: `Скачиваю версию ${upd.ver}: ${upd.p || 0}%`, ready: `Версия ${upd.ver} установлена. Она включится после перезапуска, вкладки вернутся.`, error: 'Не получилось: ' + upd.text }[upd.state] || 'TenseiM сам проверяет обновления на GitHub при запуске.');
 const updBtn = () => upd.state === 'found' ? btn('Обновить', () => send('updGo')) : upd.state === 'ready' ? btn('Перезапустить', () => send('updRestart')) : ['check', 'load'].includes(upd.state) ? null : btn('Проверить обновления', () => send('updCheck'));
@@ -32,11 +32,16 @@ const aboutSect = () => [
   opt('Браузер по умолчанию', sys.def ? 'Ссылки из других программ открываются в TenseiM.' : 'Откроется окно Windows. Нажми в нём «Установить по умолчанию».', sys.def ? h('span', { class: 'sub' }, 'Уже выбран') : btn('Сделать основным', () => send('defBrowser'))),
   opt('Запускать вместе с Windows', 'TenseiM откроется сам после входа в систему.', h('button', { class: 'sw', type: 'button', role: 'switch', 'aria-checked': String(sys.auto), 'aria-label': 'Запускать вместе с Windows', onclick: () => send('autorun', { on: !sys.auto }) })),
   opt('Движок Chromium', 'WebView2 обновляется вместе с Windows.', version)];
-let impM = true, impH = true;
+let impM = true, impH = true, impSel = null, impBusy = false, impApart = false;
 function importSect() {
-  if (!imports) send('imports');
+  if (!imports) { send('imports'); return [h('p', { class: 'sub' }, 'Ищу другие браузеры…')]; }
   const tog = (name, get, flip) => opt(name, '', h('button', { class: 'sw', type: 'button', role: 'switch', 'aria-checked': String(get()), 'aria-label': name, onclick: e => { const b = e.currentTarget; flip(); b.setAttribute('aria-checked', get()); } }));
-  return [h('p', { class: 'sub' }, 'Данные копируются, в другом браузере ничего не меняется. Повторный перенос не создаёт двойников.'), tog('Закладки', () => impM, () => { impM = !impM; }), tog('История', () => impH, () => { impH = !impH; }),
-    ...(imports || []).map(b => opt(b.name, impNote[b.id] || (b.have ? 'Найден на этом компьютере.' : 'На этом компьютере не найден.'), b.have ? btn('Перенести', () => { if (!impM && !impH) { toast('Включи закладки или историю'); return; } impNote[b.id] = 'Переношу…'; redrawTab('import'); send('import', { from: b.id, marks: impM, history: impH }); }) : '')),
-    h('p', { class: 'sub gap' }, 'Пароли и входы на сайты перенести нельзя: Chrome и Firefox хранят их зашифрованными, а движок не принимает пароли извне. Войди на сайт один раз, и TenseiM предложит сохранить пароль, если это включено в «Приватности».')];
+  const kinds = [...new Set(imports.map(x => x.kind))], none = [['chrome', 'Google Chrome'], ['firefox', 'Mozilla Firefox'], ['edge', 'Microsoft Edge']].filter(k => !kinds.includes(k[0])).map(k => k[1]), n = impSel.size;
+  const pick = x => h('button', { type: 'button', role: 'checkbox', 'aria-checked': String(impSel.has(x.id)), class: impSel.has(x.id) ? 'on' : '', disabled: impBusy, onclick: () => { impSel.has(x.id) ? impSel.delete(x.id) : impSel.add(x.id); redrawTab('import'); } }, h('i', { class: 'box' }, impSel.has(x.id) ? icon('tick') : null), h('span', {}, h('b', {}, x.name), h('small', {}, impNote[x.id] || 'Последний раз открыт: ' + ago(x.at))));
+  const go = btn(impBusy ? 'Переношу…' : n > 1 ? `Перенести ${plural(n, 'профиль', 'профиля', 'профилей')}` : 'Перенести', () => { if (!impM && !impH) { toast('Включи закладки или историю'); return; } impBusy = true; impSel.forEach(id => { impNote[id] = 'Переношу…'; }); redrawTab('import'); send('import', { from: [...impSel], marks: impM, history: impH, apart: impApart }); }); go.classList.add('main'); go.disabled = !n || impBusy;
+  return [h('p', { class: 'sub' }, 'Отметь профили, которые нужны. Данные копируются, в другом браузере ничего не меняется, повторный перенос не создаёт двойников.'),
+    ...kinds.flatMap(k => [h('h4', {}, imports.find(x => x.kind === k).browser), h('div', { class: 'imp' }, imports.filter(x => x.kind === k).map(pick))]), none.length ? h('p', { class: 'sub' }, 'Не найдены на этом компьютере: ' + none.join(', ') + '.') : null,
+    ...(imports.length ? [tog('Закладки', () => impM, () => { impM = !impM; }), tog('История', () => impH, () => { impH = !impH; }),
+      opt('Куда', impApart ? 'Для каждого выбранного профиля появится свой профиль TenseiM.' : 'Всё добавится к закладкам и истории этого окна.', h('div', { class: 'seg gb' }, [[false, 'В этот профиль'], [true, 'В новые профили']].map(([v, t]) => h('button', { type: 'button', class: 'g' + (impApart === v ? ' on' : ''), 'aria-pressed': String(impApart === v), onclick: () => { impApart = v; redrawTab('import'); } }, t)))), h('div', { class: 'btns synbtn' }, go)] : []), 
+    h('p', { class: 'sub gap' }, 'Пароли и входы на сайты перенести нельзя: другие браузеры хранят их зашифрованными, а движок не принимает пароли извне. Войди на сайт один раз, и TenseiM предложит сохранить пароль, если это включено в «Приватности».')];
 }

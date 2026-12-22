@@ -23,8 +23,8 @@ const cur = () => T.list.find(t => t.id === T.active);
 const fmts = new Map(), fmt = (d, o) => { const k = JSON.stringify(o); let f = fmts.get(k); if (!f) fmts.set(k, f = new Intl.DateTimeFormat('ru', o)); return f.format(d); }; // словарь дат создаётся один раз
 const internal = t => !t || t.url === '' || t.url.startsWith('tensei:');
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
-const NAMES = { '': 'Новая вкладка', 'tensei:settings': 'Настройки', 'tensei:history': 'История', 'tensei:bookmarks': 'Закладки', 'tensei:downloads': 'Загрузки', 'tensei:notes': 'Заметки' };
-const PICS = { '': 'spark', 'tensei:settings': 'gear', 'tensei:history': 'hist', 'tensei:bookmarks': 'star', 'tensei:downloads': 'down', 'tensei:notes': 'note' };
+const NAMES = { '': 'Новая вкладка', 'tensei:settings': 'Настройки', 'tensei:history': 'История', 'tensei:bookmarks': 'Закладки', 'tensei:downloads': 'Загрузки', 'tensei:notes': 'Заметки', 'tensei:account': 'Аккаунт' };
+const PICS = { '': 'spark', 'tensei:settings': 'gear', 'tensei:history': 'hist', 'tensei:bookmarks': 'star', 'tensei:downloads': 'down', 'tensei:notes': 'note', 'tensei:account': 'user' };
 const nameOf = t => NAMES[t.url] || t.title || host(t.url) || t.url;
 function fav(url, data) {
   const letter = () => h('b', {}, (host(url) || '?')[0]), src = data || (favs.has(host(url)) && 'https://fav.tenseim.invalid/_' + host(url) + '.png');
@@ -260,7 +260,7 @@ let shown = '', clockT;
 function drawStage() {
   const t = cur(); if (!t) return;
   const inn = internal(t), key = inn ? t.url + (t.priv ? '!' : '') + (t.url === '' ? t.id : '') : T.pair?.on ? 'pair' : t.ready ? 'web' : 'wait' + host(t.url);
-  document.body.classList.toggle('home', t.url === '');
+  document.body.classList.toggle('home', ['', 'tensei:account'].includes(t.url));
   fx(); holeDraw();
   if (key === shown) return;
   shown = key; shotEnd(); clearTimeout(clockT); ticks = []; sugHome = null;
@@ -269,6 +269,7 @@ function drawStage() {
   else if (t.url === 'tensei:settings') drawSettings(true);
   else if (t.url === 'tensei:history') { st.replaceChildren(historyPage()); send('history', { q: '' }); }
   else if (t.url === 'tensei:bookmarks') drawBookmarks();
+  else if (t.url === 'tensei:account') st.replaceChildren(syn.mailOn !== false ? accPage() : h('div', { class: 'page hero' }, h('div', { class: 'card acc' }, h('h1', {}, 'Вход по почте'), h('p', {}, 'Появится в одном из следующих обновлений. Синхронизация уже работает по секретной фразе.'), btn('Профили и синхронизация', whoSet))));
   else if (t.url === 'tensei:downloads') { send('downloads'); drawDownloads(true); }
   else if (t.url === 'tensei:notes') { notesPage(); send('note', { act: 'list' }); }
   else if (key === 'pair') st.replaceChildren(h('div', { class: 'pairbg' }));
