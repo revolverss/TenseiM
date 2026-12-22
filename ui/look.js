@@ -2,15 +2,15 @@
 // Внешний вид TenseiM: темы, обои, режимы, эффекты наведения, стартовая страница и настройки.
 
 const DEF = {
-  v: 4, mode: 'normal', nTheme: 'forest', gTheme: 'neon', custom: ['#8ff0d0', '#2b6cff', '#141a4a'], customDark: true, accent: '',
+  v: 5, mode: 'normal', nTheme: 'forest', gTheme: 'neon', custom: ['#8ff0d0', '#2b6cff', '#141a4a'], customDark: true, accent: '',
   pic: '', own: '', dim: 0, veil: 62, glass: 46, edge: 2, tabsPos: 'left', sideW: 232, tabH: 36, compact: false, gap: 8, radius: 16, scale: 100, font: 'bahn',
   btnMode: true, btnDl: true, btnPerf: true, hud: true,
   anim: 'full', speed: 100, hover: 'glide', redraw: true, fx: false,
   card: true, cardPos: 'center', cardW: 560, clock: 'none', greet: '', logo: 'line', wins: 'capsule', duo: true, rail: true, sites: [], railMarks: true, shieldOff: [],
-  wid: 'slab', widPos: 'bl', widSize: 100, widBg: false, widColor: 'theme', widSec: true, widDate: true, tiles: true, tileSize: 100, engine: 'google', startup: 'restore',
+  wid: 'slab', widPos: 'bl', wid2: 'none', wid2Pos: 'tr', widSize: 100, widSkin: 'plain', widColor: 'theme', widOwn: '#ffd36e', widFont: 'theme', widFx: 'roll', widLive: true, widSec: true, widDate: true, note: '', focusMin: 25, tiles: true, tileSize: 100, engine: 'google', startup: 'restore',
   saver: 'max', memLimit: 0, warm: true, shield: true, tracking: 'balanced', popups: true, savePw: false, autofill: true, scheme: 'dark', base: '#0d2031',
-  line: 'auto', lineA: '', lineB: '', lineC: '', lineAng: 118, lineStyle: 'flow', lineTime: 12, lineDir: 'cw', lineLen: 30, lineCount: 1, lineBase: 20, lineFps: 30, lineEase: false, lineAll: true, edge2: 1.5,
-  fTab: 'cut', fBtn: 'cut', fPanel: 'cut', bk: 8, tabFill: false, splash: 'on', splashSpeed: 100, splashHold: 900, hello: '', lives: 0, seen: 0, updates: true
+  wallCols: true, lineKind: 'auto', lineBy: {}, line: 'auto', lineAng: 118, lineStyle: 'flow', lineTime: 12, lineDir: 'cw', lineLen: 30, lineCount: 1, lineBase: 20, lineEco: false, lineEase: false, lineAll: true,
+  fTab: 'cut', fBtn: 'cut', fIcon: 'cut', fPanel: 'cut', nTab: 'auto', nBtn: 'auto', nIcon: 'auto', nPanel: 'auto', bk: 8, tabFill: false, splash: 'on', splashSpeed: 100, splashHold: 500, hello: '', lives: 0, seen: 0, updates: true
 };
 // id: название, три цвета, фон панелей, тёмные панели?, светлая карточка?, живые детали
 const THEMES = {
@@ -47,14 +47,21 @@ function shade(c, d) { // светлее или темнее, но без пот
 }
 const fit = (c, bg) => { const d = lum(bg) < .3 ? .035 : -.035; for (let i = 0; i < 26 && contrast(c, bg) < 4.8; i++) c = shade(c, d); return c; };
 function palette() {
-  const id = themeId(), g = game(), t = g ? GAMES[id] : THEMES[id];
+  const id = themeId(), g = game(), alt = S.wallCols && S.pic && S.pic !== picOf(id) ? THEMES[S.pic] || Object.values(GAMES).find(x => x[5] === S.pic) : null, own = g ? GAMES[id] : THEMES[id];
+  if (alt) { const c = alt.slice(1, 4), n = alt === THEMES[S.pic], dark = g || !n || !!alt[5], base = g && n ? mix(c[2], '#07070b', .88) : !g && !n ? mix(alt[4], c[2], .35) : alt[4]; return { c, dark, base, light: !g && n && !!alt[6], accent: fit(S.accent || (dark ? c[0] : c[1]), base) }; }
+  const t = own;
   const c = t ? t.slice(1, 4) : S.custom, dark = g || (t ? !!t[5] : S.customDark);
   const base = t ? t[4] : dark ? mix(c[2], '#07070b', g ? .88 : .55) : mix(c[0], '#ffffff', .75);
   return { c, dark, base, light: !g && (t ? !!t[6] : !S.customDark), accent: fit(S.accent || (g || dark ? c[0] : c[1]), base) };
 }
 const inkVars = (v, ink) => { v('ink', `rgb(${ink})`); v('ink2', `rgba(${ink},.72)`); v('line', `rgba(${ink},.15)`); v('fill', `rgba(${ink},.08)`); v('fill2', `rgba(${ink},.16)`); };
+// Меняем только то, что действительно изменилось: каждая лишняя переменная заставляет браузер пересчитать весь интерфейс.
+const varSeen = new Map(), v = (k, x) => { x = String(x); if (varSeen.get(k) !== x) { varSeen.set(k, x); document.documentElement.style.setProperty('--' + k, x); } };
+let applyT = 0;
+const applySoon = () => { applyT ||= requestAnimationFrame(apply); };
 function apply() {
-  const p = palette(), root = document.documentElement.style, b = document.body, v = (k, x) => root.setProperty('--' + k, x);
+  cancelAnimationFrame(applyT); applyT = 0;
+  const p = palette(), root = document.documentElement.style, b = document.body;
   p.c.forEach((x, i) => v('c' + (i + 1), x));
   v('base', p.base); v('accent', p.accent); v('on', lum(p.accent) > .3 ? '#0c0c10' : '#fff'); inkVars(v, p.dark ? '255,255,255' : rgb(mix(p.c[2], '#000000', .35)));
   const soft = !p.dark && lum(p.c[1]) > .4 ? p.c[1] : p.accent; v('af', soft); v('onf', lum(soft) > .3 ? mix(p.c[2], '#000000', .6) : '#fff');
@@ -62,16 +69,16 @@ function apply() {
   v('ci', ci); v('ci2', `rgba(${rgb(ci)},.74)`); v('cl', `rgba(${rgb(ci)},.2)`); v('cf', `rgba(${rgb(ci)},.1)`); v('ca', ca); v('cb', p.light ? ci : p.accent); v('cbt', p.light ? '#fff' : lum(p.accent) > .3 ? '#0c0c10' : '#fff');
   v('tint', `rgba(${rgb(p.base)},${S.veil / 100})`); v('cardtint', p.light ? `rgba(255,255,255,${S.glass / 100})` : `rgba(${rgb(p.base)},${(g => g ? Math.min(.96, S.glass / 100 + .32) : S.glass / 100)(game())})`); v('frame', p.dark ? 'rgba(255,255,255,.34)' : 'rgba(255,255,255,.85)');
   v('gap', S.gap + 'px'); v('radius', S.radius + 'px'); v('edge', S.edge + 'px'); v('t', S.speed / 100); v('tabh', S.tabH / 16 + 'rem'); v('cardw', S.cardW / 16 + 'rem'); v('tile', S.tileSize / 100); v('dim', S.dim / 100); v('display', FONTS[S.font][1] + ', "Segoe UI", sans-serif');
-  root.fontSize = 16 * S.scale / 100 + 'px'; root.colorScheme = p.dark ? 'dark' : 'light';
+  const fs = 16 * S.scale / 100 + 'px', cs = p.dark ? 'dark' : 'light'; if (root.fontSize !== fs) root.fontSize = fs; if (root.colorScheme !== cs) root.colorScheme = cs;
   const id = picId(), own = id === 'own';
   v('wall', `url("${picUrl(id)}")`); v('blur', own ? 'none' : `url("${picUrl(id, '-b')}")`);
   if (S.compact) b.style.removeProperty('--side'); else b.style.setProperty('--side', S.sideW / 16 + 'rem');
   b.style.setProperty('--rail', S.rail && S.tabsPos === 'top' ? '3.5rem' : '0px'); $('wins').className = 'group gb ' + S.wins;
   for (const [k, on] of Object.entries({ game: game(), mono: !S.duo, railon: S.rail && S.tabsPos === 'top', compact: S.compact, pright: S.tabsPos === 'right', ptop: S.tabsPos === 'top', calm: S.anim === 'calm', off: S.anim === 'off', redraw: S.redraw && S.anim === 'full', hdraw: S.hover === 'draw', hsimple: S.hover === 'simple' || S.anim === 'off', nohud: !S.hud })) b.classList.toggle(k, on);
-  bMode.hidden = !S.btnMode; bDl.hidden = !S.btnDl; bPerf.hidden = !S.btnPerf; bMode.classList.toggle('lit', game());
+  bMode.hidden = !S.btnMode; bDl.hidden = !S.btnDl; bPerf.hidden = !S.btnPerf; bMode.classList.toggle('gm', game()); b.classList.toggle('pale', !p.dark);
   lineVars(b, p); shapes(); frames();
   if (booted) { drawSites(); drawShield(); }
-  S.base = p.base; hudRun(); fx(); mark(); sendLayout();
+  S.base = p.base; S.boot = bootColor(); hudRun(); fx(); mark(); sendLayout();
 }
 
 // Смена темы: новая картинка заливает окно от места клика. Смена режима: диагональный разрез.
@@ -85,9 +92,9 @@ async function morph(kind, change, ev) {
 async function preload(src) { const i = new Image(); i.src = src; try { await i.decode(); } catch { } }
 async function pickTheme(id, ev) {
   if (THEMES[id] || GAMES[id]) await preload(picUrl(picOf(id)));
-  morph('ink', () => { S[game() ? 'gTheme' : 'nTheme'] = id; S.pic = ''; S.accent = ''; restyle(); }, ev);
+  morph('ink', () => { S[game() ? 'gTheme' : 'nTheme'] = id; S.pic = ''; S.accent = ''; restyle(); }, ev); // цвета обводки хранятся у каждой темы свои
 }
-async function pickWall(id, ev) { await preload(picUrl(id)); morph('ink', () => { S.pic = id === picOf(themeId()) ? '' : id; restyle(); }, ev); }
+async function pickWall(id, ev) { await preload(picUrl(id)); morph('ink', () => { S.pic = id === picOf(themeId()) ? '' : id; if (S.wallCols) S.accent = ''; restyle(); }, ev); }
 async function setMode(m, ev) {
   if (m === S.mode) return; closePop();
   await preload(picUrl(picOf(m === 'game' ? S.gTheme : S.nTheme)));
@@ -193,7 +200,7 @@ const SECT = {
     opt('Акцентный цвет', S.accent ? 'Задан вручную.' : 'Сейчас берётся из темы.', h('div', { class: 'cols' }, h('input', { type: 'color', value: S.accent || palette().accent, 'aria-label': 'Акцентный цвет', oninput: e => set('accent', e.target.value, true), onchange: () => drawSettings(false) }), S.accent ? btn('Как в теме', () => set('accent', '')) : null)),
     seg('scheme', 'Тема сайтов', 'Для сайтов, у которых есть тёмный вариант.', { dark: 'Тёмная', light: 'Светлая', auto: 'Как в Windows' })]],
   walls: ['image', 'Обои', () => [
-    h('p', { class: 'sub' }, 'Обои меняются вместе с темой. Здесь можно поставить любую картинку к любой теме.'),
+    sw('wallCols', 'Цвета под обои', 'Панели, кнопки и обводка берут цвета выбранной картинки. Выключи, чтобы оставить цвета темы.'),
     h('div', { class: 'themes' }, Object.keys(THEMES).map(wallCard)), h('h3', {}, 'Игровые'), h('div', { class: 'themes' }, Object.values(GAMES).map(g => wallCard(g[5]))),
     opt('Своя картинка', S.pic === 'own' ? 'Сейчас стоит твоя картинка.' : 'JPG, PNG, WEBP или GIF.', h('div', { class: 'btns' }, btn('Выбрать файл', () => send('wall')), S.pic === 'own' ? btn('Вернуть обои темы', e => pickWall(picOf(themeId()), e)) : null)),
     rng('dim', 'Затемнение обоев', '', 0, 70, 5, pc)]],
@@ -210,13 +217,10 @@ const SECT = {
     sw('fx', 'Живые детали на стартовой', 'Снег, лепестки, светлячки или искры под стать обоям. Немного нагружает ПК, поэтому выключено.')]],
   home: ['home', 'Стартовая', () => [
     seg('startup', 'При запуске', '', { restore: 'Прошлые вкладки', new: 'Новая вкладка' }), seg('engine', 'Поиск', '', ENGINES),
-    seg('logo', 'Логотип TenseiM', '', { line: 'Линии', bold: 'Плотный', thin: 'Тонкий', none: 'Без логотипа' }), seg('clock', 'Часы в карточке', 'Отдельно от виджета времени в углу.', { digits: 'Цифры', ring: 'Кольцо', none: 'Без часов' }), opt('Своя надпись', 'Ник или фраза под логотипом.', h('input', { class: 'field short', type: 'text', maxLength: 40, value: S.greet, placeholder: 'Пусто', 'aria-label': 'Своя надпись', oninput: e => set('greet', e.target.value, true) })),
+    seg('logo', 'Логотип TenseiM', '', { line: 'Линии', bold: 'Плотный', thin: 'Тонкий', none: 'Без логотипа' }), seg('clock', 'Часы в карточке', 'Отдельно от виджетов в углах.', { digits: 'Цифры', ring: 'Кольцо', none: 'Без часов' }), opt('Своя надпись', 'Ник или фраза под логотипом.', h('input', { class: 'field short', type: 'text', maxLength: 40, value: S.greet, placeholder: 'Пусто', 'aria-label': 'Своя надпись', oninput: e => set('greet', e.target.value, true) })),
     sw('card', 'Стеклянная карточка', 'Выключи, чтобы часы и поиск лежали прямо на обоях.'), rng('glass', 'Плотность карточки', '', 10, 95, 5, pc), seg('cardPos', 'Положение', '', { left: 'Слева', center: 'По центру', right: 'Справа' }), rng('cardW', 'Ширина карточки', '', 380, 860, 20, px),
     sw('tiles', 'Плитки сайтов', 'Закладки и частые сайты.'), rng('tileSize', 'Размер плиток', '', 80, 140, 10, pc), ...splashSect()]],
-  widget: ['clock', 'Виджет времени', () => [
-    h('p', { class: 'sub' }, 'Стоит в углу главного экрана. Нажми на него там, чтобы быстро сменить вид.'), widGrid(() => drawSettings(false)),
-    seg('widPos', 'Угол', 'Если виджет не помещается рядом с карточкой, он сам перейдёт в свободный угол.', WPOS), rng('widSize', 'Размер', '', 70, 170, 5, pc),
-    seg('widColor', 'Цвет', '', { theme: 'Основной', second: 'Второй', white: 'Без цвета' }), sw('widBg', 'Стеклянная подложка', 'Если обои пёстрые и время плохо видно.'), sw('widDate', 'Показывать дату', ''), sw('widSec', 'Показывать секунды', '')]],
+  widget: ['clock', 'Виджеты', () => widSect()],
   speed: ['gauge', 'Скорость', () => [
     seg('saver', 'Экономия памяти', 'Сильная: через минуту фоновая вкладка засыпает, через 5 минут выгружается из памяти, кроме двух последних. Обычная: сон через 5 минут, выгрузка через 30. Место на странице сохраняется, вкладки со звуком, недописанным текстом и закреплённые не выгружаются.', { max: 'Сильная', mid: 'Обычная', off: 'Выключена' }),
     seg('memLimit', 'Лимит памяти', 'Если браузер занял больше, фоновые вкладки засыпают и выгружаются раньше срока.', { 0: 'Нет', 1024: '1 ГБ', 2048: '2 ГБ', 4096: '4 ГБ', 6144: '6 ГБ' }),
@@ -232,10 +236,14 @@ const SECT = {
 };
 function twice(t, fn) { let armed = 0; const b = btn(t, () => { if (armed) { clearTimeout(armed); armed = 0; b.textContent = t; fn(); } else { b.textContent = 'Точно?'; armed = setTimeout(() => { armed = 0; b.textContent = t; }, 3000); } }); return b; }
 function wipe(t, o) { return twice(t, () => { send('clear', o); if (o.history) { top8 = []; favs.clear(); } }); }
+// Страница и меню разделов остаются на месте, меняется только содержимое. Иначе сквозь новую страницу мелькают обои.
 function drawSettings(fresh) {
-  const [, name, make] = SECT[tab], old = document.querySelector('.set .body'), y = old && !fresh ? old.scrollTop : 0;
-  const kids = make().filter(Boolean); if (fresh) kids.forEach((k, i) => { k.classList.add('rise'); k.style.setProperty('--i', Math.min(i, 9)); });
-  const body = h('div', { class: 'body' }, h('h2', {}, name), kids);
-  $('stage').replaceChildren(h('div', { class: 'page sheet set' }, h('nav', { class: 'gb', 'aria-label': 'Разделы настроек' }, h('h1', {}, 'Настройки'), Object.entries(SECT).map(([k, [ic, n]]) => h('button', { type: 'button', class: 'g' + (k === tab ? ' on' : ''), title: n, onclick: () => { tab = k; drawSettings(true); } }, icon(ic), h('span', {}, n)))), body));
-  body.scrollTop = y;
+  const [, name, make] = SECT[tab] || SECT.themes, kids = make().filter(Boolean); let page = document.querySelector('.page.set');
+  if (!page) {
+    page = h('div', { class: 'page sheet set' }, h('nav', { class: 'gb', 'aria-label': 'Разделы настроек' }, h('h1', {}, 'Настройки'), Object.entries(SECT).map(([k, [ic, n]]) => h('button', { type: 'button', class: 'g', 'data-k': k, title: n, onclick: () => { if (tab === k) return; tab = k; drawSettings(true); } }, icon(ic), h('span', {}, n)))), h('div', { class: 'body' }));
+    $('stage').replaceChildren(page);
+  }
+  page.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.k === tab));
+  const body = page.lastChild, y = body.scrollTop; body.replaceChildren(h('h2', {}, name), ...kids); body.scrollTop = fresh ? 0 : y;
+  if (fresh && S.anim === 'full') kids.slice(0, 9).forEach((k, i) => k.animate([{ transform: 'translateY(8px)' }, { transform: 'none' }], { duration: 220, delay: i * 10, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
 }

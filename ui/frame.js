@@ -1,74 +1,98 @@
 'use strict';
-// Формы Game-режима и обводка: сплошная, градиент или бегущая по контуру.
+// Формы элементов и обводка.
 
-const poly = s => `polygon(${s})`, K = 'var(--k)', N = 'calc(100% - var(--k))';
+// Форма: скругление, вид углов (corner-shape) и, если углов мало, контур целиком. --k размер, его меняет ползунок.
 const SHAPES = {
-  cut: ['Срез', poly(`${K} 0,100% 0,100% ${N},${N} 100%,0 100%,0 ${K}`)],
-  cut4: ['Гранёная', poly(`${K} 0,${N} 0,100% ${K},100% ${N},${N} 100%,${K} 100%,0 ${N},0 ${K}`)],
-  slant: ['Косая', poly(`${K} 0,100% 0,${N} 100%,0 100%`)],
-  hex: ['Клинок', poly(`${K} 0,${N} 0,100% 50%,${N} 100%,${K} 100%,0 50%`)],
-  round: ['Мягкая', `inset(0 round ${K})`], pill: ['Капсула', 'inset(0 round 99px)'], square: ['Прямая', 'inset(0)']
+  round: ['Мягкая', 'calc(var(--k)*1.1)', 'round'], pill: ['Капсула', '99px', 'round'], squircle: ['Сквиркл', 'calc(var(--k)*2)', 'squircle'], leaf: ['Лист', 'calc(var(--k)*2) 3px calc(var(--k)*2) 3px', 'round'],
+  drop: ['Капля', 'calc(var(--k)*2) calc(var(--k)*2) calc(var(--k)*2) 2px', 'round'], arch: ['Арка', '99px 99px 4px 4px', 'round'], lens: ['Линза', 'calc(var(--k)*2) / 50%', 'round'], spool: ['Катушка', 'var(--k) / 50%', 'scoop'],
+  scoop: ['Билет', 'calc(var(--k)*1.1)', 'scoop'], notch: ['Пиксель', 'calc(var(--k)*.7)', 'notch'], step: ['Ступень', 'calc(var(--k)*1.1) 0 calc(var(--k)*1.1) 0', 'notch'], wing: ['Крыло', 'calc(var(--k)*1.7)', 'squircle bevel squircle bevel'],
+  cut: ['Срез', 'var(--k) 0 var(--k) 0', 'bevel'], bevel: ['Кристалл', 'var(--k)', 'bevel'], hex: ['Клинок', 'var(--k) / 50%', 'bevel'], slant: ['Косая', 'var(--k) 0 var(--k) 0 / 100% 0 100% 0', 'bevel'],
+  ribbon: ['Лента', '0', 'round', 'polygon(0 0,calc(100% - var(--k)) 0,100% 50%,calc(100% - var(--k)) 100%,0 100%,var(--k) 50%)'], crack: ['Разлом', '0', 'round', 'polygon(0 0,100% 0,calc(100% - var(--k)*.8) 38%,100% 52%,calc(100% - var(--k)*.5) 100%,0 100%,calc(var(--k)*.8) 62%,0 48%)'], square: ['Прямая', '2px', 'round']
 };
-const PANELS = ['cut', 'cut4', 'round', 'square'];
-const BTNS = '.btn,.navs,#wins.capsule,.glide,.seg,.seg button,.chip,.mfoot,.add svg,.set nav button,.ideas button,#sites .ib,#hud button,#omni,.finder,.field,.search,kbd,.sw', TABS = '#mark,#tabs > .glide,.tab,#sideEnd > .glide';
+// Окна и рамка страницы: множитель размера и вид выреза под сайт (те же числа понимает окно)
+const PANELS = { round: [1, 0], squircle: [1.6, 4], leaf: [1.7, 5], scoop: [1, 3], notch: [.7, 6], wing: [1.5, 7], cut: [1, 1], bevel: [1, 2], square: [0, 0] };
+const PANEL_R = { round: 'var(--k)', squircle: 'calc(var(--k)*1.6)', leaf: 'calc(var(--k)*1.7) 2px calc(var(--k)*1.7) 2px', scoop: 'var(--k)', notch: 'calc(var(--k)*.7)', wing: 'calc(var(--k)*1.5)', cut: 'var(--k) 0 var(--k) 0', bevel: 'var(--k)', square: '0' };
+const SETS = [['Как в теме', null], ['Сквиркл', 'squircle squircle squircle squircle'], ['Листья', 'leaf leaf drop leaf'], ['Билеты', 'scoop scoop scoop scoop'], ['Пиксели', 'notch notch notch notch'], ['Кристалл', 'hex bevel hex bevel'], ['Гибрид', 'wing wing wing wing'], ['Арка', 'arch pill arch squircle'], ['Ретро', 'spool spool lens round'], ['Скорость', 'slant ribbon cut cut']];
+const PARTS = ['Tab', 'Btn', 'Icon', 'Panel'];
+const GROUPS = { Tab: '#mark,#tabs>.glide,.tab,#sideEnd>.glide', Btn: '.btn,.navs,#wins.capsule,.glide,.seg,.seg button,.chip,.mfoot,.mt,.mi,.add svg,.set nav button,.hrow,.ext,#hud button,#omni,.finder,.field,kbd,.sw', BtnG: '.search', Icon: '.ib,#sites .ib,.ideas button,.tile .fav,.hrow .fav,.bcard .fav', Panel: '.float,.card,.theme i,.wbox,.bcard,.dcard,#hud,.wid.gl,.ltile i' };
+const fKey = g => (game() ? 'f' : 'n') + g, fOf = g => SHAPES[S[fKey(g)]] ? S[fKey(g)] : 'auto';
 const shapeCss = document.head.appendChild(document.createElement('style'));
-let shapeSig = '';
+let shapeSig = '-';
 function shapes() {
-  const get = (k, l) => SHAPES[l.includes(S[k]) ? S[k] : 'cut'][1], sig = !game() ? '' : [S.fPanel, S.fBtn, S.fTab, S.bk].join(); if (sig === shapeSig) return; shapeSig = sig;
-  const on = (sel, x) => ['', '::before', '::after'].map(p => `.game.game.game ${sel}${p}`).join() + `{${x}}`, all = Object.keys(SHAPES);
-  shapeCss.textContent = !sig ? '' : `.game.game,.game.game *,.game.game ::before,.game.game ::after{--cut:${get('fPanel', PANELS)}}` + on(`:is(${BTNS})`, `--cut:${get('fBtn', all)};--k:${S.bk}px`) + on(`:is(${TABS})`, `--cut:${get('fTab', all)};--k:${S.bk}px`);
+  const sig = [game(), ...PARTS.map(fOf), S.bk].join(); if (sig === shapeSig) return; shapeSig = sig;
+  const root = game() ? '.game.game.game' : 'body:not(.game)', out = [];
+  for (const [g, sel] of Object.entries(GROUPS)) {
+    const id = fOf(g === 'BtnG' ? 'Btn' : g); if (id === 'auto' || g === 'BtnG' && !game()) continue; const pn = g === 'Panel', [, r0, c, p] = SHAPES[id], r = pn ? PANEL_R[id] : r0, k = pn ? 'min(var(--radius),1.4rem)' : g === 'Icon' ? Math.round(S.bk * .9) + 'px' : S.bk + 'px';
+    const look = k1 => `{--k:${k1};--cut:${p || 'none'};border-radius:${r}!important;corner-shape:${c}!important${p ? `;clip-path:${p}!important` : ''}}`, all = sel.split(',').map(s => root + ' ' + s);
+    out.push(all.join() + look(k)); if (game()) out.push(all.flatMap(s => [s + '::before', s + ' > .fr']).join() + look(k)); else if (g === 'Tab') out.push(root + '.tabfill .tab::before' + look(k));
+    if (pn) out.push(['#stage::before', '#frame'].map(s => root + ' ' + s).join() + look('var(--radius)'), ['.page', '.wait'].map(s => root + ' ' + s).join() + look(['scoop', 'notch'].includes(id) ? 'var(--radius)' : 'max(0px,calc(var(--radius) - var(--edge)))'));
+  }
+  shapeCss.textContent = out.join('\n');
 }
-const shapePick = (k, name, hint, list) => opt(name, hint, h('div', { class: 'shapes' }, list.map(id => { const i = h('i'); i.style.clipPath = SHAPES[id][1]; return h('button', { type: 'button', class: S[k] === id ? 'on' : '', title: SHAPES[id][0], 'aria-pressed': String(S[k] === id), onclick: () => set(k, id) }, i, h('span', {}, SHAPES[id][0])); })));
-// как вырезать окно под сайт: 0 скругление, 1 срез двух углов, 2 срез четырёх
-const panelKind = () => !game() ? 0 : S.fPanel === 'cut4' ? 2 : S.fPanel === 'round' || S.fPanel === 'square' ? 0 : 1;
-const flat = () => game() && S.fPanel === 'square';
+const panelKind = () => PANELS[fOf('Panel')]?.[1] ?? (game() ? 1 : 0), panelRadius = () => Math.max(0, S.radius - (['scoop', 'notch'].includes(fOf('Panel')) ? 0 : S.edge)) * (PANELS[fOf('Panel')]?.[0] ?? 1);
+const panelPop = () => { const q = PANELS[fOf('Panel')]; return q ? Math.min(S.radius, 22.4 * S.scale / 100) * q[0] : game() ? 12 : 18; };
+const shapeBox = (id, k = 10) => { const [, r, c, p] = SHAPES[id], i = h('i'); i.style.cssText = `--k:${k}px;border-radius:${r};corner-shape:${c};clip-path:${p || 'none'}`; return i; };
+const shapePick = (g, name, list) => opt(name, '', h('div', { class: 'shapes' }, [...game() ? [] : ['auto'], ...list].map(id => { const on = S[fKey(g)] === id; return h('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': String(on), onclick: () => set(fKey(g), id) }, id === 'auto' ? h('i', { class: 'au' }) : shapeBox(id), h('span', {}, id === 'auto' ? 'Как в теме' : SHAPES[id][0])); })));
+function formSect() {
+  const now = PARTS.map(g => S[fKey(g)]).join(' '), std = game() ? 'cut cut cut cut' : 'auto auto auto auto', all = Object.keys(SHAPES);
+  const card = ([name, val]) => {
+    const a = (val || std).split(' '), on = a.join(' ') === now, f = (id, cls) => { const e = id === 'auto' ? h('i', { class: 'au' }) : shapeBox(id, cls === 'pn' ? 11 : 7); e.classList.add(cls); return e; };
+    return h('button', { type: 'button', class: 'fset' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: () => { a.forEach((id, i) => { S[fKey(PARTS[i])] = id; }); set('bk', S.bk); } }, h('span', { class: 'fbox' }, f(a[3], 'pn'), h('span', { class: 'frow' }, f(a[0], 'tb'), f(a[2], 'ic'), f(a[2], 'ic')), f(a[1], 'bt')), h('span', {}, name));
+  };
+  return [h('p', { class: 'sub' }, 'Выбери готовый набор или собери свой ниже. У обычного и Game-режима формы хранятся отдельно.'), h('div', { class: 'fsets' }, SETS.map(card)),
+    rng('bk', 'Выразительность форм', 'Размер срезов и скруглений у кнопок и вкладок.', 3, 18, 1, px), rng('radius', 'Углы страницы и окон', '', 0, 40, 1, px), sw('tabFill', 'Подложка у всех вкладок', 'Форма видна у каждой вкладки, а не только у открытой.'),
+    h('h3', { class: 'gap' }, 'Свой набор'), shapePick('Tab', 'Вкладки', all), shapePick('Btn', 'Кнопки и поля', all), shapePick('Icon', 'Значки и плитки сайтов', all.filter(x => !['ribbon', 'crack', 'slant'].includes(x))), shapePick('Panel', 'Окна и рамка страницы', Object.keys(PANELS)),
+    rng('tabH', 'Высота вкладки', '', 28, 48, 2, px), rng('gap', 'Отступ вокруг страницы', '', 0, 24, 1, px)];
+}
 
 // ---------- обводка ----------
-const lineCols = () => { const c = palette().c; return [S.lineA || c[0], S.lineB || c[1], S.lineC]; };
+const lineKey = () => (game() ? 'g:' : 'n:') + themeId() + (S.wallCols && S.pic ? ':' + S.pic : '');
+const RAIN = ['#ff6b7f', '#ffd36e', '#6fe3b4', '#6fb6ff', '#c58bff'];
+const lineOwn = () => S.lineBy[lineKey()] || [], lineCols = () => { const c = palette().c, o = lineOwn(); return [o[0] || c[0], o[1] || c[1], o[2] || '']; };
+const LINES = {
+  auto: ['Как в теме', { line: 'auto' }], solid: ['Один цвет', { line: 'solid' }], grad: ['Градиент', { line: 'grad' }], flow: ['Перелив', { line: 'anim', lineStyle: 'flow', lineCount: 1 }], comet: ['Комета', { line: 'anim', lineStyle: 'comet', lineCount: 1, lineLen: 35, lineBase: 20 }],
+  twin: ['Две кометы', { line: 'anim', lineStyle: 'comet', lineCount: 2, lineLen: 40, lineBase: 12 }], dash: ['Отрезки', { line: 'anim', lineStyle: 'dash', lineCount: 8, lineLen: 50, lineBase: 0 }], pulse: ['Дыхание', { line: 'anim', lineStyle: 'pulse', lineCount: 1 }], rain: ['Радуга', { line: 'anim', lineStyle: 'rain', lineCount: 1 }]
+};
+const DUOS = [['Огонь', '#ff5a4d', '#ffb347'], ['Лёд', '#8fe9ff', '#4d7cff'], ['Кислота', '#c4ff5e', '#17d1a0'], ['Лепесток', '#ffc2d8', '#ff5f9e'], ['Золото', '#ffe39a', '#d18b2c'], ['Фиалка', '#dcb8ff', '#6a4dff'], ['Серебро', '#ffffff', '#8d9ab3']];
 function lineVars(b, p) {
-  const [A, B, C] = lineCols(), on = S.line !== 'auto', st = b.style, base = mix(p.base, A, S.lineBase / 100), n = Math.max(2, S.lineLen), cw = S.lineDir === 'cw';
-  if (on) st.setProperty('--frame', S.line === 'solid' ? `linear-gradient(${A},${A})` : `linear-gradient(${S.lineAng}deg,${[A, B, C].filter(Boolean)})`); else st.removeProperty('--frame');
+  const [A, B, C] = lineCols(), on = S.line !== 'auto', base = mix(p.base, A, S.lineBase / 100), n = Math.max(2, S.lineLen), cw = S.lineDir === 'cw', rain = S.line === 'anim' && S.lineStyle === 'rain', put1 = (k, x) => { if (b.style.getPropertyValue(k) !== x) b.style.setProperty(k, x); };
+  const ring = rain ? [...RAIN, RAIN[0]] : [A, B, C, A].filter(Boolean);
+  if (on) put1('--frame', S.line === 'solid' ? `linear-gradient(${A},${A})` : `linear-gradient(${S.lineAng}deg,${rain ? ring : [A, B, C].filter(Boolean)})`); else b.style.removeProperty('--frame');
   // хвост кометы тянется против движения
-  const strip = S.lineStyle === 'comet' ? `linear-gradient(${cw ? 90 : 270}deg,${base} ${100 - n}%,${C ? C + ',' : ''}${B},${A} 99.5%,${base})` : S.lineStyle === 'dash' ? `linear-gradient(90deg,${A},${C || B} ${n}%,${base} ${n}%)` : `linear-gradient(90deg,${[A, B, C, A].filter(Boolean)})`;
-  st.setProperty('--strip', strip); st.setProperty('--ln', S.lineCount); st.setProperty('--ldur', S.lineTime + 's'); st.setProperty('--ldir', cw ? 'reverse' : 'normal'); st.setProperty('--lease', lineEasing()); st.setProperty('--edge2', S.edge2 + 'px');
-  b.classList.toggle('lined', on); b.classList.toggle('lall', S.lineAll); b.classList.toggle('lanim', S.line === 'anim'); b.classList.toggle('tabfill', S.tabFill);
+  put1('--strip', S.lineStyle === 'comet' ? `linear-gradient(${cw ? 90 : 270}deg,${base} ${100 - n}%,${C ? C + ',' : ''}${B},${A} 99.5%,${base})` : S.lineStyle === 'dash' ? `linear-gradient(90deg,${A},${C || B} ${n}%,${base} ${n}%)` : `linear-gradient(90deg,${ring})`);
+  put1('--ln', String(S.lineCount)); put1('--ldur', S.lineTime + 's'); put1('--ldir', cw ? 'reverse' : 'normal'); put1('--lease', S.lineEco ? `steps(${S.lineTime * 30})` : S.lineEase ? 'ease-in-out' : 'linear'); put1('--edge2', Math.max(1, Math.min(4, S.edge * .65)) + 'px');
+  for (const [k, x] of Object.entries({ lined: on, lall: S.lineAll, lanim: S.line === 'anim', lpulse: S.line === 'anim' && S.lineStyle === 'pulse', tabfill: S.tabFill })) b.classList.toggle(k, x);
 }
-// Процессор тратит силы на каждый кадр, поэтому движение идёт ступеньками: 30 кадров в секунду вместо частоты экрана.
-function lineEasing() {
-  const n = Math.round(S.lineTime * S.lineFps); if (!n) return S.lineEase ? 'ease-in-out' : 'linear'; if (!S.lineEase) return `steps(${n})`;
-  const o = []; for (let i = 0; i < n; i++) { const x = i / n, y = (1 - Math.cos(Math.PI * x)) / 2; o.push(`{y} ${(x * 100).toFixed(2)}% ${((i + 1) / n * 100).toFixed(2)}%`.replace('{y}', y.toFixed(4))); } return `linear(${o},1)`;
-}
-const lineSync = () => requestAnimationFrame(() => document.getAnimations().forEach(a => { if (a.animationName === 'lrun' && a.playState === 'running') a.startTime = 0; })); // общие кадры у всех полосок
 const frameRo = new ResizeObserver(l => l.forEach(({ target: e }) => frameSize(e)));
 function frameSize(e) {
-  const w = e.offsetWidth, hh = e.offsetHeight; if (!w || !hh) return; const P = 2 * (w + hh), r = parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0, k = parseFloat(getComputedStyle(e).getPropertyValue('--k')) || 0;
-  for (const [n, v] of [['p', P], ['ft', Math.min(hh / 2, w / 2, Math.max(r, game() ? k : 0, S.edge) + 5)]]) e.style.setProperty('--' + n, v + 'px');
-  [...e.children].forEach((i, n) => { const s = [0, w, w + hh, 2 * w + hh][n]; i.style.setProperty('--l', (n % 2 ? hh : w) + 'px'); i.style.setProperty('--s', -s + 'px'); });
+  const w = e.offsetWidth, hh = e.offsetHeight, key = [w, hh, S.edge, S.radius, shapeSig].join(); if (!w || !hh || e.sizeKey === key) return; e.sizeKey = key;
+  const P = 2 * (w + hh), r = Math.min(64, parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0); e.style.setProperty('--p', P + 'px'); e.style.setProperty('--ft', Math.min(hh / 2, w / 2, r + S.edge + 5) + 'px');
+  [...e.children].forEach((i, n) => { i.style.setProperty('--l', (n % 2 ? hh : w) + 'px'); i.style.setProperty('--s', -[0, w, w + hh, 2 * w + hh][n] + 'px'); });
 }
 const fourSides = e => e.append(...[0, 1, 2, 3].map(() => h('i', {}, h('b'))));
 // Полоски двигает видеокарта, поэтому страница при этом не перерисовывается.
 function decorate(el) {
   if (!el) return; const page = el.id === 'frame', small = !page && !el.matches('.card'), anim = S.line === 'anim';
   const want = page ? anim : S.line !== 'auto' && (!small || S.lineAll) && !el.matches('.bare') && (!game() || anim), have = page ? el : el.querySelector(':scope > .fr');
-  if (page) { el.hidden = !want; if (want && !el.firstChild) { fourSides(el); frameRo.observe(el); } else if (!want && el.firstChild) { el.replaceChildren(); frameRo.unobserve(el); } if (want) frameSize(el); return; }
-  if (have && (!want || !!have.firstChild !== anim)) { frameRo.unobserve(have); have.remove(); } else if (have) return frameSize(have);
+  if (page) { if (el.hidden === want) el.hidden = !want; if (want && !el.firstChild) { fourSides(el); frameRo.observe(el); } else if (!want && el.firstChild) { el.replaceChildren(); el.sizeKey = ''; frameRo.unobserve(el); } if (want) frameSize(el); return; }
+  if (have && (!want || !!have.firstChild !== anim)) { frameRo.unobserve(have); have.remove(); } else if (have) { if (anim) frameSize(have); return; }
   if (!want) return; const f = h('span', { class: 'fr' }); if (anim) fourSides(f); el.append(f); if (anim) { frameSize(f); frameRo.observe(f); }
 }
 const frames = () => [$('frame'), $('omni'), ...document.querySelectorAll('.card,.float')].forEach(decorate);
-addEventListener('animationstart', e => { if (e.animationName === 'lrun') { cancelAnimationFrame(lineSync.id); lineSync.id = lineSync(); } });
 
-const colorOpt = (k, name, i, hint) => opt(name, hint, h('div', { class: 'cols' }, h('input', { type: 'color', value: S[k] || lineCols()[i] || lineCols()[0], 'aria-label': name, oninput: e => set(k, e.target.value, true), onchange: () => drawSettings(false) }), S[k] ? btn(k === 'lineC' ? 'Убрать' : 'Как в теме', () => set(k, '')) : null));
+let lineMore = false;
 function lineSect() {
-  const g = S.line === 'grad', a = S.line === 'anim';
-  return [seg('line', 'Обводка', { auto: 'Обычная обводка темы.', solid: 'Один цвет по всему контуру.', grad: 'Плавный переход цветов.', anim: 'Цвет движется по контуру. Замирает, когда окно браузера не активно.' }[S.line], { auto: 'Как в теме', solid: 'Цвет', grad: 'Градиент', anim: 'Движение' }, true),
-    rng('edge', 'Толщина вокруг страницы', '', 0, 10, 1, px), rng('edge2', 'Толщина у меню и строки адреса', game() || S.line !== 'auto' ? '' : 'Работает, когда обводка не «Как в теме», и в Game-режиме.', .5, 4, .5, px),
-    ...S.line === 'auto' ? [] : [colorOpt('lineA', S.line === 'solid' ? 'Цвет' : 'Первый цвет', 0), ...S.line === 'solid' ? [] : [colorOpt('lineB', 'Второй цвет', 1), colorOpt('lineC', 'Третий цвет', 2, S.lineC ? '' : 'По желанию. Сейчас не используется.')],
-      g ? rng('lineAng', 'Угол градиента', '', 0, 360, 5, v => v + '°') : null, sw('lineAll', 'Обводить меню и строку адреса', 'Если выключить, обводка останется у страницы и карточки.')],
-    ...!a ? [] : [h('h3', { class: 'gap' }, 'Движение'), seg('lineStyle', 'Рисунок', '', { flow: 'Перелив', comet: 'Комета', dash: 'Отрезки' }, true), rng('lineTime', 'Время одного круга', 'Меньше секунд, быстрее движение.', 2, 40, 1, v => v + ' с'), seg('lineDir', 'Направление', '', { cw: 'По часовой', ccw: 'Против часовой' }), rng('lineCount', 'Сколько на контуре', 'Число комет, отрезков или волн.', 1, 8, 1, v => v),
-      ...S.lineStyle === 'flow' ? [] : [rng('lineLen', S.lineStyle === 'comet' ? 'Длина хвоста' : 'Длина отрезка', '', 5, 90, 5, pc), rng('lineBase', 'Яркость остальной линии', '', 0, 80, 5, pc)], seg('lineFps', 'Плавность', { 30: 'Обводка почти не нагружает процессор.', 60: 'Заметно плавнее, нагрузка выше.', 0: 'Частота экрана. Для мощных компьютеров.' }[S.lineFps], { 30: 'Экономная', 60: 'Плавная', 0: 'Максимум' }, true), sw('lineEase', 'Разгон и торможение', 'Каждый круг начинается и заканчивается плавно.')]];
-}
-function formSect() {
-  const all = Object.keys(SHAPES);
-  return [...game() ? [shapePick('fTab', 'Вкладки', '', all), shapePick('fBtn', 'Кнопки и поля', '', all), shapePick('fPanel', 'Окна и рамка страницы', '', PANELS), rng('bk', 'Размер среза у кнопок и вкладок', '', 2, 16, 1, px)] : [opt('Срезы, клинки и капсулы', 'Эти формы есть в Game-режиме. Здесь настраивается скругление.', btn('Включить Game', e => setMode('game', e)))],
-    rng('radius', game() ? 'Размер среза у рамки страницы' : 'Скругление', '', 0, 32, 1, px), sw('tabFill', 'Подложка у всех вкладок', 'Форма видна у каждой вкладки, а не только у открытой.'), rng('tabH', 'Высота вкладки', '', 28, 48, 2, px), rng('gap', 'Отступ вокруг страницы', '', 0, 24, 1, px)];
+  const [A, B, C] = lineCols(), own = lineOwn(), any = own.some(Boolean), a = S.line === 'anim', pair = S.line !== 'solid', plain = S.lineKind === 'rain', c = palette().c;
+  const setCols = (l, silent) => { S.lineBy = { ...S.lineBy }; if (l) S.lineBy[lineKey()] = l; else delete S.lineBy[lineKey()]; set('lineKind', S.lineKind, silent); };
+  const tile = ([k, [name, o]]) => { const on = S.lineKind === k, i = h('i', { class: 'lp ' + k }, h('b')); i.style.setProperty('--la', A); i.style.setProperty('--lb', k === 'solid' ? A : B); return h('button', { type: 'button', class: 'ltile' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: () => { Object.assign(S, o); if (o.line !== 'auto' && S.edge < 2) S.edge = 3; set('lineKind', k); } }, i, h('span', {}, name)); };
+  const pick = (i, name) => h('input', { type: 'color', value: [A, B, C || B][i], title: name, 'aria-label': name, oninput: e => { const l = [A, B, C]; l[i] = e.target.value; setCols(l, true); }, onchange: () => drawSettings(false) });
+  const duo = (name, x, y, on, fn) => { const e = h('button', { type: 'button', class: 'duo' + (on ? ' on' : ''), title: name, 'aria-label': name, 'aria-pressed': String(on), onclick: fn }); e.style.background = `linear-gradient(135deg,${x},${y})`; return e; };
+  return [h('div', { class: 'ltiles' }, Object.entries(LINES).map(tile)),
+    rng('edge', 'Толщина', 'У меню и строки адреса линия тоньше.', 0, 10, 1, px),
+    ...S.line === 'auto' || plain ? [] : [opt('Цвета', any ? 'Выбраны для этой темы. У другой темы будут свои.' : 'Берутся из темы и меняются вместе с ней.', h('div', { class: 'cols duos' }, duo('Как в теме', c[0], c[1], !any, () => setCols(null)), DUOS.map(([n, x, y]) => duo(n, x, y, own[0] === x && own[1] === y, () => setCols([x, y, '']))), pick(0, 'Свой первый цвет'), pair ? pick(1, 'Свой второй цвет') : null))],
+    a ? seg('lineTime', 'Скорость', '', { 24: 'Медленно', 12: 'Обычно', 6: 'Быстро', 3: 'Вихрь' }) : null,
+    S.line === 'auto' ? null : h('button', { type: 'button', class: 'more', 'aria-expanded': String(lineMore), onclick: () => { lineMore = !lineMore; drawSettings(false); } }, icon('gear'), lineMore ? 'Скрыть точную настройку' : 'Точная настройка'),
+    ...!lineMore || S.line === 'auto' ? [] : [sw('lineAll', 'Обводить меню и строку адреса', ''), pair && !plain ? opt('Третий цвет', C ? '' : 'Не используется.', h('div', { class: 'cols' }, pick(2, 'Третий цвет'), C ? btn('Убрать', () => setCols([A, B, ''])) : null)) : null, S.line === 'grad' ? rng('lineAng', 'Угол градиента', '', 0, 360, 5, x => x + '°') : null,
+      ...!a || S.lineStyle === 'pulse' ? [] : [seg('lineDir', 'Направление', '', { cw: 'По часовой', ccw: 'Против часовой' }), rng('lineCount', 'Сколько на контуре', '', 1, 12, 1, x => x), ...['comet', 'dash'].includes(S.lineStyle) ? [rng('lineLen', 'Длина', '', 5, 90, 5, pc), rng('lineBase', 'Яркость остальной линии', '', 0, 80, 5, pc)] : [], sw('lineEase', 'Разгон и торможение', 'Каждый круг начинается и заканчивается плавно.')],
+      a ? sw('lineEco', 'Экономный режим', 'Движение менее плавное, зато нагрузка в несколько раз ниже.') : null]].filter(Boolean);
 }

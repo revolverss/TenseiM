@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
 
 namespace TenseiM
 {
@@ -159,7 +159,7 @@ namespace TenseiM
         bool sentMax; int cut;
         double popRadius = 14;
         string shapeKey = "";
-        readonly System.Windows.Forms.Timer flush = new System.Windows.Forms.Timer { Interval = 60 };
+        readonly System.Windows.Forms.Timer flush = new System.Windows.Forms.Timer { Interval = 25 };
         readonly System.Windows.Forms.Timer slow = new System.Windows.Forms.Timer { Interval = 10000 };
         int slowTicks;
         readonly Dictionary<int, TimeSpan> cpuPrev = new Dictionary<int, TimeSpan>();
@@ -180,7 +180,7 @@ namespace TenseiM
             Text = "TenseiM";
             AutoScaleMode = AutoScaleMode.None;
             StartPosition = FormStartPosition.Manual;
-            BackColor = Hex(Str(settings, "base", "#120f17"));
+            BackColor = Hex(Str(settings, "boot", Str(settings, "base", "#120f17"))); // тот же цвет, с которого начинается приветствие
             MinimumSize = new Size(620, 420);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             Rectangle wa = Screen.PrimaryScreen.WorkingArea;
@@ -194,7 +194,7 @@ namespace TenseiM
                 if (Bool(win, "max", false)) WindowState = FormWindowState.Maximized;
             }
 #if TEST
-            WindowState = FormWindowState.Normal; Bounds = new Rectangle(-6000, 0, 1360, 860);
+            WindowState = FormWindowState.Normal; Bounds = TestBounds;
 #endif
             flush.Tick += delegate { flush.Stop(); Flush(); };
             slow.Tick += delegate { SlowTick(); };
@@ -202,9 +202,10 @@ namespace TenseiM
 
 #if TEST
         // Тестовая сборка живёт за краем экрана и не забирает фокус.
+        static Rectangle TestBounds { get { bool big = Environment.GetEnvironmentVariable("TENSEIM_BIG") != null; return new Rectangle(-6000, 0, big ? 1920 : 1360, big ? 1040 : 860); } }
         protected override bool ShowWithoutActivation { get { return true; } }
         protected override CreateParams CreateParams { get { CreateParams p = base.CreateParams; p.ExStyle |= 0x08000080; return p; } }
-        protected override void OnShown(EventArgs e) { base.OnShown(e); Bounds = new Rectangle(-6000, 0, 1360, 860); }
+        protected override void OnShown(EventArgs e) { base.OnShown(e); Bounds = TestBounds; }
 #endif
 
         // ---------- запуск ----------
@@ -238,6 +239,8 @@ namespace TenseiM
                 ui.Bounds = ClientRectangle;
                 await ui.EnsureCoreWebView2Async(env);
                 CoreWebView2 c = ui.CoreWebView2;
+                // Интерфейс лежит на этом же компьютере и другие адреса не открывает. Проверка его «репутации» задерживала запуск на секунду. На сайтах во вкладках она включена.
+                c.Settings.IsReputationCheckingRequired = false;
                 c.Settings.IsNonClientRegionSupportEnabled = true;
                 c.Settings.AreDefaultContextMenusEnabled = false;
                 c.Settings.AreDevToolsEnabled = false;
@@ -247,13 +250,16 @@ namespace TenseiM
                 c.Settings.IsSwipeNavigationEnabled = false;
                 c.Settings.IsPinchZoomEnabled = false;
                 c.SetVirtualHostNameToFolderMapping("ui.tenseim.invalid", Path.Combine(root, "ui"), CoreWebView2HostResourceAccessKind.Deny);
-                c.SetVirtualHostNameToFolderMapping("wall.tenseim.invalid", Path.Combine(dir, "wall"), CoreWebView2HostResourceAccessKind.DenyCors);
+                c.SetVirtualHostNameToFolderMapping("wall.tenseim.invalid", Path.Combine(dir, "wall"), CoreWebView2HostResourceAccessKind.Allow);
                 c.SetVirtualHostNameToFolderMapping("fav.tenseim.invalid", Path.Combine(dir, "fav"), CoreWebView2HostResourceAccessKind.DenyCors);
                 c.NavigationStarting += (s, a) => { if (!a.Uri.StartsWith("https://ui.tenseim.invalid/")) a.Cancel = true; };
                 c.NewWindowRequested += (s, a) => { a.Handled = true; };
                 c.WebMessageReceived += OnUi;
                 ui.KeyDown += OnKeys;
                 ApplyProfile(c.Profile);
+                // Настройки приходят вместе со страницей: первый же кадр уже приветствие, а не пустой браузер.
+                string hello = await c.AddScriptToExecuteOnDocumentCreatedAsync("window.BOOT=" + js.Serialize(InitData(startUrl == null)) + ";document.documentElement&&(document.documentElement.style.background=BOOT.settings.boot||BOOT.settings.base||\"#120f17\")");
+                c.DOMContentLoaded += (s, a) => { if (hello != null) { c.RemoveScriptToExecuteOnDocumentCreated(hello); hello = null; } };
                 c.Navigate("https://ui.tenseim.invalid/index.html");
                 slow.Start();
                 await SetupShield();
@@ -327,8 +333,9 @@ namespace TenseiM
 
         void Boot()
         {
-            if (uiReady) { SendInit(false); return; }
+            if (uiReady) { SendInit(); return; }
             uiReady = true;
+            held = startUrl == null; // сайт начнёт открываться, когда приветствие уже нарисовано
             var ses = Read<Dictionary<string, object>>("session.json");
             if (ses != null && ses.ContainsKey("tabs"))
             {
@@ -343,15 +350,25 @@ namespace TenseiM
                     tabs.Add(t);
                 }
             }
-            SendInit(startUrl == null);
+            tabsDirty = true;
             WinLink.Repair();
             SendSys();
             if (shieldReady) Post(new { t = "shield", id = shield.Id });
             if (startUrl != null) NewTab(startUrl, false, true);
             else if (tabs.Count == 0 || Str(settings, "startup", "restore") != "restore") NewTab("", false, true);
             else Activate(tabs[Math.Max(0, Math.Min(tabs.Count - 1, (int)Num(ses, "active", 0)))]);
-            WarmUp(2500);
             AutoUpdate();
+            Unhold(4000);
+        }
+
+        bool held; Tab waitOpen;
+        async void Unhold(int ms)
+        {
+            if (ms > 0) await Task.Delay(ms);
+            if (!held || IsDisposed) return;
+            held = false; WarmUp(2500);
+            Tab t = waitOpen; waitOpen = null;
+            if (t != null && !t.Closed && t == active && t.View == null && !t.Internal) Open(t, t.Url);
         }
 
         // ---------- обновление и перенос данных ----------
@@ -421,11 +438,8 @@ namespace TenseiM
 
         void SendSys() { Post(new { t = "sys", known = true, ver = Updater.Mine.Build > 0 ? Updater.Mine.ToString(3) : Updater.Mine.ToString(2), def = WinLink.IsDefault(), auto = WinLink.AutoRun() }); }
 
-        void SendInit(bool hello)
-        {
-            Post(new { t = "init", hello = hello, settings = settings, bookmarks = bookmarks, favs = favHosts, version = CoreWebView2Environment.GetAvailableBrowserVersionString(), max = WindowState == FormWindowState.Maximized });
-            tabsDirty = true; Flush();
-        }
+        object InitData(object hello) { return new { t = "init", hello = hello, settings = settings, bookmarks = bookmarks, favs = favHosts, version = CoreWebView2Environment.GetAvailableBrowserVersionString(), max = WindowState == FormWindowState.Maximized }; }
+        void SendInit() { Post(InitData(null)); tabsDirty = true; Flush(); }
 
         // ---------- вкладки ----------
         Tab NewTab(string url, bool priv, bool activate, Tab after = null)
@@ -590,7 +604,7 @@ namespace TenseiM
             active = t;
             t.Last = DateTime.UtcNow;
             if (old != null && old != t) { old.Last = DateTime.UtcNow; }
-            if (!t.Internal && t.View == null) { t.Loading = true; t.Asleep = false; Open(t, t.Url); }
+            if (!t.Internal && t.View == null) { t.Loading = true; t.Asleep = false; if (held) waitOpen = t; else Open(t, t.Url); }
             int turn = ++switchTurn; bool swap = t.View != null && t.Ready && t.Core != null && !t.View.Visible;
             waiting = swap; // окно под сайт с внутренней страницы откроем, когда сайт нарисуется
             if (t.View != null)
@@ -600,7 +614,7 @@ namespace TenseiM
                 if (swap) t.View.SendToBack();
                 t.View.Visible = true;
             }
-            Dirty();
+            Dirty(); Flush(); // отклик на щелчок сразу, без очереди
             if (swap) SwapWhenDrawn(t, turn, old != null && old.View != null && old.View.Visible && old.Ready); else FinishSwitch(t);
         }
 
@@ -800,6 +814,7 @@ namespace TenseiM
                 {
                     case "ready": Boot(); break;
                     case "sys": SendSys(); break;
+                    case "greeted": Unhold(0); break;
                     case "updCheck": CheckUpdate(false); break;
                     case "updGo": InstallUpdate(); break;
                     case "updRestart": if (installed) RestartNew(); break;
@@ -1044,29 +1059,35 @@ namespace TenseiM
             return new Rectangle(l, t, Math.Max(50, c.Width - l - r), Math.Max(50, c.Height - t - b));
         }
 
-        static GraphicsPath Round(RectangleF r, float rad, int cut)
+        // Форма углов: 0 дуга, 1 срез двух, 2 срез четырёх, 3 выемка, 4 сквиркл, 5 лист, 6 ступень, 7 сквиркл со срезом. Те же формы рисует интерфейс.
+        static GraphicsPath Round(RectangleF r, float rad, int kind)
         {
             GraphicsPath p = new GraphicsPath();
-            if (cut == 2 && rad >= 1)
+            rad = Math.Min(rad, Math.Min(r.Width, r.Height) / 2);
+            if (rad < 1) { p.AddRectangle(r); return p; }
+            var pts = new List<PointF>();
+            for (int i = 0; i < 4; i++) // слева сверху и дальше по часовой
             {
-                p.AddPolygon(new[] { new PointF(r.X + rad, r.Y), new PointF(r.Right - rad, r.Y), new PointF(r.Right, r.Y + rad), new PointF(r.Right, r.Bottom - rad), new PointF(r.Right - rad, r.Bottom), new PointF(r.X + rad, r.Bottom), new PointF(r.X, r.Bottom - rad), new PointF(r.X, r.Y + rad) });
-                return p;
+                bool even = i % 2 == 0; string s = "round";
+                if (kind == 1) s = even ? "bevel" : "none"; else if (kind == 2) s = "bevel"; else if (kind == 3) s = "scoop"; else if (kind == 4) s = "squircle";
+                else if (kind == 5) s = even ? "round" : "none"; else if (kind == 6) s = "notch"; else if (kind == 7) s = even ? "squircle" : "bevel";
+                float cx = i == 0 || i == 3 ? r.Left : r.Right, cy = i < 2 ? r.Top : r.Bottom, sx = cx == r.Left ? 1 : -1, sy = cy == r.Top ? 1 : -1;
+                if (s == "none") { pts.Add(new PointF(cx, cy)); continue; }
+                int n = s == "bevel" ? 1 : s == "notch" ? 2 : 14; var c = new List<PointF>();
+                for (int k = 0; k <= n; k++)
+                {
+                    double q = Math.PI / 2 * k / n, u, v, e = s == "squircle" ? .5 : 1; // u вдоль верхней стороны, v вдоль боковой
+                    if (s == "scoop") { u = Math.Sin(q); v = Math.Cos(q); }
+                    else if (s == "notch") { u = k == 0 ? 0 : 1; v = k == 2 ? 0 : 1; }
+                    else { u = 1 - Math.Pow(Math.Max(0, Math.Cos(q)), e); v = 1 - Math.Pow(Math.Max(0, Math.Sin(q)), e); }
+                    c.Add(new PointF(cx + sx * rad * (float)u, cy + sy * rad * (float)v));
+                }
+                if (!even) c.Reverse();
+                pts.AddRange(c);
             }
-            if (cut == 1 && rad >= 1)
-            {
-                p.AddPolygon(new[] { new PointF(r.X + rad, r.Y), new PointF(r.Right, r.Y), new PointF(r.Right, r.Bottom - rad), new PointF(r.Right - rad, r.Bottom), new PointF(r.X, r.Bottom), new PointF(r.X, r.Y + rad) });
-                return p;
-            }
-            float d = Math.Min(rad * 2, Math.Min(r.Width, r.Height));
-            if (d < 2) { p.AddRectangle(r); return p; }
-            p.AddArc(r.X, r.Y, d, d, 180, 90);
-            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            p.CloseFigure();
+            p.AddPolygon(pts.ToArray());
             return p;
         }
-
         void LayoutAll()
         {
             if (ui == null || WindowState == FormWindowState.Minimized) return;

@@ -2,11 +2,13 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://wall.tenseim.invalid https://fav.tenseim.invalid; style-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://wall.tenseim.invalid https://fav.tenseim.invalid; style-src 'self' 'unsafe-inline'; connect-src 'self' https://wall.tenseim.invalid">
 <title>TenseiM</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="parts.css">
 <link rel="stylesheet" href="frame.css">
+<link rel="stylesheet" href="widgets.css">
+<style>#splash{position:fixed;inset:0;z-index:50;background:inherit}html,body{background:inherit}</style>
 </head>
 <body>
 <div id="glass" aria-hidden="true"></div>
@@ -45,6 +47,7 @@
 
 <script src="look.js"></script>
 <script src="parts.js"></script>
+<script src="widgets.js"></script>
 <script src="app.js"></script>
 <script src="frame.js"></script>
 <script src="splash.js"></script>

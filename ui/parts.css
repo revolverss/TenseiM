@@ -61,7 +61,7 @@ body.ptop .add { padding: 0; justify-content: center; } body.ptop .add svg { mar
 .mt { height: 4.3rem; border-radius: .95rem; background: var(--fill); display: grid; place-content: center; justify-items: center; gap: .4rem; font-size: .76rem; } .mt svg { width: 1.35rem; height: 1.35rem; }
 .mlist .mi { height: 2.4rem; }
 .mfoot { display: flex; align-items: center; gap: .1rem; padding: .3rem; border-radius: .95rem; background: var(--fill); } .mfoot .zoom { flex: 1; padding: 0; } .mfoot button:disabled { opacity: .32; pointer-events: none; }
-body.redraw .mt:hover > svg path { stroke-dasharray: 1; animation: draw calc(.55s / var(--t)) cubic-bezier(.6,.1,.2,1) backwards; }
+body.redraw .mt:hover > svg path { animation: trace calc(.6s / var(--t)) cubic-bezier(.5,.1,.3,1); }
 
 /* ---------- история, закладки, загрузки ---------- */
 .list { max-width: 56rem; } .phead { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; } .phead h1 { margin: 0; font-size: 2.2rem; } .phead .sub { min-height: 1.1rem; margin-top: .3rem; }
@@ -87,7 +87,7 @@ body.redraw .mt:hover > svg path { stroke-dasharray: 1; animation: draw calc(.55
 .set nav button.on, .seg button.on { background: var(--af); color: var(--onf); } .sw[aria-checked=true] { background: var(--af); } .btn { background-image: linear-gradient(var(--af), var(--af)); } .btn:hover { color: var(--onf); }
 
 /* ---------- виджет времени ---------- */
-.wid { --s: var(--ws, 1); --hi: var(--accent); position: absolute; z-index: 2; margin: 1.6rem; color: #fff; font-size: calc(1rem * var(--s)); text-shadow: 0 0 2px rgba(0,0,0,.5), 0 1px 12px rgba(0,0,0,.6); --line: rgba(255,255,255,.28); }
+.wid { will-change: transform; --s: var(--ws, 1); --hi: var(--accent); position: absolute; z-index: 2; margin: 1.6rem; color: #fff; font-size: calc(1rem * var(--s)); text-shadow: 0 0 2px rgba(0,0,0,.5), 0 1px 12px rgba(0,0,0,.6); --line: rgba(255,255,255,.28); }
 .wid :is(time, b, strong, p, text) { font-family: var(--display); font-variant-numeric: tabular-nums; } .wid small { font-size: .82em; opacity: .9; } .wid small:empty { display: none; }
 .wid.bl { left: 0; bottom: 0; } .wid.br { right: 0; bottom: 0; } .wid.tl { left: 0; top: 0; } .wid.tr { right: 0; top: 0; }
 .wid.c-theme { --hi: var(--c1); } .wid.c-white { --hi: #fff; } .wid.c-second { --hi: var(--c2); }
@@ -118,7 +118,7 @@ body.home:not(.game).railon #rail, body.home:not(.game).sliding #rail { backgrou
 /* ---------- плавность ---------- */
 body.sliding #mark { transition: none; } .tab :is(.name, .mini), .add span { transition: opacity calc(.18s / var(--t)); } body.fold:not(.ptop) :is(.tab .name, .tab .mini, .add span) { opacity: 0 !important; }
 body.sliding .tab { overflow: hidden; } #hud { transition: opacity .15s; } body.sliding #hud { opacity: 0; white-space: nowrap; overflow: hidden; }
-.page { animation: pagein calc(.32s / var(--t)) var(--out); } @keyframes pagein { from { opacity: 0; transform: translateY(.6rem); } to { opacity: 1; transform: none; } } body.calm .page { animation-name: fadein; } @keyframes fadein { from { opacity: 0; } }
+@keyframes fadein { from { opacity: 0; } }
 
 /* ================= GAME ================= */
 .game .navs, .game #wins.capsule { border-radius: 0; clip-path: var(--cut); background: var(--fill2); --k: 8px; } .game :is(.navs .ib, #wins button, #wins .glide) { border-radius: 0 !important; }
@@ -150,3 +150,4 @@ body:not(.ptop) #sites { flex: none; flex-wrap: wrap; max-height: 8.6rem; overfl
 /* вкладки только значками */
 body.ptop.compact .tab { flex: none; width: 2.7rem; min-width: 0; padding: 0; justify-content: center; } body.ptop.compact .tab .name { display: none; } body.ptop.compact .tab .fav { width: 1.25rem; height: 1.25rem; } body.ptop.compact .tab .mini { position: absolute; right: -.1rem; top: -.1rem; width: 1.15rem; height: 1.15rem; background: var(--base); border-radius: 50%; } body.ptop.compact .tab .mini svg { width: .7rem; height: .7rem; }
 .game #sites .ib, .game .ideas button { border-radius: 0; clip-path: var(--cut); --k: 7px; } .game #sites .site.here { box-shadow: none; background: linear-gradient(120deg, color-mix(in srgb, var(--c1) 60%, transparent), color-mix(in srgb, var(--c2) 35%, transparent)); }
+body.ptop.sliding #rail { width: 3.5rem; }

@@ -20,6 +20,7 @@ const ib = (n, title, fn, props = {}) => h('button', { type: 'button', class: 'i
 const ENGINES = { google: 'Google', yandex: 'Яндекс', duck: 'DuckDuckGo', bing: 'Bing' };
 let S = { ...DEF }, T = { list: [], active: 0, closed: 0 }, marks = [], favs = new Set(), dls = [], top8 = [], version = '', booted = false, focused = true;
 const cur = () => T.list.find(t => t.id === T.active);
+const fmts = new Map(), fmt = (d, o) => { const k = JSON.stringify(o); let f = fmts.get(k); if (!f) fmts.set(k, f = new Intl.DateTimeFormat('ru', o)); return f.format(d); }; // словарь дат создаётся один раз
 const internal = t => !t || t.url === '' || t.url.startsWith('tensei:');
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 const NAMES = { '': 'Новая вкладка', 'tensei:settings': 'Настройки', 'tensei:history': 'История', 'tensei:bookmarks': 'Закладки', 'tensei:downloads': 'Загрузки' };
@@ -32,7 +33,7 @@ function fav(url, data) {
 
 let saveT;
 function set(k, v, silent) {
-  S[k] = v; apply();
+  S[k] = v; if (silent) applySoon(); else apply();
   clearTimeout(saveT); saveT = setTimeout(() => send('settings', { data: S }), 250);
   if (!silent && cur()?.url === 'tensei:settings') drawSettings(false);
 }
@@ -42,7 +43,7 @@ let lastLayout = '';
 function sendLayout(extra = 0) { // extra: на сколько панель шире своего узкого вида. Ширина сайта при движении не меняется, он едет вместе с панелью
   if (!booted) return;
   const r = $('stage').getBoundingClientRect();
-  const e = S.edge, o = { l: r.left + e, top: r.top + e, r: innerWidth - r.right + e, b: innerHeight - r.bottom + e, hl: r.left + e, hr: innerWidth - r.right + e, radius: flat() ? 0 : Math.max(0, S.radius - (panelKind() ? 0 : e)), dpr: devicePixelRatio, cut: panelKind(), pr: flat() ? 0 : game() ? 12 : 18,
+  const e = S.edge, o = { l: r.left + e, top: r.top + e, r: innerWidth - r.right + e, b: innerHeight - r.bottom + e, hl: r.left + e, hr: innerWidth - r.right + e, radius: panelRadius(), dpr: devicePixelRatio, cut: panelKind(), pr: panelPop(),
     pops: [...document.querySelectorAll('.float')].map(e => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight })) };
   if (splashOn) o.pops.push({ x: -40, y: -40, w: innerWidth + 80, h: innerHeight + 80 });
   o.r -= extra;
@@ -91,7 +92,7 @@ bRel.addEventListener('click', () => { if (S.anim !== 'off') bRel.firstChild.ani
 $('nav').append(bSide, h('div', { class: 'navs gb' }, bBack, bFwd, bRel));
 $('rail').firstChild.append(h('i', { class: 'line' }), ...[['star', 'Закладки', 'bookmarks'], ['hist', 'История (Ctrl+H)', 'history'], ['down', 'Загрузки (Ctrl+J)', 'downloads']].map(([i, n, p]) => ib(i, n, () => send('open', { page: p }))), ib('mask', 'Приватная вкладка (Ctrl+Shift+N)', () => send('newTab', { private: true })), ib('reborn', 'Вернуть закрытую вкладку (Ctrl+Shift+T)', () => send('reborn')), ib('moon', 'Освободить память', () => send('sleepAll')), ib('gear', 'Настройки (Ctrl+,)', () => send('open', { page: 'settings' })));
 const bDl = ib('down', 'Загрузки (Ctrl+J)', () => send('open', { page: 'downloads' })), bPerf = ib('gauge', 'Нагрузка браузера', () => perf(), { 'data-pop': 1 }), bMenu = ib('menu', 'Меню', () => menu(), { 'data-pop': 1, id: 'bMenu' });
-const bMode = ib('game', 'Обычный или Game-режим', e => setMode(game() ? 'normal' : 'game', e));
+const bMode = ib('game', 'Обычный или Game-режим', e => setMode(game() ? 'normal' : 'game', e)); bMode.append(h('span', {}, 'GAME')); bMode.id = 'bMode';
 $('tools').append(bMode, bDl, bPerf, bMenu);
 const wb = (n, t, a) => h('button', { type: 'button', class: 'g', title: t, 'aria-label': t, onclick: () => send('win', { act: a }) }, icon(n));
 const bMax = wb('max', 'Развернуть', 'max');
@@ -195,6 +196,7 @@ function drawTabs() {
   }
   if (drawTabs.active !== T.active) { drawTabs.active = T.active; els.get(T.active)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 }
+const quickMark = id => { const now = T.active; els.get(now)?.classList.remove('on'); els.get(id)?.classList.add('on'); T.active = id; mark(); T.active = now; }; // подсветка едет сразу, не дожидаясь ответа окна
 function makeTab(id) {
   const e = h('div', { role: 'tab', tabIndex: 0 });
   e.onkeydown = k => { if (k.key === 'Enter' && k.target === e) send('activate', { id }); };
@@ -204,7 +206,7 @@ function makeTab(id) {
   e.oncontextmenu = m => tabMenu(id, m.clientX, m.clientY);
   e.onpointerdown = p => {
     if (p.button || p.target.closest('.mini')) return;
-    if (id !== T.active) send('activate', { id });
+    if (id !== T.active) { send('activate', { id }); quickMark(id); }
     const hor = S.tabsPos === 'top', from = T.list.findIndex(t => t.id === id), start = hor ? p.clientX : p.clientY, order = T.list.map(t => els.get(t.id));
     const pos = x => hor ? x.offsetLeft : x.offsetTop, len = x => hor ? x.offsetWidth : x.offsetHeight, tr = v => hor ? `translateX(${v}px)` : `translateY(${v}px)`;
     let to = from;
@@ -244,9 +246,9 @@ function drawStage() {
   document.body.classList.toggle('home', t.url === '');
   fx();
   if (key === shown) return;
-  shown = key; clearInterval(clockT); ticks = []; sugHome = null;
+  shown = key; clearTimeout(clockT); ticks = []; sugHome = null;
   const st = $('stage');
-  if (t.url === '') { st.replaceChildren(...[homePage(t), widget()].filter(Boolean)); runTicks(); fitWid(); send('top'); }
+  if (t.url === '') { st.replaceChildren(...[homePage(t), widget(1), widget(2)].filter(Boolean)); runTicks(); fitWid(); send('top'); }
   else if (t.url === 'tensei:settings') drawSettings(true);
   else if (t.url === 'tensei:history') { st.replaceChildren(historyPage()); send('history', { q: '' }); }
   else if (t.url === 'tensei:bookmarks') drawBookmarks();
@@ -259,9 +261,9 @@ const ON = {
   init(m) {
     const old = m.settings;
     if (!old.v || old.v < 2) for (const k of ['theme', 'veil', 'gap', 'radius', 'anim', 'speed', 'flow', 'clock', 'wall', 'custom', 'customDark', 'angle']) delete old[k]; // оформление версии 1.0 начинаем заново
-    S = { ...DEF, ...old, v: 4 }; delete S.sleepMin; if ((old.v || 1) < 4) S.rail = true; if ((old.v || 1) < 3) { S.clock = 'none'; if (/^\s*tenseim\s*$/i.test(S.greet)) S.greet = ''; } // время теперь показывает виджет в углу
+    S = { ...DEF, ...old, v: 5 }; upgrade(old); delete S.sleepMin; if ((old.v || 1) < 4) S.rail = true; if ((old.v || 1) < 3) { S.clock = 'none'; if (/^\s*tenseim\s*$/i.test(S.greet)) S.greet = ''; } // время теперь показывает виджет в углу
     S.custom = [...S.custom]; if (!FONTS[S.font]) S.font = DEF.font;
-    marks = m.bookmarks; favs = new Set(m.favs); version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 4) send('settings', { data: S }); greetStart(m.hello);
+    marks = m.bookmarks || []; favs = new Set(m.favs); version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 5) send('settings', { data: S }); greetStart(m.hello);
   },
   tabs(m) { T = m; drawTabs(); drawAddr(); drawStage(); hereSites(); drawShield(); }, shield(m) { shieldId = m.id; if (S.shieldOff.length) shieldSend(); },
   bookmarks(m) { marks = m.list; drawAddr(); drawSites(); fillTiles(); if (cur()?.url === 'tensei:bookmarks') drawBookmarks(); },
@@ -269,14 +271,20 @@ const ON = {
   history(m) { fillHistory(m.list); },
   top(m) { top8 = m.list; fillTiles(); },
   downloads(m) { dls = m.list; dlRing(); if (cur()?.url === 'tensei:downloads') drawDownloads(); },
-  perf(m) { if (popKey === 'perf') pop.show(m); hudShow(m); }, fav(m) { favs.add(m.h); drawSites(); },
+  perf(m) { if (popKey === 'perf') pop.show(m); hudShow(m); widPerf?.(m); }, fav(m) { favs.add(m.h); drawSites(); },
   zoom(m) { if (popKey === 'menu') pop.zv.textContent = m.v + '%'; },
   wall(m) { S.own = m.name; S.pic = 'own'; restyle(); toast('Обои обновлены'); },
   toast(m) { toast(m.text); },
   max(m) { document.body.classList.toggle('max', m.on); setIcon(bMax, m.on ? 'unmax' : 'max'); bMax.title = m.on ? 'Свернуть в окно' : 'Развернуть'; },
-  focus(m) { focused = m.on; document.body.classList.toggle('idle', !m.on); if (m.on && sys.known) send('sys'); hudRun(); fx(); },
+  focus(m) { focused = m.on; document.body.classList.toggle('idle', !m.on); if (m.on && sys.known) send('sys'); hudRun(); fx(); if (m.on) runTicks(); else clearTimeout(clockT); },
   full() { sendLayout(); }, omni() { addr.focus(); }, star, sidebar: toggleSide
 };
 chrome.webview.addEventListener('message', e => ON[e.data.t]?.(e.data));
 $('hudNap').textContent = 'Освободить'; $('hudNap').onclick = () => send('sleepAll');
-addEventListener('DOMContentLoaded', () => { apply(); send('ready'); }); // после rail.js
+// Старые настройки: цвета обводки были общими для всех тем, теперь у каждой темы свои
+function upgrade(o) {
+  if ((o.v || 1) >= 5) return; const key = lineKey();
+  if (o.lineA || o.lineB || o.lineC) S.lineBy = { [key]: [o.lineA, o.lineB, o.lineC] }; S.lineKind = { solid: 'solid', grad: 'grad', anim: { comet: S.lineCount > 1 ? 'twin' : 'comet', dash: 'dash' }[o.lineStyle] || 'flow' }[o.line] || 'auto';
+  if (o.widBg) S.widSkin = 'glass'; if (o.splashHold === 900) S.splashHold = 500; for (const k of ['lineA', 'lineB', 'lineC', 'lineFps', 'edge2', 'widBg']) delete S[k];
+}
+addEventListener('DOMContentLoaded', () => { if (window.BOOT) ON.init(BOOT); send('ready'); if (!window.BOOT) $('splash').remove(); }); // после rail.js
