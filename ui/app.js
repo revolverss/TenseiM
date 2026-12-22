@@ -23,8 +23,8 @@ const cur = () => T.list.find(t => t.id === T.active);
 const fmts = new Map(), fmt = (d, o) => { const k = JSON.stringify(o); let f = fmts.get(k); if (!f) fmts.set(k, f = new Intl.DateTimeFormat('ru', o)); return f.format(d); }; // словарь дат создаётся один раз
 const internal = t => !t || t.url === '' || t.url.startsWith('tensei:');
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
-const NAMES = { '': 'Новая вкладка', 'tensei:settings': 'Настройки', 'tensei:history': 'История', 'tensei:bookmarks': 'Закладки', 'tensei:downloads': 'Загрузки' };
-const PICS = { '': 'spark', 'tensei:settings': 'gear', 'tensei:history': 'hist', 'tensei:bookmarks': 'star', 'tensei:downloads': 'down' };
+const NAMES = { '': 'Новая вкладка', 'tensei:settings': 'Настройки', 'tensei:history': 'История', 'tensei:bookmarks': 'Закладки', 'tensei:downloads': 'Загрузки', 'tensei:notes': 'Заметки' };
+const PICS = { '': 'spark', 'tensei:settings': 'gear', 'tensei:history': 'hist', 'tensei:bookmarks': 'star', 'tensei:downloads': 'down', 'tensei:notes': 'note' };
 const nameOf = t => NAMES[t.url] || t.title || host(t.url) || t.url;
 function fav(url, data) {
   const letter = () => h('b', {}, (host(url) || '?')[0]), src = data || (favs.has(host(url)) && 'https://fav.tenseim.invalid/_' + host(url) + '.png');
@@ -45,12 +45,13 @@ function sendLayout(extra = 0) { // extra: на сколько панель ши
   const r = $('stage').getBoundingClientRect();
   const e = S.edge, o = { l: r.left + e, top: r.top + e, r: innerWidth - r.right + e, b: innerHeight - r.bottom + e, hl: r.left + e, hr: innerWidth - r.right + e, radius: panelRadius(), dpr: devicePixelRatio, cut: panelKind(), pr: panelPop(),
     pops: [...document.querySelectorAll('.float')].map(e => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight })) };
+  o.dock = splashOn ? null : dockRect(); if (shotBox) o.pops.push({ x: r.left, y: r.top, w: r.width, h: r.height });
   if (splashOn) o.pops.push({ x: -40, y: -40, w: innerWidth + 80, h: innerHeight + 80 });
   o.r -= extra;
   const k = JSON.stringify(o);
   if (k !== lastLayout) { lastLayout = k; send('layout', o); }
 }
-addEventListener('resize', () => { closePop(); mark(); sendLayout(); fitWid(); });
+addEventListener('resize', () => { if (!booted) return; closePop(); shotEnd(); dockPlace(); mark(); sendLayout(); fitWid(); splitDraw(); fx(); });
 let pop = null, popKey = '';
 function closePop() { if (!pop) return; pop.remove(); pop = null; popKey = ''; clearInterval(perfT); document.querySelectorAll('.ib.on').forEach(e => e.classList.remove('on')); sendLayout(); }
 function openPop(key, at, width, kids, cls = '') {
@@ -161,6 +162,7 @@ function mark() {
   const e = els.get(T.active), m = $('mark'); if (!e) return;
   m.style.width = e.offsetWidth + 'px'; m.style.height = e.offsetHeight + 'px'; m.style.transform = `translate(${e.offsetLeft}px,${e.offsetTop}px)`;
 }
+const mateOf = id => !!T.pair && (T.pair.a === id || T.pair.b === id);
 function drawTabs() {
   if (drag) { late = true; return; }
   const order = T.list.map(t => t.id + (t.pinned ? 'p' : '')).join(), same = order === drawTabs.order; drawTabs.order = order;
@@ -172,14 +174,15 @@ function drawTabs() {
     const [x, y, w] = was.get(id); e.classList.add('ghost'); e.style.cssText = `left:${x}px;top:${y}px;width:${w}px`;
     e.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 100% 0 0)', opacity: .4 }], { duration: ms * .6, easing: 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' }).onfinish = () => e.remove();
   }
+  if (drawTabs.seen) { const now = T.list.length; if (now !== drawTabs.seen) snd(now > drawTabs.seen ? 'open' : 'close'); } drawTabs.seen = T.list.length;
   let prev = $('mark');
   T.list.forEach(t => {
     let e = els.get(t.id); const fresh = !e;
     if (fresh) { e = makeTab(t.id); els.set(t.id, e); }
-    const sig = [t.url, t.title, t.fav, t.loading, t.pinned, t.priv, t.muted, t.audio, t.asleep, t.id === T.active].join('|');
+    const sig = [t.url, t.title, t.fav, t.loading, t.pinned, t.priv, t.muted, t.audio, t.asleep, t.id === T.active, mateOf(t.id)].join('|');
     if (e.sig !== sig) {
       e.sig = sig;
-      e.className = ['tab g', t.id === T.active && 'on', t.loading && 'load', t.pinned && 'pin', t.priv && 'priv', t.asleep && 'asleep'].filter(Boolean).join(' ');
+      e.className = ['tab g', t.id === T.active && 'on', t.loading && 'load', t.pinned && 'pin', t.priv && 'priv', t.asleep && 'asleep', mateOf(t.id) && 'mate'].filter(Boolean).join(' ');
       e.setAttribute('aria-selected', t.id === T.active); e.title = nameOf(t) + (t.asleep ? '\nСпит, память свободна' : '') + '\nДвойной щелчок закроет вкладку';
       e.replaceChildren(fav(t.url, t.fav), h('span', { class: 'name' }, nameOf(t)),
         t.audio || t.muted ? h('button', { class: 'mini', type: 'button', title: t.muted ? 'Включить звук' : 'Выключить звук', onclick: () => send('mute', { id: t.id }) }, icon(t.muted ? 'mute' : 'sound')) : '');
@@ -231,7 +234,7 @@ function makeTab(id) {
 function tabMenu(id, x, y) {
   const t = T.list.find(q => q.id === id); if (!t) return; closePop();
   openPop('tab' + id, { x, y }, 260, [
-    item('pin', t.pinned ? 'Открепить' : 'Закрепить', () => send('pin', { id })), item('copy', 'Дублировать', () => send('dup', { id })), !internal(t) && !S.sites.some(s => s.u === t.url) ? item('side', 'На боковую линию', () => { saveSites([...S.sites, { u: t.url, t: host(t.url) }]); if (S.tabsPos === 'top' && !S.rail) toggleSide(); }) : null,
+    item('pin', t.pinned ? 'Открепить' : 'Закрепить', () => send('pin', { id })), item('copy', 'Дублировать', () => send('dup', { id })), T.pair?.on && mateOf(id) ? item('split', 'Оставить один сайт', () => send('split', { act: 'end' })) : id !== T.active && !internal(t) && !internal(cur()) ? item('split', 'Открыть рядом', () => send('split', { act: 'tab', id })) : null, !internal(t) && !S.sites.some(s => s.u === t.url) ? item('side', 'На боковую линию', () => { saveSites([...S.sites, { u: t.url, t: host(t.url) }]); if (S.tabsPos === 'top' && !S.rail) toggleSide(); }) : null,
     item(t.muted ? 'sound' : 'mute', t.muted ? 'Включить звук' : 'Выключить звук', () => send('mute', { id })),
     id !== T.active && !t.asleep && !internal(t) ? item('moon', 'Усыпить', () => send('sleep', { id })) : null, sep(),
     item('reborn', 'Возродить закрытую', () => send('reborn')), item('x', 'Закрыть остальные', () => send('closeOthers', { id })), item('x', 'Закрыть', () => send('close', { id }), 'Ctrl+W')].filter(Boolean));
@@ -242,17 +245,19 @@ tabsBox.addEventListener('wheel', e => { if (S.tabsPos === 'top') tabsBox.scroll
 let shown = '', clockT;
 function drawStage() {
   const t = cur(); if (!t) return;
-  const inn = internal(t), key = inn ? t.url + (t.priv ? '!' : '') + (t.url === '' ? t.id : '') : t.ready ? 'web' : 'wait' + host(t.url);
+  const inn = internal(t), key = inn ? t.url + (t.priv ? '!' : '') + (t.url === '' ? t.id : '') : T.pair?.on ? 'pair' : t.ready ? 'web' : 'wait' + host(t.url);
   document.body.classList.toggle('home', t.url === '');
   fx();
   if (key === shown) return;
-  shown = key; clearTimeout(clockT); ticks = []; sugHome = null;
+  shown = key; shotEnd(); clearTimeout(clockT); ticks = []; sugHome = null;
   const st = $('stage');
-  if (t.url === '') { st.replaceChildren(...[homePage(t), widget(1), widget(2)].filter(Boolean)); runTicks(); fitWid(); send('top'); }
+  if (t.url === '') { st.replaceChildren(...[homePage(t), widget(1), widget(2)].filter(Boolean)); runTicks(); fitWid(); send('top'); fx(); }
   else if (t.url === 'tensei:settings') drawSettings(true);
   else if (t.url === 'tensei:history') { st.replaceChildren(historyPage()); send('history', { q: '' }); }
   else if (t.url === 'tensei:bookmarks') drawBookmarks();
   else if (t.url === 'tensei:downloads') { send('downloads'); drawDownloads(true); }
+  else if (t.url === 'tensei:notes') { notesPage(); send('note', { act: 'list' }); }
+  else if (key === 'pair') st.replaceChildren(h('div', { class: 'pairbg' }));
   else if (key === 'web') st.replaceChildren(); // под сайтом ничего не рисуем и не крутим
   else st.replaceChildren(h('div', { class: 'wait' }, h('i'), host(t.url)));
 }
@@ -261,11 +266,11 @@ const ON = {
   init(m) {
     const old = m.settings;
     if (!old.v || old.v < 2) for (const k of ['theme', 'veil', 'gap', 'radius', 'anim', 'speed', 'flow', 'clock', 'wall', 'custom', 'customDark', 'angle']) delete old[k]; // оформление версии 1.0 начинаем заново
-    S = { ...DEF, ...old, v: 5 }; upgrade(old); delete S.sleepMin; if ((old.v || 1) < 4) S.rail = true; if ((old.v || 1) < 3) { S.clock = 'none'; if (/^\s*tenseim\s*$/i.test(S.greet)) S.greet = ''; } // время теперь показывает виджет в углу
+    S = { ...DEF, ...old, v: 6 }; upgrade(old); if ((old.v || 1) < 6) { S.fx = true; S.memLimit = 1024; } delete S.sleepMin; if ((old.v || 1) < 4) S.rail = true; if ((old.v || 1) < 3) { S.clock = 'none'; if (/^\s*tenseim\s*$/i.test(S.greet)) S.greet = ''; } // время теперь показывает виджет в углу
     S.custom = [...S.custom]; if (!FONTS[S.font]) S.font = DEF.font;
-    marks = m.bookmarks || []; favs = new Set(m.favs); version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 5) send('settings', { data: S }); greetStart(m.hello);
+    marks = m.bookmarks || []; favs = new Set(m.favs); version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 6) send('settings', { data: S }); greetStart(m.hello);
   },
-  tabs(m) { T = m; drawTabs(); drawAddr(); drawStage(); hereSites(); drawShield(); }, shield(m) { shieldId = m.id; if (S.shieldOff.length) shieldSend(); },
+  tabs(m) { T = m; drawTabs(); drawAddr(); drawStage(); hereSites(); drawShield(); splitDraw(); bPip.hidden = !cur()?.audio; }, shield(m) { shieldId = m.id; if (S.shieldOff.length) shieldSend(); },
   bookmarks(m) { marks = m.list; drawAddr(); drawSites(); fillTiles(); if (cur()?.url === 'tensei:bookmarks') drawBookmarks(); },
   suggest(m) { sugMain(m); sugHome?.(m); },
   history(m) { fillHistory(m.list); },
@@ -274,7 +279,7 @@ const ON = {
   perf(m) { if (popKey === 'perf') pop.show(m); hudShow(m); widPerf?.(m); }, fav(m) { favs.add(m.h); drawSites(); },
   zoom(m) { if (popKey === 'menu') pop.zv.textContent = m.v + '%'; },
   wall(m) { S.own = m.name; S.pic = 'own'; restyle(); toast('Обои обновлены'); },
-  toast(m) { toast(m.text); },
+  toast(m) { toast(m.text); snd('ding'); },
   max(m) { document.body.classList.toggle('max', m.on); setIcon(bMax, m.on ? 'unmax' : 'max'); bMax.title = m.on ? 'Свернуть в окно' : 'Развернуть'; },
   focus(m) { focused = m.on; document.body.classList.toggle('idle', !m.on); if (m.on && sys.known) send('sys'); hudRun(); fx(); if (m.on) runTicks(); else clearTimeout(clockT); },
   full() { sendLayout(); }, omni() { addr.focus(); }, star, sidebar: toggleSide

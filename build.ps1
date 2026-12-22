@@ -36,7 +36,7 @@ if (Test-Path "$out\TenseiM.exe") { Move-Item "$out\TenseiM.exe" "$out\TenseiM.o
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 `
     "/out:$out\TenseiM.exe" "/win32icon:$r\src\icon.ico" "/win32manifest:$r\src\app.manifest" `
     "/r:$r\lib\Microsoft.Web.WebView2.Core.dll" "/r:$r\lib\Microsoft.Web.WebView2.WinForms.dll" `
-    /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll "$r\src\TenseiM.cs" "$r\src\Extras.cs"
+    /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll "$r\src\TenseiM.cs" "$r\src\Extras.cs" "$r\src\Plus.cs"
 if ($LASTEXITCODE) { throw 'Ошибка сборки' }
 
 foreach ($l in Get-ChildItem "$r\lib") { $d = "$out\$($l.Name)"; if (-not (Test-Path $d) -or (Get-FileHash $d).Hash -ne (Get-FileHash $l.FullName).Hash) { Copy-Item $l.FullName $d -Force } }

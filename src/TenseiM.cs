@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
 
 namespace TenseiM
 {
@@ -115,7 +115,7 @@ namespace TenseiM
     {
         public int Id;
         public string Url = "", Title = "", Fav = "";
-        public bool Loading, Pinned, Private, Muted, Audio, Ready, Asleep, Closed, Typed; // Typed: на странице есть недописанный текст, её не выгружаем
+        public bool Loading, Pinned, Private, Muted, Audio, Ready, Asleep, Closed, Typed, Dock, Pip; public string Home = ""; // Typed: на странице есть недописанный текст, её не выгружаем
         public double Scroll;
         public WebView2 View;
         public DateTime Last = DateTime.UtcNow;
@@ -134,7 +134,7 @@ namespace TenseiM
         public bool Running { get { return Op != null && Op.State == CoreWebView2DownloadState.InProgress; } }
     }
 
-    class Shell : Form
+    partial class Shell : Form
     {
         readonly string root, dir, key, startUrl;
         readonly JavaScriptSerializer js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
@@ -198,6 +198,7 @@ namespace TenseiM
 #endif
             flush.Tick += delegate { flush.Stop(); Flush(); };
             slow.Tick += delegate { SlowTick(); };
+            guard.Tick += delegate { Guard(); };
         }
 
 #if TEST
@@ -234,35 +235,9 @@ namespace TenseiM
 #endif
                 env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(dir, "engine"), opt);
 
-                ui = new WebView2 { DefaultBackgroundColor = BackColor };
-                Controls.Add(ui);
-                ui.Bounds = ClientRectangle;
-                await ui.EnsureCoreWebView2Async(env);
-                CoreWebView2 c = ui.CoreWebView2;
-                // Интерфейс лежит на этом же компьютере и другие адреса не открывает. Проверка его «репутации» задерживала запуск на секунду. На сайтах во вкладках она включена.
-                c.Settings.IsReputationCheckingRequired = false;
-                c.Settings.IsNonClientRegionSupportEnabled = true;
-                c.Settings.AreDefaultContextMenusEnabled = false;
-                c.Settings.AreDevToolsEnabled = false;
-                c.Settings.IsZoomControlEnabled = false;
-                c.Settings.IsStatusBarEnabled = false;
-                c.Settings.AreBrowserAcceleratorKeysEnabled = false;
-                c.Settings.IsSwipeNavigationEnabled = false;
-                c.Settings.IsPinchZoomEnabled = false;
-                c.SetVirtualHostNameToFolderMapping("ui.tenseim.invalid", Path.Combine(root, "ui"), CoreWebView2HostResourceAccessKind.Deny);
-                c.SetVirtualHostNameToFolderMapping("wall.tenseim.invalid", Path.Combine(dir, "wall"), CoreWebView2HostResourceAccessKind.Allow);
-                c.SetVirtualHostNameToFolderMapping("fav.tenseim.invalid", Path.Combine(dir, "fav"), CoreWebView2HostResourceAccessKind.DenyCors);
-                c.NavigationStarting += (s, a) => { if (!a.Uri.StartsWith("https://ui.tenseim.invalid/")) a.Cancel = true; };
-                c.NewWindowRequested += (s, a) => { a.Handled = true; };
-                c.WebMessageReceived += OnUi;
-                ui.KeyDown += OnKeys;
-                ApplyProfile(c.Profile);
-                // Настройки приходят вместе со страницей: первый же кадр уже приветствие, а не пустой браузер.
-                string hello = await c.AddScriptToExecuteOnDocumentCreatedAsync("window.BOOT=" + js.Serialize(InitData(startUrl == null)) + ";document.documentElement&&(document.documentElement.style.background=BOOT.settings.boot||BOOT.settings.base||\"#120f17\")");
-                c.DOMContentLoaded += (s, a) => { if (hello != null) { c.RemoveScriptToExecuteOnDocumentCreated(hello); hello = null; } };
-                c.Navigate("https://ui.tenseim.invalid/index.html");
-                slow.Start();
-                await SetupShield();
+                CleanShots();
+                await MakeUi();
+                slow.Start(); guard.Start();
             }
             catch (Exception ex)
             {
@@ -333,8 +308,10 @@ namespace TenseiM
 
         void Boot()
         {
-            if (uiReady) { SendInit(); return; }
+            UiAnswered();
+            if (uiReady) { SendInit(); SendSys(); if (shieldReady) Post(new { t = "shield", id = shield.Id }); PostDock(); dlDirty = true; Kick(); Unhold(0); LayoutAll(); return; }
             uiReady = true;
+            shieldTask = SetupShield();
             held = startUrl == null; // сайт начнёт открываться, когда приветствие уже нарисовано
             var ses = Read<Dictionary<string, object>>("session.json");
             if (ses != null && ses.ContainsKey("tabs"))
@@ -468,6 +445,8 @@ namespace TenseiM
         {
             try
             {
+                await WaitShield(); await MakeRoom();
+                if (t.Closed) return;
                 if (await MakeView(t)) t.Core.Navigate(url);
             }
             catch (Exception ex) { t.Loading = false; Toast("Не удалось открыть: " + ex.Message); Dirty(); }
@@ -480,9 +459,9 @@ namespace TenseiM
             {
                 WebView2 s = spare; spare = null;
                 t.View = s; t.Ready = false;
-                s.Bounds = PageRect();
+                s.Bounds = t.Dock ? Rectangle.Round(dockHole) : Part(PageRect(), t);
                 Wire(t, s);
-                if (t == active) s.Visible = true;
+                if (OnView(t)) s.Visible = true;
                 WarmUp(1500);
                 return true;
             }
@@ -497,7 +476,7 @@ namespace TenseiM
             if (t.Closed || t.View != v) { v.Dispose(); return false; }
             Wire(t, v);
             if (t.Private) await ShieldPrivate(v.CoreWebView2);
-            if (t != active) v.Visible = false;
+            if (!OnView(t)) v.Visible = false;
             return true;
         }
 
@@ -511,6 +490,7 @@ namespace TenseiM
             c.IsMuted = t.Muted;
             if (t.Private) ApplyProfile(c.Profile);
             v.KeyDown += OnKeys;
+            v.GotFocus += delegate { if (t != active && t == Other) BeginInvoke((Action)(() => { if (t == Other) Activate(t); })); };
             c.NavigationStarting += (s, a) => { t.Loading = true; Dirty(); };
             // Пока сайт не нарисовался, вместо белого листа виден цвет темы. Страницам без своего фона белый вернём, когда они загрузятся.
             v.DefaultBackgroundColor = BackColor;
@@ -522,8 +502,8 @@ namespace TenseiM
             };
             c.SourceChanged += (s, a) => { if (c.Source != "about:blank" || t.Url == "") t.Url = c.Source; t.Fav = FavFor(t.Url); Dirty(); };
             c.HistoryChanged += (s, a) => Dirty();
-            c.DocumentTitleChanged += (s, a) => { t.Title = c.DocumentTitle; Record(t); Dirty(); };
-            c.NavigationCompleted += (s, a) => { t.Loading = false; v.DefaultBackgroundColor = Color.White; Reveal(t); if (a.IsSuccess) Record(t); Dirty(); if (t.Scroll > 0) { double y = t.Scroll; t.Scroll = 0; var go = c.ExecuteScriptAsync("setTimeout(()=>scrollTo(0," + (int)y + "),60)"); } };
+            c.DocumentTitleChanged += (s, a) => { t.Title = c.DocumentTitle; if (t.Dock) PostDock(); else Record(t); Dirty(); };
+            c.NavigationCompleted += (s, a) => { t.Loading = false; v.DefaultBackgroundColor = Color.White; Reveal(t); if (a.IsSuccess && !t.Dock) Record(t); Dirty(); if (t.Scroll > 0) { double y = t.Scroll; t.Scroll = 0; var go = c.ExecuteScriptAsync("setTimeout(()=>scrollTo(0," + (int)y + "),60)"); } };
             c.IsDocumentPlayingAudioChanged += (s, a) => { t.Audio = c.IsDocumentPlayingAudio; Dirty(); };
             c.FaviconChanged += async (s, a) =>
             {
@@ -561,7 +541,7 @@ namespace TenseiM
                 try
                 {
                     Tab n = new Tab { Id = nextId++, Private = t.Private, Url = a.Uri, Loading = true };
-                    tabs.Insert(tabs.IndexOf(t) + 1, n);
+                    tabs.Insert(t.Dock ? tabs.Count : tabs.IndexOf(t) + 1, n);
                     if (n.Url == "" ) n.Url = "about:blank";
                     a.Handled = true;
                     Activate(n);
@@ -570,8 +550,8 @@ namespace TenseiM
                 catch (Exception ex) { Toast("Не удалось открыть окно: " + ex.Message); }
                 finally { d.Complete(); }
             };
-            c.WindowCloseRequested += (s, a) => BeginInvoke((Action)(() => CloseTab(t)));
-            c.ContainsFullScreenElementChanged += (s, a) => { if (t == active) SetFull(c.ContainsFullScreenElement); };
+            c.WindowCloseRequested += (s, a) => BeginInvoke((Action)(() => { if (t.Dock) { HideDock(); CloseDock(t); } else CloseTab(t); }));
+            c.ContainsFullScreenElementChanged += (s, a) => { if (t.Dock) return; if (t != active && t == Other && c.ContainsFullScreenElement) Activate(t); if (t == active) SetFull(c.ContainsFullScreenElement); };
             c.DownloadStarting += (s, a) => { a.Handled = true; Track(a.DownloadOperation, t.Private); };
             c.ProcessFailed += (s, a) =>
             {
@@ -593,7 +573,9 @@ namespace TenseiM
         {
             if (t.Ready) return;
             t.Ready = true;
-            if (t == active) { LayoutAll(); if (t.View != null) Focus(t.View); }
+            if (OnView(t)) LayoutAll();
+            if (t == active && t.View != null) Focus(t.View);
+            if (t.Dock) PostDock();
             Dirty();
         }
 
@@ -603,17 +585,19 @@ namespace TenseiM
             Tab old = active;
             active = t;
             t.Last = DateTime.UtcNow;
-            if (old != null && old != t) { old.Last = DateTime.UtcNow; }
+            if (old != null && old != t) { old.Last = DateTime.UtcNow; if (old.Audio && !old.Pip && !OnView(old) && Bool(settings, "pipAuto", true)) Pip(old, true); }
+            if (t.Pip) ClosePip(t);
             if (!t.Internal && t.View == null) { t.Loading = true; t.Asleep = false; if (held) waitOpen = t; else Open(t, t.Url); }
             int turn = ++switchTurn; bool swap = t.View != null && t.Ready && t.Core != null && !t.View.Visible;
             waiting = swap; // окно под сайт с внутренней страницы откроем, когда сайт нарисуется
             if (t.View != null)
             {
                 t.Asleep = false;
-                t.View.Bounds = PageRect();
+                t.View.Bounds = Part(PageRect(), t);
                 if (swap) t.View.SendToBack();
                 t.View.Visible = true;
             }
+            ShowOther();
             Dirty(); Flush(); // отклик на щелчок сразу, без очереди
             if (swap) SwapWhenDrawn(t, turn, old != null && old.View != null && old.View.Visible && old.Ready); else FinishSwitch(t);
         }
@@ -639,14 +623,15 @@ namespace TenseiM
         {
             LayoutAll();
             foreach (Tab x in tabs)
-                if (x != t && x.View != null && x.View.Visible && x.Core != null)
+                if (x != t && x != Other && x.View != null && x.View.Visible && x.Core != null)
                     x.View.Visible = false;
             if (t.Ready && t.View != null) Focus(t.View); else if (ui != null) Focus(ui);
         }
         void CloseTab(Tab t)
         {
             if (t == null || t.Closed) return;
-            int i = tabs.IndexOf(t);
+            int i = tabs.IndexOf(t); Tab mate = t == pairA ? pairB : t == pairB ? pairA : null;
+            if (mate != null) pairA = pairB = null;
             t.Closed = true;
             tabs.Remove(t);
             if (!t.Private && !t.Internal)
@@ -659,8 +644,9 @@ namespace TenseiM
                 if (full) SetFull(false);
                 active = null;
                 if (tabs.Count == 0) NewTab("", false, true);
-                else Activate(tabs[Math.Min(i, tabs.Count - 1)]);
+                else Activate(mate ?? tabs[Math.Min(i, tabs.Count - 1)]);
             }
+            else if (mate != null) LayoutAll();
             Drop(t);
             Dirty();
         }
@@ -668,7 +654,7 @@ namespace TenseiM
         void Drop(Tab t)
         {
             WebView2 v = t.View;
-            t.View = null; t.Ready = false; t.Audio = false;
+            t.View = null; t.Ready = false; t.Audio = false; t.Pip = false;
             if (v == null) return;
             Controls.Remove(v);
             if (v.CoreWebView2 != null) v.Dispose(); // иначе освободит MakeView
@@ -695,7 +681,15 @@ namespace TenseiM
         }
 
         // ---------- экономия ресурсов ----------
-        bool Quiet(Tab t) { return t != active && t.View != null && t.Core != null && !t.Audio && !t.Loading && !t.Core.ContainsFullScreenElement; }
+        bool Quiet(Tab t) { return !OnView(t) && !t.Pip && t.View != null && t.Core != null && !t.Audio && !t.Loading && !t.Core.ContainsFullScreenElement; }
+
+        async Task Remember(Tab t)
+        {
+                // Запоминаем место на странице и недописанный текст: спящую вкладку потом можно выгрузить без потерь.
+                string st = await t.Core.ExecuteScriptAsync("[Math.round(scrollY),[...document.querySelectorAll('input,textarea,[contenteditable=true]')].some(e=>e.offsetHeight>0&&(e.isContentEditable?e.textContent.trim():/^(text|search|email|url|tel|number|)$/.test(e.type==='textarea'?'':e.type)&&e.value!==e.defaultValue&&e.value.trim()))?1:0]");
+                double[] v = js.Deserialize<double[]>(st);
+                if (v != null && v.Length == 2) { t.Scroll = v[0]; t.Typed = v[1] > 0; }
+        }
 
         async Task Sleep(Tab t)
         {
@@ -703,10 +697,7 @@ namespace TenseiM
             try
             {
                 t.View.Visible = false;
-                // Запоминаем место на странице и недописанный текст: спящую вкладку потом можно выгрузить без потерь.
-                string st = await t.Core.ExecuteScriptAsync("[Math.round(scrollY),[...document.querySelectorAll('input,textarea,[contenteditable=true]')].some(e=>e.offsetHeight>0&&(e.isContentEditable?e.textContent.trim():/^(text|search|email|url|tel|number|)$/.test(e.type==='textarea'?'':e.type)&&e.value!==e.defaultValue&&e.value.trim()))?1:0]");
-                double[] v = js.Deserialize<double[]>(st);
-                if (v != null && v.Length == 2) { t.Scroll = v[0]; t.Typed = v[1] > 0; }
+                await Remember(t);
                 if (!Quiet(t)) return;
                 if (await t.Core.TrySuspendAsync() && t != active) { t.Asleep = true; Dirty(); }
             }
@@ -726,6 +717,7 @@ namespace TenseiM
             double nap = mode == "max" ? 1 : 5, drop = mode == "max" ? 5 : 30;
             int keep = mode == "max" ? 2 : 5;
             DateTime now = DateTime.UtcNow;
+            await CheckPips(); await RestDocks(now);
             if (mode != "off")
             {
                 foreach (Tab t in tabs.ToArray())
@@ -733,15 +725,8 @@ namespace TenseiM
                 foreach (Tab t in tabs.Where(x => x != active && x.View != null).OrderByDescending(x => x.Last).Skip(keep).ToArray())
                     if (CanUnload(t) && (now - t.Last).TotalMinutes >= drop) Unload(t);
                 // Окно свёрнуто: усыпляем и открытую вкладку, если в ней не играет звук.
-                if (active != null && WindowState == FormWindowState.Minimized && (now - minimizedAt).TotalMinutes >= nap && active.Core != null && !active.Asleep && !active.Audio && !active.Loading)
+                if (active != null && WindowState == FormWindowState.Minimized && (now - minimizedAt).TotalMinutes >= nap && active.Core != null && !active.Asleep && !active.Audio && !active.Pip && !active.Loading)
                     try { if (await active.Core.TrySuspendAsync()) active.Asleep = true; } catch { }
-            }
-            double limit = Num(settings, "memLimit", 0);
-            if (limit > 0 && slowTicks % 2 == 0 && (await Usage())[0] > limit)
-            {
-                Tab x = tabs.Where(q => Quiet(q) && !q.Asleep && (DateTime.UtcNow - q.Last).TotalSeconds > 30).OrderBy(q => q.Last).FirstOrDefault();
-                if (x != null) await Sleep(x);
-                else { x = tabs.Where(CanUnload).OrderBy(q => q.Last).FirstOrDefault(); if (x != null) Unload(x); }
             }
         }
         DateTime minimizedAt;
@@ -764,7 +749,7 @@ namespace TenseiM
                         {
                             using (Process p = Process.GetProcessById(id))
                             {
-                                mem += p.PrivateMemorySize64 / 1048576.0;
+                                mem += PrivateMb(p);
                                 TimeSpan t = p.TotalProcessorTime, was;
                                 if (cpuPrev.TryGetValue(id, out was)) cpu += (t - was).TotalMilliseconds / span * 100;
                                 cpuPrev[id] = t;
@@ -785,12 +770,13 @@ namespace TenseiM
         bool warming;
         async void WarmUp(int delay)
         {
-            if (warming || spare != null || !Bool(settings, "warm", true)) return;
+            if (warming || spare != null || gaming || !Bool(settings, "warm", true)) return;
             warming = true;
             try
             {
                 await Task.Delay(delay);
-                if (IsDisposed || !uiReady) return;
+                double cap = Num(settings, "memLimit", 1024);
+                if (IsDisposed || !uiReady || gaming || (cap > 0 && (await Usage())[0] > cap * .65)) return;
                 WebView2 v = new WebView2 { Visible = false };
                 Controls.Add(v);
                 v.SendToBack();
@@ -823,6 +809,17 @@ namespace TenseiM
                     case "defBrowser": WinLink.Register(); Process.Start("ms-settings:defaultapps?registeredAppUser=TenseiM"); break;
                     case "autorun": WinLink.SetAutoRun(Bool(m, "on", false)); SendSys(); break;
                     case "layout": ReadLayout(m); break;
+                    case "split": SplitCommand(m, t); break;
+                    case "dock": if (Str(m, "url", "") != "") OpenDock(Str(m, "url", "")); else HideDock(); break;
+                    case "dockAct": if (dock != null && dock.Core != null) { if (Str(m, "act", "") == "reload") dock.Core.Reload(); else if (Str(m, "act", "") == "home") dock.Core.Navigate(dock.Home); else if (Str(m, "act", "") == "tab") { string du = dock.Url; HideDock(); NewTab(du, false, true); } } break;
+                    case "dockDrop": Tab gone = docks.FirstOrDefault(x => x.Home == Str(m, "url", "")); if (gone != null) { if (gone == dock) HideDock(); CloseDock(gone); } break;
+                    case "pip": Pip(t, false); break;
+                    case "news": SendNews(Bool(m, "force", false)); break;
+                    case "shot": await Shot(); break;
+                    case "note": NoteCommand(m); break;
+                    case "lookup":
+                        string lq = Str(m, "q", "").Trim().ToLowerInvariant();
+                        Post(new { t = "lookup", seq = Num(m, "seq", 0), list = lq == "" ? new object[0] : Enumerable.Reverse(history).Where(h => (Str(h, "u", "") + " " + Str(h, "t", "")).ToLowerInvariant().Contains(lq)).GroupBy(h => Str(h, "u", "")).Take(8).Select(g => (object)g.First()).ToArray() }); break;
                     case "newTab": NewTab(Str(m, "url", ""), Bool(m, "private", false), !Bool(m, "back", false)); break;
                     case "close": CloseTab(t); break;
                     case "closeOthers": foreach (Tab x in tabs.ToArray()) if (x != t && !x.Pinned) CloseTab(x); Activate(t); break;
@@ -901,7 +898,7 @@ namespace TenseiM
                     case "wall": PickWall(); break;
                     case "perf":
                         double[] us = await Usage();
-                        Post(new { t = "perf", mem = Math.Round(us[0]), cpu = Math.Round(us[1], 1), total = tabs.Count, asleep = tabs.Count(x => x.Asleep), live = tabs.Count(x => x.View != null && !x.Asleep), off = tabs.Count(x => x.View == null && !x.Internal) });
+                        Post(new { t = "perf", limit = Num(settings, "memLimit", 1024), mem = Math.Round(us[0]), cpu = Math.Round(us[1], 1), total = tabs.Count, asleep = tabs.Count(x => x.Asleep), live = tabs.Count(x => x.View != null && !x.Asleep), off = tabs.Count(x => x.View == null && !x.Internal) });
                         break;
                     case "dl": DlCommand((int)Num(m, "dl", 0), Str(m, "act", "")); break;
                     case "downloads": dlDirty = true; Flush(); break;
@@ -992,6 +989,11 @@ namespace TenseiM
             else if (c && sh && k == Keys.B) act = () => Post(new { t = "sidebar" });
             else if (c && sh && k == Keys.Delete) act = () => Internal("settings");
             else if (c && k == Keys.Tab) act = () => Step(sh ? -1 : 1);
+            else if (c && !sh && k == Keys.K) act = () => { if (full) SetFull(false); Focus(ui); Post(new { t = "palette" }); };
+            else if (c && sh && k == Keys.S) act = async () => { try { await Shot(); } catch (Exception ex) { Toast("Снимок не получился: " + ex.Message); } };
+            else if (c && sh && k == Keys.M) act = () => Post(new { t = "dockKey" });
+            else if (c && sh && k == Keys.V && s == ui) act = () => Pip(active, false);
+            else if (c && sh && k == Keys.E) act = () => { if (pairA != null && Split) Unpair(); else { Focus(ui); Post(new { t = "splitKey" }); } };
             else if (c && !sh && k == Keys.T) act = () => NewTab("", false, true);
             else if (c && !sh && (k == Keys.W || k == Keys.F4)) act = () => CloseTab(active);
             else if ((c && !sh && k == Keys.L) || k == Keys.F6 || (a && k == Keys.D)) act = FocusOmni;
@@ -1041,6 +1043,9 @@ namespace TenseiM
             insL = Num(m, "l", 0); insT = Num(m, "top", 0); insR = Num(m, "r", 0); insB = Num(m, "b", 0);
             holeL = Num(m, "hl", insL); holeR = Num(m, "hr", insR);
             radius = Num(m, "radius", 0); dpr = Num(m, "dpr", 1); cut = (int)Num(m, "cut", 0); popRadius = Num(m, "pr", 14);
+            var dk = m.ContainsKey("dock") ? m["dock"] as Dictionary<string, object> : null;
+            dockBox = dk == null ? RectangleF.Empty : new RectangleF((float)(Num(dk, "x", 0) * dpr), (float)(Num(dk, "y", 0) * dpr), (float)(Num(dk, "w", 0) * dpr), (float)(Num(dk, "h", 0) * dpr));
+            dockHole = dk == null || !Bool(dk, "on", false) ? RectangleF.Empty : new RectangleF((float)(Num(dk, "ix", 0) * dpr), (float)(Num(dk, "iy", 0) * dpr), (float)(Num(dk, "iw", 0) * dpr), (float)(Num(dk, "ih", 0) * dpr));
             popups.Clear();
             foreach (object o in (System.Collections.IEnumerable)m["pops"])
             {
@@ -1092,21 +1097,39 @@ namespace TenseiM
         {
             if (ui == null || WindowState == FormWindowState.Minimized) return;
             Rectangle page = PageRect(), hole = Inset(holeL, holeR);
-            bool web = active != null && active.View != null && active.Ready && !active.Internal && !waiting;
-            if (active != null && active.View != null && active.View.Bounds != page) active.View.Bounds = page;
-            if (full && web) { if (ui.Visible) ui.Visible = false; return; }
+            Tab o = Other;
+            bool web = Drawn(active) && !waiting, mate = Drawn(o) && !waiting, side = dockOpen && Drawn(dock) && dockHole.Width > 40;
+            if (active != null && active.View != null && active.View.Bounds != Part(page, active)) active.View.Bounds = Part(page, active);
+            if (o != null && o.View != null && o.View.Bounds != Part(page, o)) o.View.Bounds = Part(page, o);
+            if (full && web)
+            {
+                if (ui.Visible) ui.Visible = false;
+                foreach (Tab x in new[] { pairA, pairB, dock }) if (x != null && x != active && x.View != null && x.View.Visible) x.View.Visible = false;
+                return;
+            }
             if (!ui.Visible) ui.Visible = true;
+            if (o != null && o.Ready && o.View != null && !o.View.Visible) o.View.Visible = true;
             if (ui.Bounds != ClientRectangle) ui.Bounds = ClientRectangle;
-            string key = web + "|" + page + hole + "|" + ClientSize + "|" + radius + "|" + cut + "|" + string.Join(";", popups);
+            if (side)
+            {
+                Rectangle d = Rectangle.Round(dockHole);
+                if (dock.View.Bounds != d) dock.View.Bounds = d;
+                if (!dock.View.Visible) dock.View.Visible = true;
+                if (Controls.GetChildIndex(dock.View) != 1) { dock.View.BringToFront(); ui.BringToFront(); }
+            }
+            string key = web + "|" + mate + pairK + (o != null) + (active == pairA) + side + dockBox + dockHole + "|" + page + hole + "|" + ClientSize + "|" + radius + "|" + cut + "|" + string.Join(";", popups);
             if (key == shapeKey && Controls.GetChildIndex(ui) == 0) return;
             shapeKey = key;
             Region old = ui.Region;
-            if (!web) { if (old != null) ui.Region = null; }
+            if (!web && !mate && !side) { if (old != null) ui.Region = null; }
             else
             {
-                // Интерфейс лежит поверх страницы, в нём вырезано «окно» под сайт.
+                // Интерфейс лежит поверх страниц, в нём вырезаны «окна» под сайты. Порядок важен: сайты, боковое окно, меню.
                 Region g = new Region(ClientRectangle);
-                using (GraphicsPath gp = Round(hole, (float)(radius * dpr), cut)) g.Exclude(gp);
+                if (web) using (GraphicsPath gp = Round(Part(hole, active), (float)(radius * dpr), cut)) g.Exclude(gp);
+                if (mate) using (GraphicsPath gp = Round(Part(hole, o), (float)(radius * dpr), cut)) g.Exclude(gp);
+                if (dockBox.Width > 1) using (GraphicsPath gp = Round(dockBox, (float)(popRadius * dpr), cut)) g.Union(gp);
+                if (side) g.Exclude(Rectangle.Round(dockHole));
                 foreach (RectangleF p in popups) using (GraphicsPath pp = Round(p, (float)(popRadius * dpr), cut)) g.Union(pp);
                 ui.Region = g;
             }
@@ -1157,7 +1180,7 @@ namespace TenseiM
                 else if (WindowState == FormWindowState.Normal) normal = Bounds;
             }));
         }
-        bool fixing;
+        bool fixing, lastMin;
 
         protected override void OnResize(EventArgs e)
         {
@@ -1165,7 +1188,10 @@ namespace TenseiM
             KeepSize();
             if (ui == null) return;
             bool min = WindowState == FormWindowState.Minimized;
-            if (active != null && active.View != null && active.Core != null && active.View.Visible == min) active.View.Visible = !min;
+            if (min && active != null && active.Audio && !active.Pip && lastMin != min && Bool(settings, "pipAuto", true)) Pip(active, true);
+            if (!min && lastMin && active != null && active.Pip) ClosePip(active);
+            lastMin = min;
+            foreach (Tab x in new[] { active, Other, dockOpen ? dock : null }) if (x != null && x.View != null && x.Core != null && x.View.Visible == min) x.View.Visible = !min;
             if (min) { ui.Visible = false; minimizedAt = DateTime.UtcNow; return; }
             if (active != null && active.Asleep && active.View != null) { active.Asleep = false; active.Last = DateTime.UtcNow; Dirty(); }
             LayoutAll();
@@ -1173,7 +1199,7 @@ namespace TenseiM
             if (mx != sentMax) { sentMax = mx; Post(new { t = "max", on = mx }); }
         }
 
-        protected override void OnActivated(EventArgs e) { base.OnActivated(e); Post(new { t = "focus", on = true }); }
+        protected override void OnActivated(EventArgs e) { base.OnActivated(e); EndGame(); Post(new { t = "focus", on = true }); }
         protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); Post(new { t = "focus", on = false }); }
 
         protected override void WndProc(ref Message m)
@@ -1214,7 +1240,7 @@ namespace TenseiM
             int busy = downloads.Count(d => d.Running);
             if (!restarting && busy > 0 && e.CloseReason == CloseReason.UserClosing &&
                 MessageBox.Show(this, "Ещё идут загрузки: " + busy + ". Закрыть браузер и прервать их?", "TenseiM", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.No) { e.Cancel = true; return; }
-            slow.Stop(); flush.Stop();
+            slow.Stop(); flush.Stop(); guard.Stop();
             if (full) SetFull(false);
             if (uiReady) saveSession = true;
             SaveAll();
@@ -1240,7 +1266,7 @@ namespace TenseiM
                 {
                     t = "tabs",
                     active = active == null ? 0 : active.Id,
-                    closed = closed.Count,
+                    closed = closed.Count, pair = pairA == null ? null : new { a = pairA.Id, b = pairB.Id, k = pairK, on = Split },
                     list = tabs.Select(x => new
                     {
                         id = x.Id, url = x.Url, title = x.Title, fav = x.Fav, loading = x.Loading, pinned = x.Pinned, priv = x.Private,
@@ -1412,6 +1438,16 @@ namespace TenseiM
     static class Native
     {
         [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+        [StructLayout(LayoutKind.Sequential)] public struct MONITORINFO { public int Size; public RECT All, Work; public uint Flags; }
+        [StructLayout(LayoutKind.Sequential)] public struct MEMEX { public uint cb, Faults; public UIntPtr PeakWs, Ws, PeakPaged, Paged, PeakNon, Non, Pagefile, PeakPagefile, Private, PrivateWorkingSet; public ulong SharedCommit; }
+        [DllImport("psapi.dll", SetLastError = true)] public static extern bool GetProcessMemoryInfo(IntPtr p, ref MEMEX m, uint cb);
+        [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
+        [DllImport("user32.dll")] public static extern bool GetMonitorInfo(IntPtr m, ref MONITORINFO i);
+        [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+        [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
+        [DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int s);
         [StructLayout(LayoutKind.Sequential)] public struct COPYDATA { public IntPtr Tag; public int Size; public IntPtr Data; }
         delegate bool EnumProc(IntPtr h, IntPtr l);
         [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc p, IntPtr l);

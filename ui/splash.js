@@ -26,7 +26,7 @@ function playSplash(away) {
     let over = false; const w = new Worker('splashw.js'), skip = () => w.postMessage({ skip: 1 }), key = e => { e.preventDefault(); e.stopPropagation(); skip(); };
     const end = () => {
       if (over) return; over = true; clearTimeout(guard); removeEventListener('keydown', key, true); w.terminate(); greeted();
-      splashOn = null; sendLayout(); const bye = () => { box.remove(); if (cur()?.url === '') document.querySelector('.search input')?.focus(); done(); };
+      splashOn = null; sendLayout(); fx(); const bye = () => { box.remove(); if (cur()?.url === '') document.querySelector('.search input')?.focus(); done(); };
       if (g) bye(); else box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).onfinish = bye;
     }, guard = setTimeout(end, 9000);
     addEventListener('keydown', key, true); box.onpointerdown = skip; w.onerror = e => { console.error(e.message); end(); };
