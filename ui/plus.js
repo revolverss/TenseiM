@@ -178,7 +178,7 @@ function twiceIcon(ic, name, fn) { let armed = 0; const b = ib(ic, name, () => {
 // ---------- звуки: рисуются на лету, файлов нет ----------
 // форма волны, основной тон, шаг второго тона, длительность, приглушение
 const VOICES = { forest: ['sine', 392, 1.5, .16, 1800], lake: ['sine', 523, 1.335, .22, 2400], sunset: ['triangle', 330, 1.5, .2, 1500], fuji: ['sine', 659, 1.2, .26, 3200], moon: ['sine', 294, 1.5, .28, 1200], autumn: ['triangle', 349, 1.25, .13, 1400], winter: ['sine', 880, 1.5, .24, 4200], dunes: ['triangle', 262, 1.335, .18, 1300], bamboo: ['triangle', 587, 1.125, .09, 2600], lighthouse: ['sine', 440, 1.5, .3, 1700],
-  ghoul: ['triangle', 208, 1.2, .3, 1100], mage: ['sine', 587, 1.5, .24, 3000], blades: ['triangle', 494, 1.5, .18, 2800], aegis: ['triangle', 294, 1.335, .22, 1500], slime: ['sine', 370, 1.68, .12, 2200], frost: ['sine', 698, 1.2, .34, 3600],
+  ghoul: ['triangle', 208, 1.2, .3, 1100], mage: ['sine', 587, 1.5, .24, 3000], blades: ['triangle', 494, 1.5, .18, 2800], aegis: ['triangle', 294, 1.335, .22, 1500], slime: ['sine', 370, 1.68, .12, 2200], frost: ['sine', 698, 1.2, .34, 3600], titan: ['triangle', 165, 1.5, .26, 900], demon: ['triangle', 554, 1.335, .16, 2600], curse: ['sine', 233, 1.06, .3, 1500], solo: ['triangle', 247, 1.5, .22, 1300], elf: ['sine', 784, 1.25, .3, 3800], ninja: ['triangle', 392, 1.125, .11, 2000],
   neon: ['square', 440, 1.5, .07, 1900], inferno: ['sawtooth', 147, 1.5, .1, 900], synth: ['sawtooth', 330, 2, .12, 1500], toxic: ['square', 220, 1.2, .1, 1000], storm: ['sawtooth', 196, 1.335, .09, 1200], orbit: ['sine', 494, 2, .2, 2200], custom: ['sine', 440, 1.5, .16, 2000] };
 let audio = null, audioT = 0, lastSnd = 0;
 function snd(kind) {
@@ -193,7 +193,7 @@ addEventListener('click', e => { const b = e.target.closest?.('button,.tab,.hrow
 // ---------- живые обои: рисует отдельный поток, интерфейс не ждёт ----------
 const SCENES = {
   forest: { p: 'fly', n: 26 }, lake: { p: 'fly', n: 12, w: [.27, .8, .69, .97] }, sunset: { p: 'fly', n: 10, w: [0, 1, .68, .81] }, fuji: { p: 'petal', n: 26, w: [.3, 1, .76, .98] }, moon: { p: 'star', n: 40, sky: .45 }, autumn: { p: 'leaf', n: 20 }, winter: { p: 'snow', n: 60 }, dunes: { p: 'dust', n: 34 }, bamboo: { p: 'leaf', n: 14 }, lighthouse: { p: 'star', n: 34, sky: .5, w: [0, .68, .7, .82], sway: .835, beam: [.8185, .407] },
-  ghoul: { p: 'leaf', n: 18 }, mage: { p: 'dust', n: 26 }, blades: { p: 'ember', n: 24 }, aegis: { p: 'fly', n: 26 }, slime: { p: 'dust', n: 16, w: [.29, .93, .715, .885] }, frost: { p: 'snow', n: 50 },
+  ghoul: { p: 'leaf', n: 18 }, mage: { p: 'dust', n: 26 }, blades: { p: 'ember', n: 24 }, aegis: { p: 'fly', n: 26 }, slime: { p: 'dust', n: 16, w: [.29, .93, .715, .885] }, frost: { p: 'snow', n: 50 }, titan: { p: 'ember', n: 34 }, demon: { p: 'petal', n: 22 }, curse: { p: 'snow', n: 30 }, solo: { p: 'ember', n: 34 }, elf: { p: 'petal', n: 14 }, ninja: { p: 'leaf', n: 18 },
   city: { p: 'ember', n: 16, w: [0, 1, .86, .97] }, volcano: { p: 'ember', n: 46, from: [.5, .4] }, synth: { p: 'star', n: 30, sky: .4, grid: .655 }, toxic: { p: 'fly', n: 40 }, storm: { p: 'rain', n: 90, bolt: 1 }, orbit: { p: 'star', n: 60, sky: .7 }, own: { p: 'dust', n: 24 }
 };
 let liveW = null, liveCv = null, liveKey = '';
@@ -204,7 +204,7 @@ function fx() {
   const id = picId(), W = hero.clientWidth || innerWidth, H = hero.clientHeight || innerHeight, key = [id, W, H, game(), palette().c[0]].join();
   if (key !== liveKey || !liveCv?.isConnected) {
     liveStop(); liveKey = key; const q = Math.min(1, 1600 / W); liveCv = h('canvas', { class: 'live', width: Math.round(W * q), height: Math.round(H * q) }); hero.prepend(liveCv); liveW = new Worker('livew.js'); liveW.onerror = e => { console.error(e.message); liveStop(); };
-    const off = liveCv.transferControlToOffscreen(); liveW.postMessage({ canvas: off, scene: SCENES[id] || SCENES.own, wall: new URL(picUrl(id), location.href).href, c: palette().c, speed: S.speed / 100 }, [off]);
+    const off = liveCv.transferControlToOffscreen(); liveW.postMessage({ canvas: off, scene: animePics.has(id) ? { ...SCENES[id], w: null } : SCENES[id] || SCENES.own, wall: new URL(picUrl(id), location.href).href, c: palette().c, speed: S.speed / 100 }, [off]);
   }
   liveW.postMessage({ run: focused && !document.hidden });
 }
@@ -214,6 +214,11 @@ Object.assign(ON, {
   palette() { palette_(); }, lookup(m) { palGot?.(m); }, dockKey: () => dockToggle(), splitKey: () => splitPick(),
   dock(m) { dockLive = m.live; if (!m.open && !dockBox.hidden && !dockMove) { dockBox.hidden = true; dockUrl = ''; bDock.classList.remove('lit'); document.body.classList.remove('dockpin'); sendLayout(); } if (m.open && m.ready && m.home === dockUrl && dockBody.firstChild) dockBody.replaceChildren(); if (!dockBox.hidden) dockHeadDraw(); },
   news(m) { news = m.list; newsFail = !!m.fail; fillCorner(); }, shot(m) { shotStart(m); }, notes(m) { notes = m.list; if (cur()?.url === 'tensei:notes') notesPage.fill?.(); },
+  async animePic(m) {
+    animeWait.delete(m.name); if (m.ok) animePics.add(m.name); else if (!animeWait.size) toast('Фон не скачался. Проверь интернет и выбери тему ещё раз.');
+    if (m.ok && picId() === m.name) { await preload(picUrl(m.name)); morph('ink', () => restyle()); }
+    if (cur()?.url === 'tensei:settings' && ['themes', 'walls'].includes(tab)) drawSettings(false);
+  },
   gaming(m) { document.body.classList.toggle('gaming', m.on); if (m.on) liveStop(); else fx(); }
 });
 Object.assign(HINTS, { speed: 'память оперативная гб игра' });

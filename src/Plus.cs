@@ -437,6 +437,24 @@ namespace TenseiM
             finally { newsBusy = false; }
         }
 
+        // ---------- фоны аниме-тем ----------
+        // Картинки принадлежат авторам, поэтому с браузером не поставляются: скачиваются с Wallhaven на этот компьютер по выбору темы.
+        static readonly Dictionary<string, string> AnimeSrc = new Dictionary<string, string> {
+            { "ghoul", "w815gx.jpg" }, { "mage", "v936d8.jpg" }, { "blades", "49vg6x.jpg" }, { "aegis", "2e1zzm.png" }, { "slime", "xl9763.png" }, { "frost", "we27dq.jpg" },
+            { "titan", "lqjljl.jpg" }, { "demon", "x8e89o.jpg" }, { "curse", "m9opdm.jpg" }, { "solo", "l399wq.png" }, { "elf", "gw5ypd.jpg" }, { "ninja", "8o99v2.jpg" } };
+        readonly HashSet<string> animeBusy = new HashSet<string>();
+        string AnimeDir { get { return Path.Combine(dir, "wall", "anime"); } }
+        string[] AnimePics() { return AnimeSrc.Keys.Where(k => File.Exists(Path.Combine(AnimeDir, k + ".jpg"))).ToArray(); }
+
+        async void AnimePic(string name)
+        {
+            string src; if (!AnimeSrc.TryGetValue(name, out src) || !animeBusy.Add(name)) return;
+            bool ok = File.Exists(Path.Combine(AnimeDir, name + ".jpg"));
+            try { if (!ok) { string to = AnimeDir; await Task.Run(() => News.Wall("https://w.wallhaven.cc/full/" + src.Substring(0, 2) + "/wallhaven-" + src, to, name)); ok = true; } } catch { }
+            animeBusy.Remove(name);
+            if (!IsDisposed) Post(new { t = "animePic", name = name, ok = ok });
+        }
+
         // ---------- заметки и снимки ----------
         List<Dictionary<string, object>> notes;
         List<Dictionary<string, object>> Notes { get { return notes ?? (notes = Read<List<Dictionary<string, object>>>("notes.json") ?? new List<Dictionary<string, object>>()); } }
@@ -563,6 +581,43 @@ namespace TenseiM
             if (all.Count > 0) Pictures(all, pics);
             foreach (var i in all) i.Remove("pic");
             return all;
+        }
+
+        // Фон 2560x1440, карточка для настроек и размытая копия для панелей. Основной файл пишем последним: он и значит «готово».
+        public static void Wall(string url, string folder, string name)
+        {
+            Directory.CreateDirectory(folder);
+            using (MemoryStream s = new MemoryStream(Get(url, 30 << 20))) using (Image src = Image.FromStream(s))
+            {
+                if (src.Width < 2560 || src.Height < 1400) throw new Exception("маленькая картинка");
+                using (Bitmap full = Cover(src, 2560, 1440))
+                {
+                    using (Bitmap b = Cover(full, 480, 270)) Jpeg(b, Path.Combine(folder, name + "-s.jpg"), 86);
+                    using (Bitmap a = Cover(full, 160, 90)) using (Bitmap t = Cover(a, 32, 18)) using (Bitmap b = Cover(t, 320, 180)) Jpeg(b, Path.Combine(folder, name + "-b.jpg"), 90);
+                    string tmp = Path.Combine(folder, name + ".tmp"), to = Path.Combine(folder, name + ".jpg");
+                    Jpeg(full, tmp, 90); File.Delete(to); File.Move(tmp, to);
+                }
+            }
+        }
+        static Bitmap Cover(Image src, int w, int h)
+        {
+            Bitmap b = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+            using (Graphics g = Graphics.FromImage(b)) using (var at = new System.Drawing.Imaging.ImageAttributes())
+            {
+                float k = Math.Max((float)w / src.Width, (float)h / src.Height), sw = w / k, sh = h / k;
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                at.SetWrapMode(System.Drawing.Drawing2D.WrapMode.TileFlipXY);
+                g.DrawImage(src, new Rectangle(0, 0, w, h), (src.Width - sw) / 2, (src.Height - sh) / 2, sw, sh, GraphicsUnit.Pixel, at);
+            }
+            return b;
+        }
+        static void Jpeg(Bitmap b, string file, long q)
+        {
+            using (var ps = new System.Drawing.Imaging.EncoderParameters(1))
+            {
+                ps.Param[0] = new System.Drawing.Imaging.EncoderParameter(System.Drawing.Imaging.Encoder.Quality, q);
+                b.Save(file, System.Drawing.Imaging.ImageCodecInfo.GetImageEncoders().First(x => x.MimeType == "image/jpeg"), ps);
+            }
         }
 
         // Картинки храним у себя маленькими, чтобы интерфейс не обращался к чужим сайтам.

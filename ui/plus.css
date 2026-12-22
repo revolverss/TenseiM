@@ -40,3 +40,10 @@ body.dockpin #stage { margin-right: calc(var(--dockw) + 2 * var(--gap) + .2rem);
 
 /* только значки: крестик появляется в углу при наведении */
 body.compact .tab .x { display: none; } body.compact .tab:hover .x { display: grid; position: absolute; right: -.1rem; top: -.1rem; width: 1.15rem; height: 1.15rem; background: var(--base); border-radius: 50%; } body.compact .tab .x svg { width: .7rem; height: .7rem; } body.ptop.compact .tab .mini:not(.x) { top: auto; bottom: -.1rem; }
+/* узор темы на верхней панели: по краям ярче, под адресом чисто */
+body.barart #bar::before, body.barart.ptop #side::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--art) 0 0/100% 96px no-repeat; }
+body.barart.ptop #side::before { background-position: 0 100%; } body.barart.ptop #side { isolation: isolate; }
+body.barart:not(.game) #omni { border-color: color-mix(in srgb, var(--bar1) 45%, transparent); }
+/* на ярких готовых фонах цветной логотип терялся */
+.game.photo .card .logo path { stroke: #fff; } .game.photo .card .logo path.a { stroke: var(--c1); }
+.photo .card .logo { filter: drop-shadow(0 0 2px rgba(0,0,0,.55)) drop-shadow(0 2px 12px rgba(0,0,0,.75)); }

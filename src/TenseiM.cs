@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("1.7.0.0")]
+[assembly: AssemblyVersion("1.8.0.0")]
 
 namespace TenseiM
 {
@@ -417,7 +417,7 @@ namespace TenseiM
 
         void SendSys() { Post(new { t = "sys", known = true, ver = Updater.Mine.Build > 0 ? Updater.Mine.ToString(3) : Updater.Mine.ToString(2), def = WinLink.IsDefault(), auto = WinLink.AutoRun() }); }
 
-        object InitData(object hello) { return new { t = "init", hello = hello, settings = settings, bookmarks = bookmarks, favs = favHosts, version = CoreWebView2Environment.GetAvailableBrowserVersionString(), max = WindowState == FormWindowState.Maximized }; }
+        object InitData(object hello) { return new { t = "init", hello = hello, settings = settings, bookmarks = bookmarks, favs = favHosts, anime = AnimePics(), version = CoreWebView2Environment.GetAvailableBrowserVersionString(), max = WindowState == FormWindowState.Maximized }; }
         void SendInit() { Post(InitData(null)); tabsDirty = true; Flush(); }
 
         // ---------- вкладки ----------
@@ -818,6 +818,7 @@ namespace TenseiM
                     case "pip": Pip(t, false); break;
                     case "news": SendNews(Bool(m, "force", false)); break;
                     case "shot": await Shot(); break;
+                    case "animePic": AnimePic(Str(m, "name", "")); break;
                     case "note": NoteCommand(m); break;
                     case "lookup":
                         string lq = Str(m, "q", "").Trim().ToLowerInvariant();

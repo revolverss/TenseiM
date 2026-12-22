@@ -5,7 +5,7 @@ const DEF = {
   v: 6, mode: 'normal', nTheme: 'forest', gTheme: 'neon', custom: ['#8ff0d0', '#2b6cff', '#141a4a'], customDark: true, accent: '',
   pic: '', own: '', dim: 0, veil: 62, glass: 46, edge: 2, tabsPos: 'left', sideW: 232, tabH: 36, compact: false, tabIcons: false, gap: 8, radius: 16, scale: 100, font: 'bahn',
   btnMode: true, btnDl: true, btnPerf: true, hud: true,
-  anim: 'full', speed: 100, hover: 'glide', redraw: true, fx: true, snd: true, sndVol: 30, pipAuto: true, gameGuard: true, corner: true, cornerTab: 'free', btnDock: true, dockPin: false, dockW: 420, dockLast: '', dockApps: [{ u: 'https://web.telegram.org/a/', t: 'Telegram' }, { u: 'https://discord.com/app', t: 'Discord' }, { u: 'https://music.yandex.ru/', t: 'Яндекс Музыка' }],
+  anim: 'full', speed: 100, hover: 'glide', redraw: true, fx: true, barArt: true, snd: true, sndVol: 30, pipAuto: true, gameGuard: true, corner: true, cornerTab: 'free', btnDock: true, dockPin: false, dockW: 420, dockLast: '', dockApps: [{ u: 'https://web.telegram.org/a/', t: 'Telegram' }, { u: 'https://discord.com/app', t: 'Discord' }, { u: 'https://music.yandex.ru/', t: 'Яндекс Музыка' }],
   card: true, cardPos: 'center', cardW: 560, clock: 'none', greet: '', logo: 'line', wins: 'capsule', duo: true, rail: true, sites: [], railMarks: true, shieldOff: [],
   wid: 'slab', widPos: 'bl', wid2: 'none', wid2Pos: 'tr', widSize: 100, widSkin: 'plain', widColor: 'theme', widOwn: '#ffd36e', widFont: 'theme', widFx: 'roll', widLive: true, widSec: true, widDate: true, note: '', focusMin: 25, tiles: true, tileSize: 100, engine: 'google', startup: 'restore',
   saver: 'max', memLimit: 1024, warm: true, shield: true, tracking: 'balanced', popups: true, savePw: false, autofill: true, scheme: 'dark', base: '#0d2031',
@@ -21,9 +21,13 @@ const THEMES = {
   bamboo: ['Бамбук', '#cfe59a', '#4f9a45', '#143f28', '#f1f7dc', 0, 1, 'leaf'], lighthouse: ['Маяк', '#8fe0d4', '#17849b', '#07283f', '#062233', 1, 0, 'snow'],
   ghoul: ['Токийский гуль', '#ff7078', '#c0303a', '#1b0a10', '#14080c', 1, 0, 'leaf'], mage: ['Реинкарнация безработного', '#9fd4f5', '#2f86cf', '#1f4a6a', '#f2f8fc', 0, 1, 'fly'],
   blades: ['Мастер меча онлайн', '#ffc4a8', '#9a70c0', '#17285a', '#161a3e', 1, 0, 'fly'], aegis: ['Герой щита', '#9cf0b4', '#2f9a68', '#0e2c2a', '#0a2220', 1, 0, 'fly'],
-  slime: ['Перерождение в слизь', '#8fdcff', '#2b86dc', '#0f3a66', '#0c2c50', 1, 1, 'fly'], frost: ['Re:Zero', '#d4bcff', '#8a6ad0', '#241a50', '#191238', 1, 0, 'snow']
+  slime: ['Перерождение в слизь', '#8fdcff', '#2b86dc', '#0f3a66', '#0c2c50', 1, 1, 'fly'], frost: ['Re:Zero', '#d4bcff', '#8a6ad0', '#241a50', '#191238', 1, 0, 'snow'],
+  titan: ['Атака титанов', '#ff9a68', '#b0432c', '#2c120c', '#1a0d09', 1, 0, 'fly'], demon: ['Клинок, рассекающий демонов', '#ffb0dc', '#b070d4', '#38224f', '#231636', 1, 0, 'petal'],
+  curse: ['Магическая битва', '#86e2f2', '#4884a0', '#14303a', '#0c1b22', 1, 0, 'snow'], solo: ['Поднятие уровня в одиночку', '#b3a4ff', '#5c5ae0', '#161a40', '#0e1130', 1, 0, 'fly'],
+  elf: ['Фрирен', '#a4ecc8', '#2f94c8', '#0e3344', '#0a2632', 1, 0, 'petal'], ninja: ['Наруто', '#ffcc68', '#dc7a28', '#30180a', '#1a0f07', 1, 0, 'leaf']
 };
-const ANIME = ['ghoul', 'mage', 'blades', 'aegis', 'slime', 'frost'], CALM = Object.keys(THEMES).filter(id => !ANIME.includes(id));
+const ANIME = ['ghoul', 'mage', 'blades', 'aegis', 'slime', 'frost', 'titan', 'demon', 'curse', 'solo', 'elf', 'ninja'], CALM = Object.keys(THEMES).filter(id => !ANIME.includes(id));
+const DRAWN = new Set(ANIME.slice(0, 6)); let animePics = new Set(); const animeWait = new Set(); // у первых шести есть рисованная замена, пока фон не скачан
 const GAMES = {
   neon: ['Неон-сити', '#ff7ab4', '#9b86ff', '#2a1040', '#0e0916', 'city', 'ember'], inferno: ['Инферно', '#ff6a52', '#ffb868', '#3a0d0b', '#120808', 'volcano', 'ember'],
   synth: ['Синтвейв', '#ff86c4', '#8a78ff', '#2a1060', '#0d0819', 'synth', 'ember'], toxic: ['Чаща', '#7df0cc', '#2fae90', '#07292a', '#061516', 'toxic', 'fly'],
@@ -34,13 +38,16 @@ const game = () => S.mode === 'game';
 const themeId = () => game() ? S.gTheme : S.nTheme;
 const picOf = id => GAMES[id] ? GAMES[id][5] : THEMES[id] ? id : game() ? 'city' : 'forest';
 const picId = () => S.pic || picOf(themeId());
-const picUrl = (id, k = '') => id === 'own' ? `https://wall.tenseim.invalid/${encodeURIComponent(S.own)}` : `walls/${id}${k}.webp`;
+const picUrl = (id, k = '') => id === 'own' ? `https://wall.tenseim.invalid/${encodeURIComponent(S.own)}` : animePics.has(id) ? `https://wall.tenseim.invalid/anime/${id}${k}.jpg` : ANIME.includes(id) && !DRAWN.has(id) ? stub(id) : `walls/${id}${k}.webp`;
+const stub = id => { const [, a, b, c] = THEMES[id]; return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><defs><linearGradient id="g" x2=".6" y2="1"><stop stop-color="${c}"/><stop offset=".6" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs><rect width="1600" height="900" fill="url(#g)"/></svg>`); };
 const picName = id => THEMES[id]?.[0] || Object.values(GAMES).find(g => g[5] === id)?.[0] || id;
 
 // ---------- цвета ----------
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const hex = a => '#' + a.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
 const mix = (a, b, k) => hex(rgb(a).map((v, i) => v + (rgb(b)[i] - v) * k));
+for (const id of ANIME) { const t = THEMES[id]; GAMES[id] = [t[0], t[1], t[5] ? t[2] : mix(t[2], '#ffffff', .15), t[3], mix(t[3], '#07070b', .72), id, t[7]]; } // те же темы в стиле Game
+const PLAY = Object.keys(GAMES).filter(id => !ANIME.includes(id));
 const lum = c => { const [r, g, b] = rgb(c).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
 function shade(c, d) { // светлее или темнее, но без потери сочности
@@ -74,8 +81,8 @@ function apply() {
   v('tint', `rgba(${rgb(p.base)},${S.veil / 100})`); v('cardtint', p.light ? `rgba(255,255,255,${S.glass / 100})` : `rgba(${rgb(p.base)},${(g => g ? Math.min(.96, S.glass / 100 + .32) : S.glass / 100)(game())})`); v('frame', p.dark ? 'rgba(255,255,255,.34)' : 'rgba(255,255,255,.85)');
   v('gap', S.gap + 'px'); v('radius', S.radius + 'px'); v('edge', S.edge + 'px'); v('t', S.speed / 100); v('tabh', S.tabH / 16 + 'rem'); v('cardw', S.cardW / 16 + 'rem'); v('tile', S.tileSize / 100); v('dim', S.dim / 100); v('display', FONTS[S.font][1] + ', "Segoe UI", sans-serif');
   const fs = 16 * S.scale / 100 + 'px', cs = p.dark ? 'dark' : 'light'; if (root.fontSize !== fs) root.fontSize = fs; if (root.colorScheme !== cs) root.colorScheme = cs;
-  const id = picId(), own = id === 'own';
-  v('wall', `url("${picUrl(id)}${again}")`); v('blur', own ? 'none' : `url("${picUrl(id, '-b')}${again}")`);
+  const id = picId(), own = id === 'own'; document.body.classList.toggle('photo', animePics.has(id));
+  const pu = k => { const s = picUrl(id, k); return `url("${s}${s.startsWith('data:') ? '' : again}")`; }; v('wall', pu('')); v('blur', own ? 'none' : pu('-b')); barArt(p);
   if (S.compact) b.style.removeProperty('--side'); else b.style.setProperty('--side', S.sideW / 16 + 'rem');
   b.style.setProperty('--rail', S.rail && S.tabsPos === 'top' ? '3.5rem' : '0px'); $('wins').className = 'group gb ' + S.wins;
   for (const [k, on] of Object.entries({ game: game(), mono: !S.duo, railon: S.rail && S.tabsPos === 'top', compact: S.tabsPos === 'top' ? S.tabIcons : S.compact, pright: S.tabsPos === 'right', ptop: S.tabsPos === 'top', calm: S.anim === 'calm', off: S.anim === 'off', redraw: S.redraw && S.anim === 'full', hdraw: S.hover === 'draw', hsimple: S.hover === 'simple' || S.anim === 'off', nohud: !S.hud })) b.classList.toggle(k, on);
@@ -95,10 +102,11 @@ async function morph(kind, change, ev) {
 }
 async function preload(src) { const i = new Image(); i.src = src; try { await i.decode(); } catch { } }
 async function pickTheme(id, ev) {
+  if (animeAsk(id)) toast('Скачиваю фон «' + THEMES[id][0] + '»');
   if (THEMES[id] || GAMES[id]) await preload(picUrl(picOf(id)));
   morph('ink', () => { S[game() ? 'gTheme' : 'nTheme'] = id; S.pic = ''; S.accent = ''; restyle(); }, ev); // цвета обводки хранятся у каждой темы свои
 }
-async function pickWall(id, ev) { await preload(picUrl(id)); morph('ink', () => { S.pic = id === picOf(themeId()) ? '' : id; if (S.wallCols) S.accent = ''; restyle(); }, ev); }
+async function pickWall(id, ev) { animeAsk(id); await preload(picUrl(id)); morph('ink', () => { S.pic = id === picOf(themeId()) ? '' : id; if (S.wallCols) S.accent = ''; restyle(); }, ev); }
 async function setMode(m, ev) {
   if (m === S.mode) return; closePop();
   await preload(picUrl(picOf(m === 'game' ? S.gTheme : S.nTheme)));
@@ -186,21 +194,27 @@ const rng = (k, name, hint, min, max, step, f) => { const out = h('output', {}, 
 const btn = (t, fn) => h('button', { class: 'btn', type: 'button', onclick: fn }, t);
 const px = v => v + ' px', pc = v => v + '%';
 const wallCard = id => { const on = picId() === id, b = h('button', { type: 'button', class: 'theme win' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: e => pickWall(id, e) }, h('i'), h('span', {}, picName(id))); b.firstChild.style.backgroundImage = `url("${picUrl(id, '-s')}")`; return b; };
+const animeAsk = id => { if (ANIME.includes(id) && !animePics.has(id) && !animeWait.has(id)) { animeWait.add(id); send('animePic', { name: id }); return true; } };
+function animeLoad() {
+  const left = ANIME.filter(id => !animePics.has(id)); if (!left.length) return opt('Фоны аниме-тем', 'Все скачаны и лежат на этом компьютере. Источник: wallhaven.cc, права у авторов картинок.');
+  return opt('Фоны аниме-тем', animeWait.size ? `Скачиваю, осталось: ${animeWait.size}` : `Фон скачивается с wallhaven.cc, когда выбираешь тему. Ещё не скачано: ${left.length}.`, animeWait.size ? null : btn('Скачать все', () => { left.forEach(animeAsk); drawSettings(false); }));
+}
 const SECT = {
   themes: ['brush', 'Режим и темы', () => [
     opt('Режим', game() ? 'Тёмный игровой стиль: срезанные углы, градиентная обводка, датчики.' : 'Спокойный стиль с рисованными пейзажами.', modeSeg()),
-    h('div', { class: 'themes' }, [...(game() ? Object.keys(GAMES) : CALM), 'custom'].map(id => themeTile(id))), ...(game() ? [] : [h('h3', {}, 'Аниме'), h('div', { class: 'themes' }, ANIME.map(id => themeTile(id)))]),
+    h('div', { class: 'themes' }, [...(game() ? PLAY : CALM), 'custom'].map(id => themeTile(id))), h('h3', {}, 'Аниме'), h('div', { class: 'themes' }, ANIME.map(id => themeTile(id))), animeLoad(),
     opt('Цвета своей темы', 'Выбери три цвета, тема применится сразу.', h('div', { class: 'cols' }, [0, 1, 2].map(i => h('input', { type: 'color', value: S.custom[i], 'aria-label': 'Цвет ' + (i + 1), oninput: e => { S.custom[i] = e.target.value; S[game() ? 'gTheme' : 'nTheme'] = 'custom'; set('custom', S.custom, true); }, onchange: () => drawSettings(false) })))),
     game() ? null : sw('customDark', 'Своя тема тёмная', 'Выключи, если выбрал светлые цвета.'),
     opt('Акцентный цвет', S.accent ? 'Задан вручную.' : 'Сейчас берётся из темы.', h('div', { class: 'cols' }, h('input', { type: 'color', value: S.accent || palette().accent, 'aria-label': 'Акцентный цвет', oninput: e => set('accent', e.target.value, true), onchange: () => drawSettings(false) }), S.accent ? btn('Как в теме', () => set('accent', '')) : null)),
     seg('scheme', 'Тема сайтов', 'Для сайтов, у которых есть тёмный вариант.', { dark: 'Тёмная', light: 'Светлая', auto: 'Как в Windows' })]],
   walls: ['image', 'Обои', () => [
     sw('wallCols', 'Цвета под обои', 'Панели, кнопки и обводка берут цвета выбранной картинки. Выключи, чтобы оставить цвета темы.'),
-    h('div', { class: 'themes' }, CALM.map(wallCard)), h('h3', {}, 'Аниме'), h('div', { class: 'themes' }, ANIME.map(wallCard)), h('h3', {}, 'Игровые'), h('div', { class: 'themes' }, Object.values(GAMES).map(g => wallCard(g[5]))),
+    h('div', { class: 'themes' }, CALM.map(wallCard)), h('h3', {}, 'Аниме'), h('div', { class: 'themes' }, ANIME.map(wallCard)), h('h3', {}, 'Игровые'), h('div', { class: 'themes' }, PLAY.map(id => wallCard(GAMES[id][5]))),
     opt('Своя картинка', S.pic === 'own' ? 'Сейчас стоит твоя картинка.' : 'JPG, PNG, WEBP или GIF.', h('div', { class: 'btns' }, btn('Выбрать файл', () => send('wall')), S.pic === 'own' ? btn('Вернуть обои темы', e => pickWall(picOf(themeId()), e)) : null)),
     rng('dim', 'Затемнение обоев', '', 0, 70, 5, pc)]],
   look: ['layout', 'Панели', () => [
     seg('tabsPos', 'Вкладки', '', { left: 'Слева', right: 'Справа', top: 'Сверху' }, true), sw(S.tabsPos === 'top' ? 'tabIcons' : 'compact', 'Только значки вкладок', 'Название и крестик видны при наведении. Двойной щелчок тоже закрывает вкладку.'), sw('railMarks', 'Закладки на боковой линии', 'Показывать значки закладок под своими сайтами.'),
+    sw('barArt', 'Узор темы на верхней панели', 'У каждой темы свой рисунок и цвета.'),
     rng('sideW', 'Ширина панели вкладок', '', 170, 340, 2, px), rng('veil', 'Плотность панелей', 'Чем меньше, тем виднее обои под ними.', 20, 100, 2, pc),
     rng('scale', 'Размер интерфейса', '', 85, 130, 5, pc),
     seg('font', 'Шрифт заголовков и часов', '', Object.fromEntries(Object.entries(FONTS).map(([k, f]) => [k, f[0]]))),
