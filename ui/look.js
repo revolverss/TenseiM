@@ -19,15 +19,15 @@ const THEMES = {
   moon: ['Полночь', '#8fc2ff', '#2f66c4', '#0d2152', '#0a1738', 1, 0, 'fly'], autumn: ['Осенний лес', '#ffc05c', '#e2622a', '#35130f', '#2a100c', 1, 1, 'leaf'],
   winter: ['Зимняя тишина', '#cfe5f6', '#4f8fd0', '#1f4469', '#eef6fd', 0, 1, 'snow'], dunes: ['Дюны', '#ffb873', '#e2574f', '#5b2a5e', '#3a1532', 1, 0, 'fly'],
   bamboo: ['Бамбук', '#cfe59a', '#4f9a45', '#143f28', '#f1f7dc', 0, 1, 'leaf'], lighthouse: ['Маяк', '#8fe0d4', '#17849b', '#07283f', '#062233', 1, 0, 'snow'],
-  ghoul: ['Токийский гуль', '#ff7078', '#c0303a', '#1b0a10', '#14080c', 1, 0, 'leaf'], mage: ['Реинкарнация безработного', '#9fd4f5', '#2f86cf', '#1f4a6a', '#f2f8fc', 0, 1, 'fly'],
+  ghoul: ['Токийский гуль', '#ff7078', '#c0303a', '#1b0a10', '#14080c', 1, 0, 'leaf'], mage: ['Реинкарнация безработного', '#9cd0ff', '#3f7fc6', '#14304e', '#0e2036', 1, 0, 'fly'],
   blades: ['Мастер меча онлайн', '#ffc4a8', '#9a70c0', '#17285a', '#161a3e', 1, 0, 'fly'], aegis: ['Герой щита', '#9cf0b4', '#2f9a68', '#0e2c2a', '#0a2220', 1, 0, 'fly'],
   slime: ['Перерождение в слизь', '#8fdcff', '#2b86dc', '#0f3a66', '#0c2c50', 1, 1, 'fly'], frost: ['Re:Zero', '#d4bcff', '#8a6ad0', '#241a50', '#191238', 1, 0, 'snow'],
   titan: ['Атака титанов', '#ff9a68', '#b0432c', '#2c120c', '#1a0d09', 1, 0, 'fly'], demon: ['Клинок, рассекающий демонов', '#ffb0dc', '#b070d4', '#38224f', '#231636', 1, 0, 'petal'],
   curse: ['Магическая битва', '#86e2f2', '#4884a0', '#14303a', '#0c1b22', 1, 0, 'snow'], solo: ['Поднятие уровня в одиночку', '#b3a4ff', '#5c5ae0', '#161a40', '#0e1130', 1, 0, 'fly'],
-  elf: ['Фрирен', '#a4ecc8', '#2f94c8', '#0e3344', '#0a2632', 1, 0, 'petal'], ninja: ['Наруто', '#ffcc68', '#dc7a28', '#30180a', '#1a0f07', 1, 0, 'leaf']
+  elf: ['Фрирен', '#a4ecc8', '#2f94c8', '#0e3344', '#0a2632', 1, 0, 'petal'], ninja: ['Наруто', '#ff9a62', '#c8322c', '#2c0a0c', '#180608', 1, 0, 'leaf']
 };
 const ANIME = ['ghoul', 'mage', 'blades', 'aegis', 'slime', 'frost', 'titan', 'demon', 'curse', 'solo', 'elf', 'ninja'], CALM = Object.keys(THEMES).filter(id => !ANIME.includes(id));
-const DRAWN = new Set(ANIME.slice(0, 6)); let animePics = new Set(); const animeWait = new Set(); // у первых шести есть рисованная замена, пока фон не скачан
+const DRAWN = new Set(ANIME.slice(0, 6)); let animePics = new Map(); const animeWait = new Set(); // у первых шести есть рисованная замена, пока фон не скачан
 const GAMES = {
   neon: ['Неон-сити', '#ff7ab4', '#9b86ff', '#2a1040', '#0e0916', 'city', 'ember'], inferno: ['Инферно', '#ff6a52', '#ffb868', '#3a0d0b', '#120808', 'volcano', 'ember'],
   synth: ['Синтвейв', '#ff86c4', '#8a78ff', '#2a1060', '#0d0819', 'synth', 'ember'], toxic: ['Чаща', '#7df0cc', '#2fae90', '#07292a', '#061516', 'toxic', 'fly'],
@@ -38,7 +38,7 @@ const game = () => S.mode === 'game';
 const themeId = () => game() ? S.gTheme : S.nTheme;
 const picOf = id => GAMES[id] ? GAMES[id][5] : THEMES[id] ? id : game() ? 'city' : 'forest';
 const picId = () => S.pic || picOf(themeId());
-const picUrl = (id, k = '') => id === 'own' ? `https://wall.tenseim.invalid/${encodeURIComponent(S.own)}` : animePics.has(id) ? `https://wall.tenseim.invalid/anime/${id}${k}.jpg` : ANIME.includes(id) && !DRAWN.has(id) ? stub(id) : `walls/${id}${k}.webp`;
+const picUrl = (id, k = '') => id === 'own' ? `https://wall.tenseim.invalid/${encodeURIComponent(S.own)}` : animePics.has(id) ? `https://wall.tenseim.invalid/anime/${animePics.get(id)}${k}.jpg` : ANIME.includes(id) && !DRAWN.has(id) ? stub(id) : `walls/${id}${k}.webp`;
 const stub = id => { const [, a, b, c] = THEMES[id]; return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><defs><linearGradient id="g" x2=".6" y2="1"><stop stop-color="${c}"/><stop offset=".6" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs><rect width="1600" height="900" fill="url(#g)"/></svg>`); };
 const picName = id => THEMES[id]?.[0] || Object.values(GAMES).find(g => g[5] === id)?.[0] || id;
 

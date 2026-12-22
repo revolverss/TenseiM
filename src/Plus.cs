@@ -440,21 +440,39 @@ namespace TenseiM
         // ---------- фоны аниме-тем ----------
         // Картинки принадлежат авторам, поэтому с браузером не поставляются: скачиваются с Wallhaven на этот компьютер по выбору темы.
         static readonly Dictionary<string, string> AnimeSrc = new Dictionary<string, string> {
-            { "ghoul", "w815gx.jpg" }, { "mage", "v936d8.jpg" }, { "blades", "49vg6x.jpg" }, { "aegis", "2e1zzm.png" }, { "slime", "xl9763.png" }, { "frost", "we27dq.jpg" },
-            { "titan", "lqjljl.jpg" }, { "demon", "x8e89o.jpg" }, { "curse", "m9opdm.jpg" }, { "solo", "l399wq.png" }, { "elf", "gw5ypd.jpg" }, { "ninja", "8o99v2.jpg" } };
+            { "ghoul", "1qpjxv.jpg" }, { "mage", "j3ym5y.jpg" }, { "blades", "0pdkj9.jpg" }, { "aegis", "39vw93.png" }, { "slime", "xl9763.png" }, { "frost", "x1d7kv.png" },
+            { "titan", "lqjljl.jpg" }, { "demon", "x8e89o.jpg" }, { "curse", "m9opdm.jpg" }, { "solo", "l399wq.png" }, { "elf", "gw5ypd.jpg" }, { "ninja", "vq2ep8.jpg" } };
         readonly HashSet<string> animeBusy = new HashSet<string>();
         string AnimeDir { get { return Path.Combine(dir, "wall", "anime"); } }
-        string[] AnimePics() { return AnimeSrc.Keys.Where(k => File.Exists(Path.Combine(AnimeDir, k + ".jpg"))).ToArray(); }
+        // Имя файла содержит номер картинки: когда фон темы меняется, старый файл не подходит и скачивается новый
+        static readonly string[] AnimeSame = { "slime", "titan", "demon", "curse", "solo", "elf" }; // в 1.8 номера в имени ещё не было, у этих тем фон прежний
+        static string AnimeName(string k) { return k + "-" + Path.GetFileNameWithoutExtension(AnimeSrc[k]); }
+        string AnimeFile(string k)
+        {
+            if (File.Exists(Path.Combine(AnimeDir, AnimeName(k) + ".jpg"))) return AnimeName(k);
+            return AnimeSame.Contains(k) && File.Exists(Path.Combine(AnimeDir, k + ".jpg")) ? k : null;
+        }
+        Dictionary<string, string> AnimePics()
+        {
+            foreach (string k in AnimeSrc.Keys) if (!AnimeSame.Contains(k) && File.Exists(Path.Combine(AnimeDir, AnimeName(k) + ".jpg"))) foreach (string end in new[] { "", "-s", "-b" }) try { File.Delete(Path.Combine(AnimeDir, k + end + ".jpg")); } catch { } // фоны версии 1.8
+            return AnimeSrc.Keys.Where(k => AnimeFile(k) != null).ToDictionary(k => k, k => AnimeFile(k));
+        }
 
         async void AnimePic(string name)
         {
             string src; if (!AnimeSrc.TryGetValue(name, out src) || !animeBusy.Add(name)) return;
-            bool ok = File.Exists(Path.Combine(AnimeDir, name + ".jpg"));
-            try { if (!ok) { string to = AnimeDir; await Task.Run(() => News.Wall("https://w.wallhaven.cc/full/" + src.Substring(0, 2) + "/wallhaven-" + src, to, name)); ok = true; } } catch { }
+            try
+            {
+                if (AnimeFile(name) == null)
+                {
+                    string to = AnimeDir, file = AnimeName(name); await Task.Run(() => News.Wall("https://w.wallhaven.cc/full/" + src.Substring(0, 2) + "/wallhaven-" + src, to, file));
+                    foreach (string end in new[] { "", "-s", "-b" }) File.Delete(Path.Combine(to, name + end + ".jpg")); // прежний фон этой темы
+                }
+            }
+            catch { }
             animeBusy.Remove(name);
-            if (!IsDisposed) Post(new { t = "animePic", name = name, ok = ok });
+            if (!IsDisposed) Post(new { t = "animePic", name = name, file = AnimeFile(name), ok = AnimeFile(name) != null });
         }
-
         // ---------- заметки и снимки ----------
         List<Dictionary<string, object>> notes;
         List<Dictionary<string, object>> Notes { get { return notes ?? (notes = Read<List<Dictionary<string, object>>>("notes.json") ?? new List<Dictionary<string, object>>()); } }

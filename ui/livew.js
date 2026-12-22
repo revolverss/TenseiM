@@ -1,6 +1,6 @@
 'use strict';
-// Живые обои. Отдельный поток, 30 кадров в секунду, пауза, когда окно не активно.
-let cv, g, S, img = null, W, H, box, ps = [], run = false, timer = 0, t = 0, last = 0, flash = 0, nextBolt = 4;
+// Живые обои. Отдельный поток, 60 кадров в секунду в такт монитору, пауза, когда окно не активно.
+let cv, g, S, img = null, W, H, box, ps = [], run = false, timer = 0, due = 0, t = 0, last = 0, flash = 0, nextBolt = 4;
 const R = Math.random, TAU = Math.PI * 2;
 onmessage = async ({ data }) => {
   if (data.canvas) {
@@ -8,7 +8,7 @@ onmessage = async ({ data }) => {
     ps = Array.from({ length: S.scene.n }, () => born({}, true));
     try { const b = await createImageBitmap(await (await fetch(data.wall)).blob()), k = Math.max(W / b.width, H / b.height); box = { x: (W - b.width * k) / 2, y: (H - b.height * k) / 2, w: b.width * k, h: b.height * k, k }; if (S.scene.w || S.scene.sway) img = b; else b.close(); } catch { }
   }
-  if ('run' in data && data.run !== run) { run = data.run; clearTimeout(timer); if (run) { last = performance.now(); step(); } }
+  if ('run' in data && data.run !== run) { run = data.run; cancelAnimationFrame(timer); if (run) { last = due = performance.now(); timer = requestAnimationFrame(step); } }
 };
 const X = f => box.x + box.w * f, Y = f => box.y + box.h * f;
 function born(p, first) {
@@ -18,9 +18,10 @@ function born(p, first) {
   else if (k === 'dust') { p.y = R() * H; if (!first) p.x = -10; }
   return p;
 }
-function step() {
-  if (!run) return; const now = performance.now(), dt = Math.min(.06, (now - last) / 1000) * S.speed; last = now; t += dt;
-  if (g) draw(dt); timer = setTimeout(step, Math.max(4, 33 - (performance.now() - now)));
+function step(now) {
+  if (!run) return; timer = requestAnimationFrame(step);
+  if (now < due - 3) return; due = Math.max(due + 1000 / 60, now - 17); // на мониторах быстрее 60 Гц лишние кадры не рисуем
+  const dt = Math.max(0, Math.min(.06, (now - last) / 1000)) * S.speed; last = now; t += dt; if (g) draw(dt);
 }
 // Вода: полоски самой картинки чуть сдвигаются волной
 function water([x0, x1, y0, y1]) {
@@ -61,4 +62,4 @@ function beam(x, y, u) {
   g.beginPath(); g.moveTo(x, y - 3 * u); g.lineTo(x + d * len, y - s); g.lineTo(x + d * len, y + s * .7); g.lineTo(x, y + 3 * u); g.fill(); glow(x, y, (34 + 80 * face * face) * u, '#ffe9a8', .5 + .5 * face); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
 }
 function grid(y0) { g.strokeStyle = '#ff7ae6'; g.lineWidth = 1.6; const f = t * .35 % 1; for (let i = 0; i < 11; i++) { const q = ((i + f) / 11) ** 2.3, y = y0 + (H - y0) * q; g.globalAlpha = .5 * Math.min(1, q * 8); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } }
-function bolt(dt) { nextBolt -= dt; if (nextBolt < 0) { flash = .16; nextBolt = 6 + R() * 7; } if (flash > .004) { g.globalAlpha = flash; g.fillStyle = '#bcd8ff'; g.fillRect(0, 0, W, H); flash *= .9; } }
+function bolt(dt) { nextBolt -= dt; if (nextBolt < 0) { flash = .16; nextBolt = 6 + R() * 7; } if (flash > .004) { g.globalAlpha = flash; g.fillStyle = '#bcd8ff'; g.fillRect(0, 0, W, H); flash *= .9 ** (dt * 30); } }

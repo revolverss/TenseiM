@@ -215,7 +215,7 @@ Object.assign(ON, {
   dock(m) { dockLive = m.live; if (!m.open && !dockBox.hidden && !dockMove) { dockBox.hidden = true; dockUrl = ''; bDock.classList.remove('lit'); document.body.classList.remove('dockpin'); sendLayout(); } if (m.open && m.ready && m.home === dockUrl && dockBody.firstChild) dockBody.replaceChildren(); if (!dockBox.hidden) dockHeadDraw(); },
   news(m) { news = m.list; newsFail = !!m.fail; fillCorner(); }, shot(m) { shotStart(m); }, notes(m) { notes = m.list; if (cur()?.url === 'tensei:notes') notesPage.fill?.(); },
   async animePic(m) {
-    animeWait.delete(m.name); if (m.ok) animePics.add(m.name); else if (!animeWait.size) toast('Фон не скачался. Проверь интернет и выбери тему ещё раз.');
+    animeWait.delete(m.name); if (m.ok) animePics.set(m.name, m.file); else if (!animeWait.size) toast('Фон не скачался. Проверь интернет и выбери тему ещё раз.');
     if (m.ok && picId() === m.name) { await preload(picUrl(m.name)); morph('ink', () => restyle()); }
     if (cur()?.url === 'tensei:settings' && ['themes', 'walls'].includes(tab)) drawSettings(false);
   },
