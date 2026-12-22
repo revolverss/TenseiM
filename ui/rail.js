@@ -13,8 +13,8 @@ function drawSites(force) {
   const own = new Set(S.sites.map(s => s.u)), mk = S.railMarks ? marks.filter(m => !own.has(m.u)).slice(0, 40) : [];
   const sig = JSON.stringify([S.sites, mk, [...favs].length]); if (!force && sig === sitesSig) return hereSites(); sitesSig = sig;
   const b = (o, mine) => {
-    const e = h('button', { type: 'button', class: 'ib g site' + (mine ? ' own' : ''), title: (o.t || host(o.u)) + '\n' + host(o.u), 'aria-label': o.t || host(o.u), onclick: () => { if (!e.moved) openSite(o.u); }, onauxclick: m => { if (m.button === 1) send('newTab', { url: o.u, back: true }); },
-      oncontextmenu: m => { closePop(); openPop('site' + o.u, { x: m.clientX, y: m.clientY }, 250, [item('open', 'Открыть в новой вкладке', () => send('newTab', { url: o.u })), mine ? item('brush', 'Изменить', () => siteForm(e, o)) : item('pin', 'Закрепить выше', () => saveSites([...S.sites, { u: o.u, t: o.t }])), sep(), mine ? item('x', 'Убрать с линии', () => saveSites(S.sites.filter(s => s !== o))) : item('x', 'Удалить закладку', () => send('bookmark', { url: o.u }))]); } }, fav(o.u));
+    const e = h('button', { type: 'button', class: 'ib g site' + (mine ? ' own' : ''), title: (o.n || o.t || host(o.u)) + '\n' + host(o.u), 'aria-label': o.t || host(o.u), onclick: () => { if (!e.moved) openSite(o.u); }, onauxclick: m => { if (m.button === 1) send('newTab', { url: o.u, back: true }); },
+      oncontextmenu: m => { closePop(); openPop('site' + o.u, { x: m.clientX, y: m.clientY }, 250, [item('open', 'Открыть в новой вкладке', () => send('newTab', { url: o.u })), mine ? item('brush', 'Изменить', () => siteForm(e, o)) : item('pin', 'Закрепить выше', () => saveSites([...S.sites, { u: o.u, t: o.t }])), sep(), mine ? item('x', 'Убрать с линии', () => saveSites(S.sites.filter(s => s !== o))) : item('x', 'Удалить закладку', () => send('bookmark', { url: o.u }))]); } }, mine ? fav(o.u) : markIcon(o));
     e.o = o; if (mine) dragSite(e); return e;
   };
   const add = h('button', { type: 'button', class: 'ib g plus', title: 'Добавить сайт', 'aria-label': 'Добавить сайт', 'data-pop': 1, onclick: () => siteForm(add) }, icon('plus'));

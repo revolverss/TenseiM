@@ -538,7 +538,7 @@ namespace TenseiM
         static object At(object o, params string[] path) { foreach (string k in path) { var d = D(o); if (d == null || !d.TryGetValue(k, out o)) return null; } return o; }
         static string S(object o, params string[] path) { return At(o, path) as string ?? ""; }
         static double N(object o, params string[] path) { object x = At(o, path); try { return x == null || x is string ? 0 : Convert.ToDouble(x); } catch { return 0; } }
-        static IEnumerable<object> L(object o) { var e = o as IEnumerable; return e == null || o is string ? new object[0] : e.Cast<object>(); }
+        public static IEnumerable<object> L(object o) { var e = o as IEnumerable; return e == null || o is string ? new object[0] : e.Cast<object>(); }
 
         static byte[] Get(string url, int max)
         {

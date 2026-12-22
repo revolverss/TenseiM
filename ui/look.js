@@ -7,10 +7,10 @@ const DEF = {
   btnMode: true, btnDl: true, btnPerf: true, hud: true,
   anim: 'full', speed: 100, hover: 'glide', redraw: true, fx: true, barArt: true, snd: true, sndVol: 30, pipAuto: true, gameGuard: true, corner: true, cornerTab: 'free', btnDock: true, dockPin: false, dockW: 420, dockLast: '', dockApps: [{ u: 'https://web.telegram.org/a/', t: 'Telegram' }, { u: 'https://discord.com/app', t: 'Discord' }, { u: 'https://music.yandex.ru/', t: 'Яндекс Музыка' }],
   card: true, cardPos: 'center', cardW: 560, clock: 'none', greet: '', logo: 'line', wins: 'capsule', duo: true, rail: true, sites: [], railMarks: true, shieldOff: [],
-  wid: 'slab', widPos: 'bl', wid2: 'none', wid2Pos: 'tr', widSize: 100, widSkin: 'plain', widColor: 'theme', widOwn: '#ffd36e', widFont: 'theme', widFx: 'roll', widLive: true, widSec: true, widDate: true, note: '', focusMin: 25, tiles: true, tileSize: 100, engine: 'google', startup: 'restore',
+  wid: 'slab', widPos: 'bl', wid2: 'none', wid2Pos: 'tr', widSize: 100, widSkin: 'plain', widColor: 'theme', widOwn: '#ffd36e', widFont: 'theme', widFx: 'roll', widLive: true, widSec: true, widDate: true, note: '', focusMin: 25, tiles: true, tileSize: 100, tileView: 'icon', tileName: 'site', tileLines: 1, tileTint: 'theme', tileOwn: '#3f86e0', tileHover: 'ring', tileIcon: 48, tileGap: 0, tileCols: 0, tileMax: 12, tileOften: true, tileAdd: true, tileHide: [], engine: 'google', startup: 'restore',
   saver: 'max', memLimit: 1024, warm: true, shield: true, tracking: 'balanced', popups: true, savePw: false, autofill: true, scheme: 'dark', base: '#0d2031',
   wallCols: true, lineKind: 'auto', lineBy: {}, line: 'auto', lineAng: 118, lineStyle: 'flow', lineTime: 12, lineDir: 'cw', lineLen: 30, lineCount: 1, lineBase: 20, lineEco: false, lineEase: false, lineAll: true,
-  fTab: 'cut', fBtn: 'cut', fIcon: 'cut', fPanel: 'cut', nTab: 'auto', nBtn: 'auto', nIcon: 'auto', nPanel: 'auto', bk: 8, tabFill: false, splash: 'on', splashSpeed: 100, splashHold: 500, hello: '', lives: 0, seen: 0, updates: true
+  fTab: 'cut', fBtn: 'cut', fIcon: 'cut', fPanel: 'cut', nTab: 'auto', nBtn: 'auto', nIcon: 'auto', nPanel: 'auto', fTile: 'auto', nTile: 'auto', bk: 8, tabFill: false, splash: 'on', splashSpeed: 100, splashHold: 500, hello: '', lives: 0, seen: 0, updates: true
 };
 // id: название, три цвета, фон панелей, тёмные панели?, светлая карточка?, живые детали
 const THEMES = {
@@ -176,14 +176,6 @@ function homePage(t) {
   setTimeout(() => { fillTiles(); if ($('corner')) { fillCorner(); send('news'); } if (document.activeElement !== addr) input.focus(); });
   decorate(card); return h('div', { class: 'page hero ' + S.cardPos }, card);
 }
-function fillTiles() {
-  const b = $('tiles'); if (!b) return;
-  const seen = new Set(), all = [...marks, ...top8].filter(m => { const k = host(m.u); return k && !seen.has(k) && seen.add(k); }).slice(0, 12);
-  b.replaceChildren(...all.map(m => {
-    const f = fav(m.u); f.insertAdjacentHTML('beforeend', '<svg class="enso" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="28" pathLength="1"/></svg>');
-    return h('button', { class: 'tile', type: 'button', title: m.u, onclick: () => send('nav', { text: m.u }), onauxclick: () => send('newTab', { url: m.u, back: true }) }, f, h('span', {}, m.t));
-  })); fitWid();
-}
 
 // ---------- настройки ----------
 let tab = 'themes';
@@ -228,7 +220,7 @@ const SECT = {
     seg('startup', 'При запуске', '', { restore: 'Прошлые вкладки', new: 'Новая вкладка' }), seg('engine', 'Поиск', '', ENGINES),
     seg('logo', 'Логотип TenseiM', '', { line: 'Линии', bold: 'Плотный', thin: 'Тонкий', none: 'Без логотипа' }), seg('clock', 'Часы в карточке', 'Отдельно от виджетов в углах.', { digits: 'Цифры', ring: 'Кольцо', none: 'Без часов' }), opt('Своя надпись', 'Ник или фраза под логотипом.', h('input', { class: 'field short', type: 'text', maxLength: 40, value: S.greet, placeholder: 'Пусто', 'aria-label': 'Своя надпись', oninput: e => set('greet', e.target.value, true) })),
     sw('card', 'Стеклянная карточка', 'Выключи, чтобы часы и поиск лежали прямо на обоях.'), rng('glass', 'Плотность карточки', '', 10, 95, 5, pc), seg('cardPos', 'Положение', '', { left: 'Слева', center: 'По центру', right: 'Справа' }), rng('cardW', 'Ширина карточки', '', 380, 860, 20, px),
-    sw('tiles', 'Плитки сайтов', 'Закладки и частые сайты.'), sw('corner', 'Игровой уголок', 'Раздачи, скидки и новинки под плитками. Обновляется раз в три часа с Epic Games, Steam и GamerPower, цены для региона Windows.'), rng('tileSize', 'Размер плиток', '', 80, 140, 10, pc), ...splashSect()]],
+    sw('corner', 'Игровой уголок', 'Раздачи, скидки и новинки под плитками. Обновляется раз в три часа с Epic Games, Steam и GamerPower, цены для региона Windows.'), ...splashSect()]],
   widget: ['clock', 'Виджеты', () => widSect()],
   speed: ['gauge', 'Скорость', () => [
     seg('saver', 'Экономия памяти', 'Сильная: через минуту фоновая вкладка засыпает, через 5 минут выгружается из памяти, кроме двух последних. Обычная: сон через 5 минут, выгрузка через 30. Место на странице сохраняется, вкладки со звуком, недописанным текстом и закреплённые не выгружаются.', { max: 'Сильная', mid: 'Обычная', off: 'Выключена' }),
@@ -245,7 +237,7 @@ const SECT = {
   about: ['info', 'О браузере', () => [...aboutSect(), opt('Сбросить настройки', 'Закладки и история останутся.', h('div', {}, twice('Сбросить', () => { S = { ...DEF, custom: [...DEF.custom], own: S.own, lives: S.lives, seen: S.seen }; restyle(); })))]]
 };
 function twice(t, fn) { let armed = 0; const b = btn(t, () => { if (armed) { clearTimeout(armed); armed = 0; b.textContent = t; fn(); } else { b.textContent = 'Точно?'; armed = setTimeout(() => { armed = 0; b.textContent = t; }, 3000); } }); return b; }
-function wipe(t, o) { return twice(t, () => { send('clear', o); if (o.history) { top8 = []; favs.clear(); } }); }
+function wipe(t, o) { return twice(t, () => { send('clear', o); if (o.history) { top8 = []; wipeFavs(); } }); }
 // Страница и меню разделов остаются на месте, меняется только содержимое. Иначе сквозь новую страницу мелькают обои.
 function drawSettings(fresh) {
   const [, name, make] = SECT[tab] || SECT.themes, kids = make().filter(Boolean); let page = document.querySelector('.page.set');

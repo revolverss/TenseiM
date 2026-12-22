@@ -14,15 +14,15 @@ const PANELS = { round: [1, 0], squircle: [1.6, 4], leaf: [1.7, 5], scoop: [1, 3
 const PANEL_R = { round: 'var(--k)', squircle: 'calc(var(--k)*1.6)', leaf: 'calc(var(--k)*1.7) 2px calc(var(--k)*1.7) 2px', scoop: 'var(--k)', notch: 'calc(var(--k)*.7)', wing: 'calc(var(--k)*1.5)', cut: 'var(--k) 0 var(--k) 0', bevel: 'var(--k)', square: '0' };
 const SETS = [['Как в теме', null], ['Сквиркл', 'squircle squircle squircle squircle'], ['Листья', 'leaf leaf drop leaf'], ['Билеты', 'scoop scoop scoop scoop'], ['Пиксели', 'notch notch notch notch'], ['Кристалл', 'hex bevel hex bevel'], ['Гибрид', 'wing wing wing wing'], ['Арка', 'arch pill arch squircle'], ['Ретро', 'spool spool lens round'], ['Скорость', 'slant ribbon cut cut']];
 const PARTS = ['Tab', 'Btn', 'Icon', 'Panel'];
-const GROUPS = { Tab: '#mark,#tabs>.glide,.tab,#sideEnd>.glide', Btn: '.btn,.navs,#wins.capsule,.glide,.seg,.seg button,.chip,.mfoot,.mt,.mi,.add svg,.set nav button,.hrow,.ext,#hud button,#omni,.finder,.field,kbd,.sw', BtnG: '.search', Icon: '.ib,#sites .ib,.ideas button,.tile .fav,.hrow .fav,.bcard .fav', Panel: '.float,.card,.theme i,.wbox,.bcard,.dcard,#hud,.wid.gl,.ltile i' };
+const GROUPS = { Tab: '#mark,#tabs>.glide,.tab,#sideEnd>.glide', Btn: '.btn,.navs,#wins.capsule,.glide,.seg,.seg button,.chip,.mfoot,.mt,.mi,.add svg,.set nav button,.hrow,.ext,#hud button,#omni,.finder,.field,kbd,.sw', BtnG: '.search', Icon: '.ib,#sites .ib,.ideas button,.hrow .fav,.bcard .fav', Tile: '.tiles.v-icon .tile .fav,.tiles.v-plate .tile,.tiles.v-card .tile,.tiles.v-text .tile', Panel: '.float,.card,.theme i,.wbox,.bcard,.dcard,#hud,.wid.gl,.ltile i' };
 const fKey = g => (game() ? 'f' : 'n') + g, fOf = g => SHAPES[S[fKey(g)]] ? S[fKey(g)] : 'auto';
 const shapeCss = document.head.appendChild(document.createElement('style'));
 let shapeSig = '-';
 function shapes() {
-  const sig = [game(), ...PARTS.map(fOf), S.bk].join(); if (sig === shapeSig) return; shapeSig = sig;
+  const tile = fOf('Tile') === 'auto' ? fOf('Icon') : fOf('Tile'), sig = [game(), ...PARTS.map(fOf), tile, S.bk].join(); document.body.classList.toggle('shaped', tile !== 'auto'); if (sig === shapeSig) return; shapeSig = sig;
   const root = game() ? '.game.game.game' : 'body:not(.game)', out = [];
   for (const [g, sel] of Object.entries(GROUPS)) {
-    const id = fOf(g === 'BtnG' ? 'Btn' : g); if (id === 'auto' || g === 'BtnG' && !game()) continue; const pn = g === 'Panel', [, r0, c, p] = SHAPES[id], r = pn ? PANEL_R[id] : r0, k = pn ? 'min(var(--radius),1.4rem)' : g === 'Icon' ? Math.round(S.bk * .9) + 'px' : S.bk + 'px';
+    const id = g === 'Tile' ? tile : fOf(g === 'BtnG' ? 'Btn' : g); if (id === 'auto' || g === 'BtnG' && !game()) continue; const pn = g === 'Panel', [, r0, c, p] = SHAPES[id], r = pn ? PANEL_R[id] : r0, k = pn ? 'min(var(--radius),1.4rem)' : g === 'Icon' || g === 'Tile' ? Math.round(S.bk * .9) + 'px' : S.bk + 'px';
     const look = k1 => `{--k:${k1};--cut:${p || 'none'};border-radius:${r}!important;corner-shape:${c}!important${p ? `;clip-path:${p}!important` : ''}}`, all = sel.split(',').map(s => root + ' ' + s);
     out.push(all.join() + look(k)); if (game()) out.push(all.flatMap(s => [s + '::before', s + ' > .fr']).join() + look(k)); else if (g === 'Tab') out.push(root + '.tabfill .tab::before' + look(k));
     if (pn) out.push(['#stage::before', '#frame'].map(s => root + ' ' + s).join() + look('var(--radius)'), ['.page', '.wait'].map(s => root + ' ' + s).join() + look(['scoop', 'notch'].includes(id) ? 'var(--radius)' : 'max(0px,calc(var(--radius) - var(--edge)))'));
@@ -32,7 +32,7 @@ function shapes() {
 const panelKind = () => PANELS[fOf('Panel')]?.[1] ?? (game() ? 1 : 0), panelRadius = () => Math.max(0, S.radius - (['scoop', 'notch'].includes(fOf('Panel')) ? 0 : S.edge)) * (PANELS[fOf('Panel')]?.[0] ?? 1);
 const panelPop = () => { const q = PANELS[fOf('Panel')]; return q ? Math.min(S.radius, 22.4 * S.scale / 100) * q[0] : game() ? 12 : 18; };
 const shapeBox = (id, k = 10) => { const [, r, c, p] = SHAPES[id], i = h('i'); i.style.cssText = `--k:${k}px;border-radius:${r};corner-shape:${c};clip-path:${p || 'none'}`; return i; };
-const shapePick = (g, name, list) => opt(name, '', h('div', { class: 'shapes' }, [...game() ? [] : ['auto'], ...list].map(id => { const on = S[fKey(g)] === id; return h('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': String(on), onclick: () => set(fKey(g), id) }, id === 'auto' ? h('i', { class: 'au' }) : shapeBox(id), h('span', {}, id === 'auto' ? 'Как в теме' : SHAPES[id][0])); })));
+const shapePick = (g, name, list) => opt(name, '', h('div', { class: 'shapes' }, [...game() && g !== 'Tile' ? [] : ['auto'], ...list].map(id => { const on = S[fKey(g)] === id; return h('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': String(on), onclick: () => set(fKey(g), id) }, id === 'auto' ? h('i', { class: 'au' }) : shapeBox(id), h('span', {}, id === 'auto' ? 'Как в теме' : SHAPES[id][0])); })));
 function formSect() {
   const now = PARTS.map(g => S[fKey(g)]).join(' '), std = game() ? 'cut cut cut cut' : 'auto auto auto auto', all = Object.keys(SHAPES);
   const card = ([name, val]) => {
@@ -41,7 +41,7 @@ function formSect() {
   };
   return [h('p', { class: 'sub' }, 'Выбери готовый набор или собери свой ниже. У обычного и Game-режима формы хранятся отдельно.'), h('div', { class: 'fsets' }, SETS.map(card)),
     rng('bk', 'Выразительность форм', 'Размер срезов и скруглений у кнопок и вкладок.', 3, 18, 1, px), rng('radius', 'Углы страницы и окон', '', 0, 40, 1, px), sw('tabFill', 'Подложка у всех вкладок', 'Форма видна у каждой вкладки, а не только у открытой.'),
-    h('h3', { class: 'gap' }, 'Свой набор'), shapePick('Tab', 'Вкладки', all), shapePick('Btn', 'Кнопки и поля', all), shapePick('Icon', 'Значки и плитки сайтов', all.filter(x => !['ribbon', 'crack', 'slant'].includes(x))), shapePick('Panel', 'Окна и рамка страницы', Object.keys(PANELS)),
+    h('h3', { class: 'gap' }, 'Свой набор'), shapePick('Tab', 'Вкладки', all), shapePick('Btn', 'Кнопки и поля', all), shapePick('Icon', 'Значки', all.filter(x => !['ribbon', 'crack', 'slant'].includes(x))), shapePick('Panel', 'Окна и рамка страницы', Object.keys(PANELS)),
     rng('tabH', 'Высота вкладки', '', 28, 48, 2, px), rng('gap', 'Отступ вокруг страницы', '', 0, 24, 1, px)];
 }
 

@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("1.9.0.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
 
 namespace TenseiM
 {
@@ -528,7 +528,7 @@ namespace TenseiM
                             string file = Path.Combine(dir, "fav", "_" + fh + ".png");
                             await Task.Run(() => File.WriteAllBytes(file, png));
                             favHash[fh] = hash;
-                            if (favHosts.Add(fh)) Post(new { t = "fav", h = fh });
+                            if (favHosts.Add(fh)) Post(new { t = "fav", h = fh }); Tints(new[] { fh });
                         }
                         string fresh = FavFor(page);
                         if (Host(t.Url) == fh && t.Fav != fresh) { t.Fav = fresh; Dirty(); }
@@ -886,6 +886,9 @@ namespace TenseiM
                         Save("bookmarks.json", bookmarks.ToArray());
                         Post(new { t = "bookmarks", list = bookmarks });
                         break;
+                    case "marks": SetMarks(m); break;
+                    case "markPic": MarkPic(Str(m, "url", "")); break;
+                    case "favLoad": await FavLoad(m); break;
                     case "suggest": Post(new { t = "suggest", seq = Num(m, "seq", 0), list = Suggest(Str(m, "q", "")) }); break;
                     case "history":
                         string q = Str(m, "q", "").ToLowerInvariant();
@@ -894,7 +897,8 @@ namespace TenseiM
                     case "historyDel":
                         double when = Num(m, "d", 0); string hu = Str(m, "url", "");
                         history.RemoveAll(h => Num(h, "d", 0) == when && Str(h, "u", "") == hu); saveHistory = true; break;
-                    case "top": Post(new { t = "top", list = TopSites() }); break;
+                    case "top": object[] tops = TopSites(); Post(new { t = "top", list = tops }); break;
+                    case "tints": Tints(L2(m)); break;
                     case "clear":
                         if (Bool(m, "history", false)) { downloads.RemoveAll(x => x.Done); SaveDownloads(); dlDirty = true; Kick(); }
                         await ClearData(m); break;
@@ -921,7 +925,7 @@ namespace TenseiM
         async Task ClearData(Dictionary<string, object> m)
         {
             CoreWebView2BrowsingDataKinds k = 0;
-            if (Bool(m, "history", false)) { history.Clear(); topCache = null; favHosts.Clear(); favHash.Clear(); foreach (string x in Directory.GetFiles(Path.Combine(dir, "fav"))) try { File.Delete(x); } catch { } closed.Clear(); saveHistory = true; k |= CoreWebView2BrowsingDataKinds.BrowsingHistory; }
+            if (Bool(m, "history", false)) { history.Clear(); topCache = null; WipeFavs(); closed.Clear(); saveHistory = true; k |= CoreWebView2BrowsingDataKinds.BrowsingHistory; }
             if (Bool(m, "cache", false)) k |= CoreWebView2BrowsingDataKinds.DiskCache | CoreWebView2BrowsingDataKinds.CacheStorage;
             if (Bool(m, "cookies", false)) k |= CoreWebView2BrowsingDataKinds.Cookies | CoreWebView2BrowsingDataKinds.AllDomStorage;
             if (k != 0) await ui.CoreWebView2.Profile.ClearBrowsingDataAsync(k);

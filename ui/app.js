@@ -31,9 +31,9 @@ function fav(url, data) {
   return h('span', { class: 'fav' }, url in PICS ? icon(PICS[url]) : src ? h('img', { src, alt: '', draggable: false, decoding: 'async', onerror: e => e.target.replaceWith(letter()) }) : letter());
 }
 
-let saveT;
+let saveT, favT;
 function set(k, v, silent) {
-  S[k] = v; if (silent) applySoon(); else apply();
+  S[k] = v; if (silent) applySoon(); else apply(); if (k.startsWith('tile')) setTimeout(fillTiles);
   clearTimeout(saveT); saveT = setTimeout(() => send('settings', { data: S }), 250);
   if (!silent && cur()?.url === 'tensei:settings') drawSettings(false);
 }
@@ -278,7 +278,7 @@ const ON = {
   history(m) { fillHistory(m.list); },
   top(m) { top8 = m.list; fillTiles(); },
   downloads(m) { dls = m.list; dlRing(); if (cur()?.url === 'tensei:downloads') drawDownloads(); },
-  perf(m) { if (popKey === 'perf') pop.show(m); hudShow(m); widPerf?.(m); }, fav(m) { favs.add(m.h); drawSites(); },
+  perf(m) { if (popKey === 'perf') pop.show(m); hudShow(m); widPerf?.(m); }, fav(m) { favs.add(m.h); drawSites(); clearTimeout(favT); favT = setTimeout(fillTiles, 120); },
   zoom(m) { if (popKey === 'menu') pop.zv.textContent = m.v + '%'; },
   wall(m) { S.own = m.name; S.pic = 'own'; restyle(); toast('Обои обновлены'); },
   toast(m) { toast(m.text); snd('ding'); },
