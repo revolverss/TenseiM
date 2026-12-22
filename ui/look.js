@@ -3,7 +3,7 @@
 
 const DEF = {
   v: 6, mode: 'normal', nTheme: 'forest', gTheme: 'neon', custom: ['#8ff0d0', '#2b6cff', '#141a4a'], customDark: true, accent: '',
-  pic: '', own: '', dim: 0, veil: 62, glass: 46, edge: 2, tabsPos: 'left', sideW: 232, tabH: 36, compact: false, gap: 8, radius: 16, scale: 100, font: 'bahn',
+  pic: '', own: '', dim: 0, veil: 62, glass: 46, edge: 2, tabsPos: 'left', sideW: 232, tabH: 36, compact: false, tabIcons: false, gap: 8, radius: 16, scale: 100, font: 'bahn',
   btnMode: true, btnDl: true, btnPerf: true, hud: true,
   anim: 'full', speed: 100, hover: 'glide', redraw: true, fx: true, snd: true, sndVol: 30, pipAuto: true, gameGuard: true, corner: true, cornerTab: 'free', btnDock: true, dockPin: false, dockW: 420, dockLast: '', dockApps: [{ u: 'https://web.telegram.org/a/', t: 'Telegram' }, { u: 'https://discord.com/app', t: 'Discord' }, { u: 'https://music.yandex.ru/', t: 'Яндекс Музыка' }],
   card: true, cardPos: 'center', cardW: 560, clock: 'none', greet: '', logo: 'line', wins: 'capsule', duo: true, rail: true, sites: [], railMarks: true, shieldOff: [],
@@ -57,7 +57,7 @@ function palette() {
 const inkVars = (v, ink) => { v('ink', `rgb(${ink})`); v('ink2', `rgba(${ink},.72)`); v('line', `rgba(${ink},.15)`); v('fill', `rgba(${ink},.08)`); v('fill2', `rgba(${ink},.16)`); };
 // Меняем только то, что действительно изменилось: каждая лишняя переменная заставляет браузер пересчитать весь интерфейс.
 const varSeen = new Map(), v = (k, x) => { x = String(x); if (varSeen.get(k) !== x) { varSeen.set(k, x); document.documentElement.style.setProperty('--' + k, x); } };
-let applyT = 0;
+let applyT = 0, again = ''; // again: взять картинки обоев заново
 const applySoon = () => { applyT ||= requestAnimationFrame(apply); };
 function apply() {
   cancelAnimationFrame(applyT); applyT = 0;
@@ -71,10 +71,10 @@ function apply() {
   v('gap', S.gap + 'px'); v('radius', S.radius + 'px'); v('edge', S.edge + 'px'); v('t', S.speed / 100); v('tabh', S.tabH / 16 + 'rem'); v('cardw', S.cardW / 16 + 'rem'); v('tile', S.tileSize / 100); v('dim', S.dim / 100); v('display', FONTS[S.font][1] + ', "Segoe UI", sans-serif');
   const fs = 16 * S.scale / 100 + 'px', cs = p.dark ? 'dark' : 'light'; if (root.fontSize !== fs) root.fontSize = fs; if (root.colorScheme !== cs) root.colorScheme = cs;
   const id = picId(), own = id === 'own';
-  v('wall', `url("${picUrl(id)}")`); v('blur', own ? 'none' : `url("${picUrl(id, '-b')}")`);
+  v('wall', `url("${picUrl(id)}${again}")`); v('blur', own ? 'none' : `url("${picUrl(id, '-b')}${again}")`);
   if (S.compact) b.style.removeProperty('--side'); else b.style.setProperty('--side', S.sideW / 16 + 'rem');
   b.style.setProperty('--rail', S.rail && S.tabsPos === 'top' ? '3.5rem' : '0px'); $('wins').className = 'group gb ' + S.wins;
-  for (const [k, on] of Object.entries({ game: game(), mono: !S.duo, railon: S.rail && S.tabsPos === 'top', compact: S.compact, pright: S.tabsPos === 'right', ptop: S.tabsPos === 'top', calm: S.anim === 'calm', off: S.anim === 'off', redraw: S.redraw && S.anim === 'full', hdraw: S.hover === 'draw', hsimple: S.hover === 'simple' || S.anim === 'off', nohud: !S.hud })) b.classList.toggle(k, on);
+  for (const [k, on] of Object.entries({ game: game(), mono: !S.duo, railon: S.rail && S.tabsPos === 'top', compact: S.tabsPos === 'top' ? S.tabIcons : S.compact, pright: S.tabsPos === 'right', ptop: S.tabsPos === 'top', calm: S.anim === 'calm', off: S.anim === 'off', redraw: S.redraw && S.anim === 'full', hdraw: S.hover === 'draw', hsimple: S.hover === 'simple' || S.anim === 'off', nohud: !S.hud })) b.classList.toggle(k, on);
   bMode.hidden = !S.btnMode; bDl.hidden = !S.btnDl; bPerf.hidden = !S.btnPerf; bDock.hidden = !S.btnDock; bMode.classList.toggle('gm', game()); b.classList.toggle('pale', !p.dark);
   lineVars(b, p); shapes(); frames();
   if (booted) { drawSites(); drawShield(); }
@@ -196,7 +196,7 @@ const SECT = {
     opt('Своя картинка', S.pic === 'own' ? 'Сейчас стоит твоя картинка.' : 'JPG, PNG, WEBP или GIF.', h('div', { class: 'btns' }, btn('Выбрать файл', () => send('wall')), S.pic === 'own' ? btn('Вернуть обои темы', e => pickWall(picOf(themeId()), e)) : null)),
     rng('dim', 'Затемнение обоев', '', 0, 70, 5, pc)]],
   look: ['layout', 'Панели', () => [
-    seg('tabsPos', 'Вкладки', '', { left: 'Слева', right: 'Справа', top: 'Сверху' }), sw('compact', 'Только значки вкладок', 'Название видно при наведении. Вкладку закрывает двойной щелчок.'), sw('railMarks', 'Закладки на боковой линии', 'Показывать значки закладок под своими сайтами.'),
+    seg('tabsPos', 'Вкладки', '', { left: 'Слева', right: 'Справа', top: 'Сверху' }, true), sw(S.tabsPos === 'top' ? 'tabIcons' : 'compact', 'Только значки вкладок', 'Название видно при наведении. Вкладку закрывает двойной щелчок.'), sw('railMarks', 'Закладки на боковой линии', 'Показывать значки закладок под своими сайтами.'),
     rng('sideW', 'Ширина панели вкладок', '', 170, 340, 2, px), rng('veil', 'Плотность панелей', 'Чем меньше, тем виднее обои под ними.', 20, 100, 2, pc),
     rng('scale', 'Размер интерфейса', '', 85, 130, 5, pc),
     seg('font', 'Шрифт заголовков и часов', '', Object.fromEntries(Object.entries(FONTS).map(([k, f]) => [k, f[0]]))),

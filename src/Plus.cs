@@ -112,7 +112,7 @@ namespace TenseiM
         }
 
         // Блокировщик ставим после того, как интерфейс открылся: установка расширения могла сорвать его загрузку.
-        Task shieldTask;
+        Task shieldTask; readonly TaskCompletionSource<bool> greetedTask = new TaskCompletionSource<bool>();
         async Task WaitShield() { if (!shieldReady && shieldTask != null) await Task.WhenAny(shieldTask, Task.Delay(4000)); }
 
         // ---------- память ----------

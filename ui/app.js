@@ -270,7 +270,7 @@ const ON = {
     S.custom = [...S.custom]; if (!FONTS[S.font]) S.font = DEF.font;
     marks = m.bookmarks || []; favs = new Set(m.favs); version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 6) send('settings', { data: S }); greetStart(m.hello);
   },
-  tabs(m) { T = m; drawTabs(); drawAddr(); drawStage(); hereSites(); drawShield(); splitDraw(); bPip.hidden = !cur()?.audio; }, shield(m) { shieldId = m.id; if (S.shieldOff.length) shieldSend(); },
+  tabs(m) { T = m; drawTabs(); drawAddr(); drawStage(); hereSites(); drawShield(); splitDraw(); bPip.hidden = !cur()?.audio; }, shield(m) { shieldId = m.id; if (m.fresh) { again = '?1'; apply(); } if (S.shieldOff.length) shieldSend(); },
   bookmarks(m) { marks = m.list; drawAddr(); drawSites(); fillTiles(); if (cur()?.url === 'tensei:bookmarks') drawBookmarks(); },
   suggest(m) { sugMain(m); sugHome?.(m); },
   history(m) { fillHistory(m.list); },

@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyVersion("1.6.1.0")]
 
 namespace TenseiM
 {
@@ -255,11 +255,13 @@ namespace TenseiM
                 var list = await ui.CoreWebView2.Profile.GetBrowserExtensionsAsync();
                 shield = list.FirstOrDefault(x => x.Name == "TenseiM Shield");
                 // Правила обновились или папку браузера перенесли: ставим блокировщик заново.
+                bool fresh = shield == null || !File.Exists(stampFile) || File.ReadAllText(stampFile) != stamp;
+                if (fresh) await Task.WhenAny(greetedTask.Task, Task.Delay(8000)); // установка мешает интерфейсу грузить картинки, поэтому ждём конца приветствия
                 if (shield != null && (!File.Exists(stampFile) || File.ReadAllText(stampFile) != stamp)) { await shield.RemoveAsync(); shield = null; }
                 if (shield == null) { shield = await ui.CoreWebView2.Profile.AddBrowserExtensionAsync(from); File.WriteAllText(stampFile, stamp); }
                 await ApplyShield();
                 shieldReady = true;
-                Post(new { t = "shield", id = shield.Id });
+                Post(new { t = "shield", id = shield.Id, fresh = fresh });
             }
             catch (Exception ex) { Toast("Блокировка рекламы не запустилась: " + ex.Message); }
         }
@@ -800,7 +802,7 @@ namespace TenseiM
                 {
                     case "ready": Boot(); break;
                     case "sys": SendSys(); break;
-                    case "greeted": Unhold(0); break;
+                    case "greeted": greetedTask.TrySetResult(true); Unhold(0); break;
                     case "updCheck": CheckUpdate(false); break;
                     case "updGo": InstallUpdate(); break;
                     case "updRestart": if (installed) RestartNew(); break;
