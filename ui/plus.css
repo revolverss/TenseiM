@@ -66,3 +66,25 @@ body.pale:not(.game) .card.bare :is(.tile.plus, .search, form) svg .a { stroke: 
 @container (max-width: 5.6rem) { .tab.on .name { visibility: hidden; } }
 /* Под сайтом интерфейс прозрачный: край выреза рисуется здесь и поэтому гладкий */
 body.site #stage#stage::before, body.site #frame#frame { clip-path: var(--ring); } body.site .pairbg { clip-path: var(--ring2); }
+/* расширения */
+#bExt.lit { color: var(--accent); } .extlist .mi { height: 2.4rem; } .extlist .fav, .exthead .fav { width: 1.25rem; height: 1.25rem; } .extnone { padding: .5rem .7rem; }
+.extpop { padding: .45rem; max-width: none; } .exthead { display: flex; align-items: center; gap: .6rem; padding: .1rem .2rem .45rem .5rem; } .exthead b { flex: 1; min-width: 0; font: 600 .95rem var(--display); overflow: hidden; text-overflow: ellipsis; }
+.extpop .exthead b { white-space: nowrap; } .extpop .exthead .ib { width: 1.9rem; height: 1.9rem; } .exthole { position: relative; display: grid; place-items: center; overflow: hidden; }
+.extadd { display: flex; gap: .5rem; padding: .9rem 0 .3rem; } .extadd .field { flex: 1; min-width: 0; } .extadd .btn { flex: none; } .extsay:empty { display: none; } .extsay { padding: .2rem 0 .6rem; } .extnote { padding: 1rem 0; max-width: 40rem; }
+.extcard { display: flex; gap: .9rem; align-items: flex-start; padding: 1rem 0; border-bottom: 1px solid var(--line); } .extcard > .fav { width: 2.2rem; height: 2.2rem; } .extmid { flex: 1; min-width: 0; } .extmid > b { font: 600 1rem var(--display); } .extmid > small { color: var(--ink2); margin-left: .5rem; } .extmid .sub { margin: .25rem 0 0; }
+.extacts { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; } .extcan { margin: .5rem 0 0; padding-left: 1.1rem; line-height: 1.5; font-size: .88rem; }
+.extask { margin: .6rem 0 .4rem; padding: 1rem 1.1rem; border-radius: min(var(--radius), 1rem); background: var(--fill2); } .extask .exthead { padding: 0 0 .3rem; } .extask .exthead .fav { width: 1.8rem; height: 1.8rem; } .extask .exthead b { font-size: 1.05rem; } .extask h3 { margin: .8rem 0 0; } .extask > .sub { margin: .4rem 0; } .extask .btns { margin-top: .8rem; }
+.game .extask { border-radius: 0; } .btn:disabled { opacity: .5; pointer-events: none; }
+.extwarn { margin: .5rem 0 0; color: var(--bad); font-size: .88rem; line-height: 1.45; max-width: 40rem; } :is(.extcard, .exthead, .extlist) .fav img { filter: drop-shadow(0 0 1px rgba(255,255,255,.6)); }
+.btn.main { background: var(--af, var(--accent)); color: var(--onf, var(--on)); }
+.extpop .exthead { width: 0; min-width: 100%; }
+.game :is(input.field, #none) { background: var(--fill2); } .game :is(.btn.main, #none)::before { background: var(--af, var(--accent)); }
+/* о приложении */
+.abtop { display: flex; align-items: center; gap: 1rem; padding: .3rem 0 1rem; } .abtop img { width: 3.4rem; height: 3.4rem; } .abtop div { flex: 1; min-width: 0; } .abtop b { display: block; font: 700 1.3rem var(--display); } .abtop .chip { pointer-events: none; }
+.abrow, .corp li { display: flex; align-items: center; gap: 1rem; padding: .8rem 1rem; border-radius: min(var(--radius), .8rem); background: var(--fill); } .abrow { margin-bottom: .6rem; } .abrow p { flex: 1; min-width: 0; margin: 0; font-size: .9rem; line-height: 1.45; } .abrow .btn, .corp .btn, .corp .chip { flex: none; }
+.corph { display: flex; align-items: center; gap: .7rem; margin: 1rem 0 .6rem; padding-top: 1rem; border-top: 1px solid var(--line); } .corph img { width: 1.5rem; } .corph h3 { margin: 0; }
+.corp { list-style: none; margin: 0 0 .7rem; padding: 0; display: grid; gap: .5rem; } .corp li { border: 1px solid var(--line); } .corp img { width: 2.4rem; height: 2.4rem; flex: none; } .corp div { flex: 1; min-width: 0; } .corp b { display: block; font: 600 1rem var(--display); } .corp .chip { pointer-events: none; }
+.abhelp { display: flex; align-items: center; gap: 1rem; width: 100%; margin: 1rem 0; padding: .9rem 1rem; text-align: left; border-radius: min(var(--radius), .8rem); border: 1px solid var(--line); background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 28%, transparent), var(--fill)); transition: border-color .2s; } .abhelp:is(:hover, :focus-visible) { border-color: var(--accent); }
+.abhelp i { flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); } .abhelp svg { width: 1.2rem; height: 1.2rem; flex: none; } .abhelp span { flex: 1; min-width: 0; } .abhelp b { display: block; font: 600 1rem var(--display); } .abhelp small { color: var(--ink2); }
+.game :is(.abrow, .corp li, .abhelp) { border-radius: 0; } @media (max-width: 860px) { .abrow, .corp li { flex-wrap: wrap; } }
+.corp .chip.on { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }

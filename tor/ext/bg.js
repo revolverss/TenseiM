@@ -1,3 +1,4 @@
+// Эту страницу открывает сам браузер, скрытно. Сайтам и чужим расширениям она недоступна, поэтому команд со стороны не бывает.
 // port: порт Tor на этом компьютере, 0: открывать сайты напрямую. В ответе то, что движок действительно применил.
 const N = chrome.privacy.network;
 const put = (o, value) => new Promise(done => { const end = () => done(chrome.runtime.lastError ? chrome.runtime.lastError.message : ''); value === null ? o.clear({ scope: 'regular' }, end) : o.set({ value, scope: 'regular' }, end); });
@@ -14,4 +15,4 @@ async function apply(port) {
   return { mode: p.mode, port: p.mode === 'fixed_servers' && one ? one.port : 0, rtc: await look(N.webRTCIPHandlingPolicy), bad: bad.join('; ') };
 }
 let queue = Promise.resolve();
-chrome.runtime.onMessageExternal.addListener((m, s, reply) => { if (!m || !Number.isInteger(m.port)) return; queue = queue.then(() => apply(m.port)).then(reply, e => reply({ port: -1, bad: String(e) })); return true; });
+const point = port => queue = queue.then(() => apply(port)).catch(e => ({ port: -1, bad: String(e) }));

@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "TenseiM VPN",
-  "version": "1.0",
+  "version": "1.1",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAurZMTKuOw6sQIuz5wlLqFePhCyGMtsyQ0iab9Y33hjcvyUdTDeGI2wcECWz3msWG3SfgBNd4RZ4sbbrjqlOFVDStItSgoycEU58GWqfvDY+pM6Uv1Ga7/9jq8KVU3lBPiOCPBEuMkyED/RYxT7sTEqxIzwsvAkIcRz16hv7p//EwHaethYqe7bThxb8n1qJ9qak7rn5B+ZYXbkFqYs5KQ2eEsf6Q2h7JKAFuLEwMC6H1/ZKh6kZ83y7uLtn/zCUJ1u2DakRchQUuKwLHttH3GXVyMv6t1Srq9Ai/gRoPfAR2YXy27qAyP1UMFVyH+Pm/M6odaR1Ynl5a2IPbPE+eBQIDAQAB",
   "description": "Направляет сайты через Tor, пока VPN включён. Ничего не видит и не меняет на страницах.",
   "permissions": ["proxy", "privacy"],
-  "background": { "service_worker": "bg.js" },
-  "externally_connectable": { "matches": ["https://ui.tenseim.invalid/*"] }
+  "externally_connectable": { "ids": [] }
 }

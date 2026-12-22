@@ -186,9 +186,21 @@ namespace TenseiM
         {
             string from = Path.Combine(root, "tor", "ext"), mark = Path.Combine(dir, "tor.txt");
             string stamp = from + "|" + string.Join("|", Directory.GetFiles(from).OrderBy(x => x).Select(x => new FileInfo(x).Length + ":" + File.GetLastWriteTimeUtc(x).Ticks)) + "|", was = File.Exists(mark) ? File.ReadAllText(mark) : "";
-            foreach (var x in (await ui.CoreWebView2.Profile.GetBrowserExtensionsAsync()).Where(x => x.Name == "TenseiM VPN").ToArray())
-                if (vpnExt == null && was == stamp + x.Id) vpnExt = x; else await x.RemoveAsync();
-            if (vpnExt == null) { vpnExt = await ui.CoreWebView2.Profile.AddBrowserExtensionAsync(from); File.WriteAllText(mark, stamp + vpnExt.Id); }
+            CoreWebView2 k = await Keep(); var all = await k.Profile.GetBrowserExtensionsAsync();
+            foreach (var x in all.Where(x => x.Name == "TenseiM VPN" && !exts.Any(y => y.Id == x.Id)).ToArray())
+                if (vpnExt == null && x.Id == VpnId && was == stamp + x.Id) vpnExt = x;
+                else
+                {
+                    // Пока своё расширение меняется на новое, чужие спят: иначе их запросы успели бы уйти мимо VPN
+                    if (vpnWant) foreach (var y in all.Where(y => y.IsEnabled && exts.Any(z => z.Id == y.Id))) await y.EnableAsync(false);
+                    k.Navigate("about:blank"); await x.RemoveAsync();
+                }
+            if (vpnExt == null)
+            {
+                vpnExt = await k.Profile.AddBrowserExtensionAsync(from);
+                if (vpnExt.Id != VpnId) { await vpnExt.RemoveAsync(); vpnExt = null; throw new Exception("файлы VPN повреждены, установи TenseiM заново"); }
+                File.WriteAllText(mark, stamp + vpnExt.Id);
+            }
             if (!vpnExt.IsEnabled) await vpnExt.EnableAsync(true);
         }
 
@@ -201,11 +213,7 @@ namespace TenseiM
                 if (i > 0) await Task.Delay(400);
                 try
                 {
-                    string ask = "chrome.runtime.sendMessage('" + vpnExt.Id + "',{port:" + port + "})";
-                    Task<string> go = ui.CoreWebView2.CallDevToolsProtocolMethodAsync("Runtime.evaluate", js.Serialize(new { expression = ask, awaitPromise = true, returnByValue = true }));
-                    if (await Task.WhenAny(go, Task.Delay(5000)) != go) continue;
-                    var res = js.Deserialize<Dictionary<string, object>>(await go)["result"] as Dictionary<string, object>; object v; if (res == null || !res.TryGetValue("value", out v)) continue;
-                    var d = v as Dictionary<string, object>; if (d == null) continue;
+                    var d = await OnKeep("point(" + port + ")") as Dictionary<string, object>; if (d == null) continue;
                     if ((int)Num(d, "port", -1) == port && Str(d, "bad", "?") == "" && (port == 0 || Str(d, "rtc", "") == "disable_non_proxied_udp")) return;
                     why = "движок не принял настройку" + (Str(d, "bad", "") == "" ? "" : ": " + Str(d, "bad", ""));
                 }
@@ -249,7 +257,7 @@ namespace TenseiM
             if (vpnState == "wait" || vpnState == "on") { if (cc != vpnCc) VpnRoute(cc); else PostVpn(); return; }
             if (Regex.IsMatch(cc, "^([a-z]{2})?$")) vpnCc = cc;
             vpnFalls = 0; SetVpn("wait");
-            try { MakeTor(); if (vpnSetup != null) await vpnSetup; if (vpnExt == null) await AttachVpn(); if (vpnWant && !vpnLive) { await PointAt(tor.Socks); vpnLive = true; } }
+            try { MakeTor(); if (vpnSetup != null) await vpnSetup; if (vpnExt == null) await AttachVpn(); if (vpnWant && !vpnLive) { await PointAt(tor.Socks); vpnLive = true; StartExt(); } }
             catch (Exception ex) { SetVpn("error", ex.Message); return; }
             Dial();
         }
@@ -324,7 +332,7 @@ namespace TenseiM
             int run = ++vpnRun; bool was = vpnLive; SetVpn("wait");
             try { if (vpnSetup != null) await vpnSetup; if (was) await PointAt(0); }
             catch (Exception ex) { if (run == vpnRun) SetVpn("error", "не удалось выключить: " + ex.Message); return; }
-            vpnWant = vpnLive = false; vpnIp = vpnReal = ""; if (webProxy != null) Through(false); SaveVpn();
+            vpnWant = vpnLive = false; StartExt(); vpnIp = vpnReal = ""; if (webProxy != null) Through(false); SaveVpn();
             if (was) MovePrivate();
             if (tor != null) { Tor t = tor; await Task.Run(() => t.Stop()); }
             if (run == vpnRun) SetVpn("off");

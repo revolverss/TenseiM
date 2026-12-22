@@ -34,7 +34,8 @@ namespace TenseiM
             Controls.Add(v);
             v.Bounds = ClientRectangle;
             v.BringToFront();
-            await v.EnsureCoreWebView2Async(env);
+            CoreWebView2ControllerOptions own = env.CreateCoreWebView2ControllerOptions(); own.ProfileName = "ui"; // свой профиль: расширения, которые ставит человек, в интерфейс не попадают
+            await v.EnsureCoreWebView2Async(env, own);
             CoreWebView2 c = v.CoreWebView2;
             // Интерфейс лежит на этом же компьютере и другие адреса не открывает. Проверка его «репутации» задерживала запуск на секунду. На сайтах во вкладках она включена.
             c.Settings.IsReputationCheckingRequired = false;
@@ -156,14 +157,14 @@ namespace TenseiM
         bool making;
         async void MakeRoom()
         {
-            double limit = Num(settings, "memLimit", 1024);
+            double limit = Num(settings, "memLimit", 512);
             if (limit <= 0 || making) return;
             making = true;
             try
             {
                 foreach (Tab t in tabs.Where(x => Idle(x) && !(x.Loading && (DateTime.UtcNow - x.Last).TotalSeconds < 2)).OrderBy(x => x.Last).ToArray())
                 {
-                    if ((await FreshUsage()) < limit * .65) return;
+                    if ((await FreshUsage()) < limit * (limit <= 512 ? .8 : .65)) return; // при маленьком пределе оставляем место хотя бы для прошлой вкладки
                     if (await Evict(t)) await Task.Delay(120);
                 }
             }
@@ -179,18 +180,18 @@ namespace TenseiM
             try
             {
                 await WatchGame();
-                double limit = Num(settings, "memLimit", 1024);
+                double limit = Num(settings, "memLimit", 512);
                 if (limit <= 0) return;
                 double m = (await Usage())[0];
                 guard.Interval = m > limit * .55 && tabs.Any(x => Idle(x)) ? 700 : 3000;
-                if (m < limit * .78) { over = 0; return; }
+                double high = limit <= 512 ? .92 : .78, low = high - .1; if (m < limit * high) { over = 0; return; }
                 // Чем ближе предел, тем строже: запасная вкладка, спрятанное боковое окно, затем фон от самых давних.
                 DropSpare();
                 foreach (Tab d in docks.ToArray()) if (d != dock || !dockOpen) if (!d.Audio && !d.Pip) CloseDock(d);
                 foreach (Tab t in tabs.Where(x => Idle(x)).OrderBy(x => x.Last).ToArray())
                 {
-                    if (m < limit * .68) break;
-                    if (m < limit * .8 && (DateTime.UtcNow - t.Last).TotalSeconds < 8) continue;
+                    if (m < limit * low) break;
+                    if (m < limit * (high + .02) && (DateTime.UtcNow - t.Last).TotalSeconds < 8) continue;
                     if (await Evict(t)) { await Task.Delay(150); m = await FreshUsage(); }
                 }
                 if (m <= limit * .95) { over = 0; return; }
@@ -202,7 +203,7 @@ namespace TenseiM
                     foreach (Tab t in tabs.Concat(docks).Where(x => x.Core != null && !x.Audio && !x.Pip).ToArray()) await Squeeze(t.Core);
                 }
                 over++;
-                if (over == 6 && active != null && !active.Internal && warnedFor != Host(active.Url) && m > limit)
+                if (over == 6 && limit >= 1024 && active != null && !active.Internal && warnedFor != Host(active.Url) && m > limit)
                 {
                     warnedFor = Host(active.Url);
                     Toast("Фон уже выгружен. " + warnedFor + " сам занимает почти всю память: " + Math.Round(m) + " МБ. Поможет обновить страницу.");
@@ -257,7 +258,7 @@ namespace TenseiM
         void ShowOther()
         {
             Tab o = Other; if (o == null) return;
-            o.Asleep = false; o.Last = DateTime.UtcNow;
+            o.Asleep = false; o.Last = DateTime.UtcNow; Thin(o, false);
             if (o.View == null) { o.Loading = true; Open(o, o.Url); }
             else { o.View.Bounds = Part(PageRect(), o); if (!o.View.Visible) { o.View.SendToBack(); o.View.Visible = true; } }
         }

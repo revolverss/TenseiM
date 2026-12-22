@@ -45,7 +45,7 @@ function sendLayout(extra = 0) { // extra: на сколько панель ши
   const r = $('stage').getBoundingClientRect();
   const e = S.edge, o = { l: r.left + e, top: r.top + e, r: innerWidth - r.right + e, b: innerHeight - r.bottom + e, hl: r.left + e, hr: innerWidth - r.right + e, radius: panelRadius(), dpr: devicePixelRatio, cut: panelKind(), pr: panelPop(),
     pops: [...document.querySelectorAll('.float')].map(e => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight })) };
-  o.dock = splashOn ? null : dockRect(); if (shotBox) o.pops.push({ x: r.left, y: r.top, w: r.width, h: r.height });
+  o.dock = splashOn ? null : dockRect(); o.ext = extRect(); if (shotBox) o.pops.push({ x: r.left, y: r.top, w: r.width, h: r.height });
   if (splashOn) o.pops.push({ x: -40, y: -40, w: innerWidth + 80, h: innerHeight + 80 });
   o.r -= extra;
   const k = JSON.stringify(o);
@@ -53,7 +53,7 @@ function sendLayout(extra = 0) { // extra: на сколько панель ши
 }
 addEventListener('resize', () => { if (!booted) return; closePop(); shotEnd(); dockPlace(); mark(); sendLayout(); fitWid(); splitDraw(); fx(); });
 let pop = null, popKey = '';
-function closePop() { if (!pop) return; pop.remove(); pop = null; popKey = ''; clearInterval(perfT); document.querySelectorAll('.ib.on').forEach(e => e.classList.remove('on')); sendLayout(); }
+function closePop() { if (!pop) return; if (popKey === 'ext') extGone(); pop.remove(); pop = null; popKey = ''; clearInterval(perfT); document.querySelectorAll('.ib.on').forEach(e => e.classList.remove('on')); sendLayout(); }
 function openPop(key, at, width, kids, cls = '') {
   const same = popKey === key; closePop();
   if (same) return null;
@@ -69,7 +69,7 @@ function openPop(key, at, width, kids, cls = '') {
 const popW = () => Math.min(innerWidth - 16, Math.round(320 * S.scale / 100)); // окно растёт вместе с размером интерфейса
 const under = (btn, w) => { const r = btn.getBoundingClientRect(); return { x: r.right - w, y: r.bottom + 6 }; };
 addEventListener('pointerdown', e => { if (pop && !pop.contains(e.target) && !e.target.closest('[data-pop],#omni,.search')) closePop(); }, true);
-addEventListener('blur', closePop);
+addEventListener('blur', () => { if (popKey !== 'ext') closePop(); }); // щелчок внутри окошка расширения его не закрывает
 // Окно получает фокус программно: не подсвечивать первую кнопку, пока человек сам не нажал Tab
 let tabKey = 0;
 addEventListener('keydown', e => { if (e.key === 'Tab') tabKey = Date.now(); }, true);
@@ -280,11 +280,11 @@ const ON = {
   init(m) {
     const old = m.settings;
     if (!old.v || old.v < 2) for (const k of ['theme', 'veil', 'gap', 'radius', 'anim', 'speed', 'flow', 'clock', 'wall', 'custom', 'customDark', 'angle']) delete old[k]; // оформление версии 1.0 начинаем заново
-    S = { ...DEF, ...old, v: 7 }; upgrade(old); if ((old.v || 1) < 6) { S.fx = true; S.memLimit = 1024; } delete S.sleepMin; if ((old.v || 1) < 4) S.rail = true; if ((old.v || 1) < 3) { S.clock = 'none'; if (/^\s*tenseim\s*$/i.test(S.greet)) S.greet = ''; } // время теперь показывает виджет в углу
+    S = { ...DEF, ...old, v: 8 }; upgrade(old); if ((old.v || 1) < 8) { if (!S.memLimit || S.memLimit > 512) S.memLimit = 512; if (S.saver === 'off') S.saver = 'max'; } // один раз: с выключенной экономией браузер занимал больше 800 МБ if ((old.v || 1) < 6) { S.fx = true; S.memLimit = 512; } delete S.sleepMin; if ((old.v || 1) < 4) S.rail = true; if ((old.v || 1) < 3) { S.clock = 'none'; if (/^\s*tenseim\s*$/i.test(S.greet)) S.greet = ''; } // время теперь показывает виджет в углу
     S.custom = [...S.custom]; if (!FONTS[S.font]) S.font = DEF.font;
-    marks = m.bookmarks || []; if ((old.v || 1) < 7) pickTiles(); favs = new Set(m.favs); animePics = new Map(Object.entries(m.anime)); version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 7) send('settings', { data: S }); animeAsk(picId()); greetStart(m.hello);
+    marks = m.bookmarks || []; if ((old.v || 1) < 7) pickTiles(); favs = new Set(m.favs); animePics = new Map(Object.entries(m.anime)); version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 8) send('settings', { data: S }); animeAsk(picId()); greetStart(m.hello);
   },
-  tabs(m) { T = m; drawTabs(); drawAddr(); drawStage(); hereSites(); drawShield(); splitDraw(); bPip.hidden = !cur()?.audio; }, shield(m) { shieldId = m.id; if (m.fresh) { again = '?1'; apply(); } if (S.shieldOff.length) shieldSend(); },
+  tabs(m) { T = m; drawTabs(); drawAddr(); drawStage(); hereSites(); drawShield(); splitDraw(); bPip.hidden = !cur()?.audio; }, shield(m) { shieldId = m.id; if (m.fresh) { again = '?1'; apply(); } if (S.shieldOff.length || m.fresh) shieldSend(); },
   bookmarks(m) { marks = m.list; drawAddr(); drawSites(); fillTiles(); if (cur()?.url === 'tensei:bookmarks') drawBookmarks(); },
   suggest(m) { sugMain(m); sugHome?.(m); },
   history(m) { fillHistory(m.list); },

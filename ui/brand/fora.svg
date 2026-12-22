@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" role="img" aria-label="FORA Swift">
+<defs>
+ <linearGradient id="tail" x1="626" y1="507" x2="683" y2="595" gradientUnits="userSpaceOnUse"><stop stop-color="#03183f"/><stop offset=".32" stop-color="#003374"/><stop offset=".84" stop-color="#00b6e4"/><stop offset="1" stop-color="#00ecfa"/></linearGradient>
+ <linearGradient id="split" x1="627" y1="516" x2="665" y2="594" gradientUnits="userSpaceOnUse"><stop stop-color="#011636" stop-opacity="0"/><stop offset=".42" stop-color="#04366f" stop-opacity=".48"/><stop offset="1" stop-color="#00ccef"/></linearGradient>
+ <radialGradient cx="0" cy="0" r="1" id="body" gradientUnits="userSpaceOnUse" gradientTransform="translate(765 465) rotate(-23) scale(206 88)"><stop stop-color="#00ffff"/><stop offset=".44" stop-color="#00e8f4"/><stop offset=".84" stop-color="#008ba5"/><stop offset="1" stop-color="#004d70"/></radialGradient>
+ <linearGradient id="side" gradientUnits="userSpaceOnUse" x1="607" x2="765" y1="449" y2="470"><stop stop-color="#eaffff"/><stop offset=".13" stop-color="#00eefa"/><stop offset=".36" stop-color="#00c9e6" stop-opacity=".18"/><stop offset=".88" stop-color="#00c9e6" stop-opacity="0"/></linearGradient>
+ <radialGradient cx="0" cy="0" r="1" id="wing" gradientUnits="userSpaceOnUse" gradientTransform="translate(861 247) rotate(-23) scale(348 154)"><stop stop-color="#02fffc"/><stop offset=".48" stop-color="#00eefa"/><stop offset=".79" stop-color="#00b7ca"/><stop offset=".89" stop-color="#0097b0"/><stop offset="1" stop-color="#00eefa"/></radialGradient>
+ <radialGradient cx="0" cy="0" r="1" id="bend" gradientUnits="userSpaceOnUse" gradientTransform="translate(760 428) rotate(7) scale(245 109)"><stop stop-color="#00faff"/><stop offset=".7" stop-color="#04f9ff" stop-opacity=".86"/><stop offset="1" stop-color="#00dfef" stop-opacity="0"/></radialGradient>
+ <linearGradient id="neck" gradientUnits="userSpaceOnUse" x1="946" y1="377" x2="973" y2="419"><stop stop-color="#0092a4"/><stop offset=".34" stop-color="#00ffff"/><stop offset=".68" stop-color="#00e8f9"/><stop offset="1" stop-color="#007790"/></linearGradient>
+ <linearGradient id="shine"><stop stop-color="#00f5ff"/><stop offset=".27" stop-color="#00f7ff"/><stop offset=".57" stop-color="white"/><stop offset=".78" stop-color="#e1ffff"/><stop offset="1" stop-color="#01d9ec"/></linearGradient>
+ <linearGradient id="tip" x1="987" y1="360" x2="922" y2="401" gradientUnits="userSpaceOnUse"><stop stop-color="#067587"/><stop offset="1" stop-color="#0dfdff" stop-opacity="0"/></linearGradient>
+</defs>
+<g transform="translate(-452 -96)">
+ <path fill="url(#tail)" d="M456 717 562 551Q610 475 796 469C756 474 720 482 685 522Q584 641 561 701Q577 632 593 600C555 611 502 665 456 717Z"/>
+ <path fill="url(#split)" d="M456 717 561 553Q597 509 654 497Q617 523 593 600C555 611 502 665 456 717Z"/>
+ <path fill="#00d9f9" d="M561 701C580 645 671 531 697 510Q601 625 561 701M456 717 561 553 509 636Z"/>
+ <path id="breast" fill="url(#body)" d="M546 578C637 406 701 399 901 375L958 389Q931 445 876 459C798 483 610 450 546 578Z"/>
+ <path fill="url(#side)" d="M546 578C637 406 701 399 901 375L958 389Q931 445 876 459C798 483 610 450 546 578Z"/>
+ <path fill="url(#wing)" d="M475 447C581 283 869 156 1088 114C1005 147 853 258 866 330C871 360 914 378 973 356L945 402C814 334 574 326 475 447Z"/>
+ <path fill="url(#bend)" d="M475 447C581 283 869 156 1088 114C1005 147 853 258 866 330C871 360 914 378 973 356L945 402C814 334 574 326 475 447Z"/>
+ <path fill="url(#tip)" d="M867 330Q884 384 973 356L945 402Q898 377 867 330Z"/>
+ <path fill="url(#shine)" d="M475 447C574 326 814 334 945 402C818 329 566 325 475 447Z"/>
+ <path fill="url(#shine)" d="M867 330C852 258 1005 147 1088 114C993 153 852 249 867 330Z"/>
+
+ <path fill="url(#neck)" d="M869 461C930 446 933 416 970 357Q997 350 1023 369Q1041 374 1053 382C987 369 974 418 907 450Q892 457 869 461Z"/>
+ <path fill="url(#shine)" d="M546 578C610 450 798 483 876 459C801 477 621 442 546 578Z"/>
+</g></svg>

@@ -47,7 +47,7 @@ function siteForm(btnEl, edit) {
 
 // ---------- щит ----------
 let shieldId = '';
-const shieldSend = () => { try { if (shieldId && chrome.runtime?.sendMessage) return chrome.runtime.sendMessage(shieldId, { off: S.shieldOff }); } catch { } return Promise.resolve(); };
+const shieldSend = () => send('shieldOff', { off: S.shieldOff });
 const offHere = h1 => S.shieldOff.some(d => h1 === d || h1.endsWith('.' + d));
 const bShield = h('button', { type: 'button', id: 'shield', 'data-pop': 1, 'aria-label': 'Блокировка рекламы', onclick: () => shieldPop() }, icon('shield'));
 $('star').before(bShield);

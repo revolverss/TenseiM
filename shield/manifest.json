@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "TenseiM Shield",
-  "version": "2.0",
+  "version": "2.1",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA+DWbfZsAj1vidWn4Qa8KaYfB7VvOZfT7dLxR8hHWaY4ujWEw7vBZXpy0tIfrC4JEjPWQDyktZ2+U2fY32XQZOPKt3IuQatwqICvoJ8cQyrRftEMj2dwOfpqfrVvTkfpKgVCRThO4tUSdIHqd1dxRRsPdqvMp8bea8WqWxufmYRzfQNwTSfpa9ssX1aihKBr80uI1ppvLObfUZ0lqboomM5U11rVOeQ2JUXLPgcOKmoZOp4AaLRYrIZew8AEkeJzUvFZFDnttCSil/gBkb8vucpbXn2Vefd8fFnEtcNG54G9ZHdI144Q0iL/hraH1BmPKjN2e6/oVe5qfFhFaASMvVQIDAQAB",
   "description": "Блокировщик рекламы TenseiM. Запросы режет сам движок, скрипты работают только там, где без них нельзя.",
   "permissions": ["declarativeNetRequest", "scripting", "storage"],
   "host_permissions": ["<all_urls>"],
   "background": { "service_worker": "bg.js" },
-  "externally_connectable": { "matches": ["https://ui.tenseim.invalid/*"] },
+  "externally_connectable": { "ids": ["ojagicgijihialjocbdnmcihoaboockp"] },
   "web_accessible_resources": [{ "resources": ["stub.js"], "matches": ["<all_urls>"] }],
   "declarative_net_request": { "rule_resources": [{ "id": "ads", "enabled": true, "path": "rules.json" }] }
 }
