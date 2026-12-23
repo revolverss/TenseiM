@@ -74,7 +74,7 @@ namespace TenseiM
         void OpenUi()
         {
             if (IsDisposed || ui == null || ui.CoreWebView2 == null || uiAlive) return;
-            string to = UiHome + "index.html";
+            string to = UiHome + "index.html?v=" + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version; // у каждой версии свои адреса, чтобы не взять старые файлы из кэша
 #if TEST
             int lose; if (int.TryParse(Environment.GetEnvironmentVariable("TENSEIM_LOSE"), out lose) && uiOpens++ < lose) { lostNavigation = true; to = "about:blank"; } else lostNavigation = false;
 #endif

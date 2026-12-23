@@ -207,7 +207,7 @@ function fx() {
   if (!on || !hero) { liveStop(); return; }
   const id = picId(), W = hero.clientWidth || innerWidth, H = hero.clientHeight || innerHeight, key = [id, W, H, game(), palette().c[0]].join();
   if (key !== liveKey || !liveCv?.isConnected) {
-    liveStop(); liveKey = key; const q = Math.min(1, 1600 / W); liveCv = h('canvas', { class: 'live', width: Math.round(W * q), height: Math.round(H * q) }); hero.prepend(liveCv); liveW = new Worker('livew.js'); liveW.onerror = e => { console.error(e.message); liveStop(); };
+    liveStop(); liveKey = key; const q = Math.min(1, 1600 / W); liveCv = h('canvas', { class: 'live', width: Math.round(W * q), height: Math.round(H * q) }); hero.prepend(liveCv); liveW = new Worker('livew.js' + location.search); liveW.onerror = e => { console.error(e.message); liveStop(); };
     const off = liveCv.transferControlToOffscreen(); liveW.postMessage({ canvas: off, scene: animePics.has(id) ? { ...SCENES[id], w: null } : SCENES[id] || SCENES.own, wall: new URL(picUrl(id), location.href).href, c: palette().c, speed: S.speed / 100 }, [off]);
   }
   liveW.postMessage({ run: focused && !document.hidden });

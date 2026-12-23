@@ -23,7 +23,7 @@ function playSplash(away) {
   if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   let x = 5; const glyphs = GLYPHS.map(([d, a2, w]) => { const r = [d, a2, x]; x += w + 17; return r; });
   return new Promise(done => {
-    let over = false; const w = new Worker('splashw.js'), skip = () => w.postMessage({ skip: 1 }), key = e => { e.preventDefault(); e.stopPropagation(); skip(); };
+    let over = false; const w = new Worker('splashw.js' + location.search), skip = () => w.postMessage({ skip: 1 }), key = e => { e.preventDefault(); e.stopPropagation(); skip(); };
     const end = () => {
       if (over) return; over = true; clearTimeout(guard); removeEventListener('keydown', key, true); w.terminate(); greeted();
       splashOn = null; sendLayout(); fx(); const bye = () => { box.remove(); if (cur()?.url === '') document.querySelector('.search input')?.focus(); done(); };

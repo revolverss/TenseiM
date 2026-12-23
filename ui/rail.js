@@ -22,10 +22,13 @@ function drawSites(force) {
   // Значка ещё нет: две буквы и свой цвет, чтобы закладки не путались, а сам значок берём с сайта
   const none = [];
   for (const e of sitesBox.querySelectorAll('.site')) {
-    const l = e.querySelector('.fav b:not(.own)'), k = host(e.o.u); if (!l || !k) continue; const n = k.replace(/\.[^.]*$/, '').split('.').pop() || k;
-    l.textContent = n.slice(0, 2); l.className = 'two'; l.style.setProperty('--hue', ([...k].reduce((s, c) => Math.imul(s ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261) >>> 9) % 360); if (!favs.has(k)) none.push(e.o.u);
+    const l = e.querySelector('.fav b:not(.own)'), k = host(e.o.u); if (!l || !k) continue; twoLetters(l, k); if (!favs.has(k)) none.push(e.o.u);
   }
   if (none.length) { clearTimeout(drawSites.ask); drawSites.ask = setTimeout(() => send('favLoad', { urls: none, auto: true }), 4000); }
+}
+function twoLetters(l, k) {
+  const n = k.replace(/\.[^.]*$/, '').split('.').pop() || k; l.textContent = n.slice(0, 2); l.className = 'two';
+  l.style.setProperty('--hue', ([...k].reduce((s, c) => Math.imul(s ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261) >>> 9) % 360);
 }
 function hereSites() { const c = host(cur()?.url || ''), open = new Set(T.list.map(t => host(t.url))); sitesBox.querySelectorAll('.site').forEach(e => { const k = host(e.o.u); e.classList.toggle('here', k === c); e.classList.toggle('open', open.has(k)); }); }
 function dragSite(e) { // порядок меняется перетаскиванием

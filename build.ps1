@@ -47,4 +47,7 @@ foreach ($d in 'ui', 'shield', 'tor') {
     New-Item -ItemType Directory -Force "$out\$d" | Out-Null
     Copy-Item "$r\$d\*" "$out\$d" -Recurse -Force -Exclude get.ps1
 }
+# В адреса скриптов и стилей добавляется версия, иначе после обновления браузер может взять старые из кэша
+$v = [regex]::Match([IO.File]::ReadAllText("$r\src\TenseiM.cs"), "AssemblyVersion\(""([\d.]+)").Groups[1].Value; $page = "$out\ui\index.html"
+[IO.File]::WriteAllText($page, [regex]::Replace([IO.File]::ReadAllText($page), "(?<=(href|src)="")([\w-]+\.(css|js))(?="")", ('$0?v=' + $v)))
 "Готово: $out\TenseiM.exe"

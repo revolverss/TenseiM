@@ -105,6 +105,7 @@ function drawBookmarks() {
   let q = ''; const box = h('div', { class: 'bgrid', id: 'books' }), draw = () => {
     const l = marks.filter(m => (m.u + ' ' + m.t + ' ' + (m.n || '')).toLowerCase().includes(q.toLowerCase()));
     box.replaceChildren(...l.map(m => h('div', { class: 'bcard', tabIndex: 0, title: m.u, onclick: () => send('newTab', { url: m.u }), onkeydown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) send('newTab', { url: m.u }); } }, markIcon(m), h('div', { class: 'main' }, h('div', {}, m.n || m.t || m.u), h('div', { class: 'sub' }, host(m.u))), pinBtn(m.u), ib('brush', 'Изменить', e => { e.stopPropagation(); tileForm(e.currentTarget, m); }), ib('x', 'Удалить закладку', e => { e.stopPropagation(); unmark(m.u); }))));
+    box.querySelectorAll('.bcard .fav b:not(.own)').forEach(b => { const k = host(b.closest('.bcard').title); if (k) twoLetters(b, k); });
     if (!l.length) box.replaceChildren(blank('star', marks.length ? 'Ничего не нашлось' : 'Закладок пока нет', marks.length ? 'Попробуй другой запрос.' : 'Открой сайт и нажми значок закладки в адресной строке или Ctrl+D.'));
   }, count = () => marks.length ? plural(marks.length, 'сайт', 'сайта', 'сайтов') : '';
   bookFill = () => { const p = box.closest('.page'), y = p.scrollTop; keepFocus(box, draw); p.scrollTop = y; put($('psub'), count()); }; draw();

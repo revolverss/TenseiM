@@ -182,9 +182,13 @@ function homePage(t) {
 // ---------- настройки ----------
 let tab = 'themes';
 const opt = (name, hint, ctl) => h('div', { class: 'opt' }, h('div', {}, name, hint ? h('div', { class: 'sub' }, hint) : null), ctl);
-const sw = (k, name, hint) => opt(name, hint, h('button', { class: 'sw', type: 'button', role: 'switch', 'aria-checked': String(S[k]), 'aria-label': name, onclick: e => { const b = e.currentTarget; set(k, !S[k], true); b.setAttribute('aria-checked', S[k]); } }));
-const seg = (k, name, hint, o, again) => opt(name, hint, h('div', { class: 'seg gb' }, Object.entries(o).map(([v, l]) => h('button', { type: 'button', class: 'g' + (String(S[k]) === v ? ' on' : ''), 'aria-pressed': String(String(S[k]) === v), onclick: e => { const me = e.currentTarget; set(k, typeof DEF[k] === 'number' ? +v : v, true); if (again) return drawSettings(false); me.parentNode.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b === me); b.setAttribute('aria-pressed', b === me); }); } }, l))));
-const rng = (k, name, hint, min, max, step, f) => { const out = h('output', {}, f(S[k])); return opt(name, hint, h('div', { class: 'rng' }, h('input', { type: 'range', min, max, step, value: S[k], 'aria-label': name, oninput: e => { out.textContent = f(+e.target.value); if (k !== 'scale') set(k, +e.target.value, true); }, onchange: e => set(k, +e.target.value, true) }), out)); };
+// Тонкие настройки почти никто не трогает. В разделе они видны, только если значение уже изменено: чужой вид не ломается, а список короче.
+const RARE = new Set('clock redraw duo warm tabFill tabH gap tileLines tileHover tileIcon tileGap tileCols tileAdd widLive splashSpeed splashHold lineAll lineAng lineDir lineCount lineLen lineBase lineEase lineEco'.split(' ')), touched = new Set();
+const usual = k => { const p = k.startsWith('line') ? LINES[S.lineKind]?.[1] : k.startsWith('tile') ? TILE_SETS.find(([, o]) => ['tileView', 'tileTint'].every(x => o[x] === S[x]))?.[1] : null; return p && k in p ? p[k] : DEF[k]; };
+const rare = (k, row) => { if (!RARE.has(k)) return row; if (S[k] !== usual(k)) touched.add(k); return touched.has(k) ? row : null; };
+const sw = (k, name, hint) => rare(k, opt(name, hint, h('button', { class: 'sw', type: 'button', role: 'switch', 'aria-checked': String(S[k]), 'aria-label': name, onclick: e => { const b = e.currentTarget; set(k, !S[k], true); b.setAttribute('aria-checked', S[k]); } })));
+const seg = (k, name, hint, o, again) => rare(k, opt(name, hint, h('div', { class: 'seg gb' }, Object.entries(o).map(([v, l]) => h('button', { type: 'button', class: 'g' + (String(S[k]) === v ? ' on' : ''), 'aria-pressed': String(String(S[k]) === v), onclick: e => { const me = e.currentTarget; set(k, typeof DEF[k] === 'number' ? +v : v, true); if (again) return drawSettings(false); me.parentNode.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b === me); b.setAttribute('aria-pressed', b === me); }); } }, l)))));
+const rng = (k, name, hint, min, max, step, f) => { const out = h('output', {}, f(S[k])); return rare(k, opt(name, hint, h('div', { class: 'rng' }, h('input', { type: 'range', min, max, step, value: S[k], 'aria-label': name, oninput: e => { out.textContent = f(+e.target.value); if (k !== 'scale') set(k, +e.target.value, true); }, onchange: e => set(k, +e.target.value, true) }), out))); };
 const btn = (t, fn) => h('button', { class: 'btn', type: 'button', onclick: fn }, t);
 const px = v => v + ' px', pc = v => v + '%';
 const wallCard = id => { const on = picId() === id, b = h('button', { type: 'button', class: 'theme win' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: e => pickWall(id, e) }, h('i'), h('span', {}, picName(id))); b.firstChild.style.backgroundImage = `url("${picUrl(id, '-s')}")`; return b; };
@@ -209,7 +213,7 @@ const SECT = {
   look: ['layout', 'Панели', () => [
     seg('tabsPos', 'Вкладки', '', { left: 'Слева', right: 'Справа', top: 'Сверху' }, true), sw(S.tabsPos === 'top' ? 'tabIcons' : 'compact', 'Только значки вкладок', 'Название и крестик видны при наведении. Двойной щелчок тоже закрывает вкладку.'), sw('railMarks', 'Закладки на боковой линии', 'Показывать значки закладок под своими сайтами.'),
     sw('barArt', 'Узор темы на верхней панели', 'У каждой темы свой рисунок и цвета.'),
-    rng('sideW', 'Ширина панели вкладок', '', 170, 340, 2, px), rng('veil', 'Плотность панелей', 'Чем меньше, тем виднее обои под ними.', 20, 100, 2, pc),
+    S.tabsPos === 'top' ? null : rng('sideW', 'Ширина панели вкладок', '', 170, 340, 2, px), rng('veil', 'Плотность панелей', 'Чем меньше, тем виднее обои под ними.', 20, 100, 2, pc),
     rng('scale', 'Размер интерфейса', '', 85, 130, 5, pc),
     seg('font', 'Шрифт заголовков и часов', '', Object.fromEntries(Object.entries(FONTS).map(([k, f]) => [k, f[0]]))),
     seg('wins', 'Кнопки окна', 'Свернуть, развернуть и закрыть.', { capsule: 'Капсула', lights: 'Огоньки', plain: 'Во всю высоту' }), sw('duo', 'Двухцветные значки', 'Вторая линия значков окрашена в цвет темы.'), sw('btnMode', 'Кнопка режима вверху', ''), sw('btnPerf', 'Кнопка нагрузки вверху', ''), sw('btnDl', 'Кнопка загрузок вверху', ''), sw('hud', 'Датчики в Game-режиме', 'Процессор и память под списком вкладок.')]],
@@ -221,7 +225,7 @@ const SECT = {
   home: ['home', 'Стартовая', () => [
     seg('startup', 'При запуске', '', { restore: 'Прошлые вкладки', new: 'Новая вкладка' }), seg('engine', 'Поиск', '', ENGINES),
     seg('logo', 'Логотип TenseiM', '', { line: 'Линии', bold: 'Плотный', thin: 'Тонкий', none: 'Без логотипа' }), seg('clock', 'Часы в карточке', 'Отдельно от виджетов в углах.', { digits: 'Цифры', ring: 'Кольцо', none: 'Без часов' }), opt('Своя надпись', 'Ник или фраза под логотипом.', h('input', { class: 'field short', type: 'text', maxLength: 40, value: S.greet, placeholder: 'Пусто', 'aria-label': 'Своя надпись', oninput: e => set('greet', e.target.value, true) })),
-    sw('card', 'Стеклянная карточка', 'Выключи, чтобы часы и поиск лежали прямо на обоях.'), rng('glass', 'Плотность карточки', '', 10, 95, 5, pc), seg('cardPos', 'Положение', '', { left: 'Слева', center: 'По центру', right: 'Справа' }), rng('cardW', 'Ширина карточки', '', 380, 860, 20, px),
+    sw('card', 'Стеклянная карточка', 'Выключи, чтобы часы и поиск лежали прямо на обоях.'), S.card ? rng('glass', 'Плотность карточки', '', 10, 95, 5, pc) : null, seg('cardPos', 'Положение', '', { left: 'Слева', center: 'По центру', right: 'Справа' }), rng('cardW', 'Ширина карточки', '', 380, 860, 20, px),
     sw('corner', 'Игровой уголок', 'Раздачи, скидки и новинки под плитками. Обновляется раз в три часа с Epic Games, Steam и GamerPower, цены для региона Windows.'), ...splashSect()]],
   widget: ['clock', 'Виджеты', () => widSect()],
   speed: ['gauge', 'Скорость', () => [
