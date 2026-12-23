@@ -2,7 +2,7 @@
 // Профили, синхронизация и вход по почте. Данные и ключи держит браузер, здесь только показ.
 let who = { me: 'main', list: [] }, syn = { on: false, devs: [], exts: [], clouds: [] }, acc = { step: 'form', mail: '' };
 let whoPage = 'main', whoDev = '', whoForm = null, synPick = 0, synJoin = false, synText = '', synSay = '', synAnew = false, synMine = null, synShow = '', accReg = true, whoT = 0, whoAsk = false;
-const HUES = ['Голубой', 'Оранжевый', 'Мятный', 'Розовый', 'Сиреневый', 'Жёлтый', 'Красный', 'Бирюзовый'], FACES = ['', 'game', 'spark', 'moon', 'brush', 'star', 'mask', 'sound', 'home', 'code'];
+const HUES = ['Голубой', 'Оранжевый', 'Мятный', 'Розовый', 'Сиреневый', 'Жёлтый', 'Красный', 'Бирюзовый'], FACES = ['', 'game', 'spark', 'moon', 'brush', 'star', 'mask', 'sound', 'home', 'code'], FACE_N = { game: 'Геймпад', spark: 'Искра', moon: 'Луна', brush: 'Кисть', star: 'Звезда', mask: 'Маска', sound: 'Звук', home: 'Дом', code: 'Код' };
 const meNow = () => who.list.find(x => x.id === who.me) || { id: 'main', name: 'Основной', hue: 0, pic: 'spark' };
 const face = (o, cls = '') => h('i', { class: 'ava ' + cls, 'data-h': o.hue, 'aria-hidden': 'true' }, o.pic === 'photo' && o.img ? h('img', { src: o.img, alt: '', draggable: false }) : o.pic && o.pic !== 'photo' ? icon(o.pic) : (o.name.trim()[0] || '?').toUpperCase());
 const ago = at => { const s = Math.max(0, Math.round((Date.now() - at) / 1000)); return !at ? 'ещё не было' : s < 10 ? 'только что' : s < 60 ? plural(s, 'секунду', 'секунды', 'секунд') + ' назад' : s < 3600 ? plural(Math.round(s / 60), 'минуту', 'минуты', 'минут') + ' назад' : s < 86400 ? plural(Math.round(s / 3600), 'час', 'часа', 'часов') + ' назад' : s < 86400 * 30 ? plural(Math.round(s / 86400), 'день', 'дня', 'дней') + ' назад' : new Date(at).toLocaleDateString('ru', { day: 'numeric', month: 'long', year: 'numeric' }); };
@@ -78,7 +78,7 @@ function whoFormEl(fresh, done) {
   const pick = (cls, list, get, put, make) => { const box = h('div', { class: cls, role: 'group' }); const fill = () => box.replaceChildren(...list.map((x, i) => { const b = make(x, i), on = get() === (cls === 'hues' ? i : x); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.onclick = () => { put(cls === 'hues' ? i : x); fill(); see(); ownFill(); }; return b; })); fill(); box.redo = fill; return box; };
   const inp = h('input', { class: 'field', type: 'text', maxLength: 30, placeholder: fresh ? 'Например, Учёба' : 'Имя профиля', 'aria-label': 'Имя профиля', value: f.name, oninput: e => { f.name = e.target.value; see(); }, onkeydown: e => { if (e.key === 'Enter') go(); } });
   const go = () => { send(fresh ? 'whoNew' : 'whoSet', { name: f.name, hue: f.hue, pic: f.pic, img: f.pic === 'photo' ? crop ? crop.out() : f.img : '' }); done(); };
-  const faces = pick('faces', FACES, () => f.pic, v => { f.pic = v; }, x => h('button', { type: 'button', class: 'g', 'aria-label': x ? 'Значок' : 'Первая буква имени', title: x ? 'Значок' : 'Первая буква имени' }, x ? icon(x) : 'Аа')); see(); ownFill(); setTimeout(() => inp.focus());
+  const faces = pick('faces', FACES, () => f.pic, v => { f.pic = v; }, x => h('button', { type: 'button', class: 'g', 'aria-label': FACE_N[x] || 'Первая буква имени', title: FACE_N[x] || 'Первая буква имени' }, x ? icon(x) : 'Аа')); see(); ownFill(); setTimeout(() => inp.focus());
   return h('div', { class: 'who-form' }, prev, inp, pick('hues', HUES, () => f.hue, v => { f.hue = v; }, (n, i) => h('button', { type: 'button', 'data-h': i, class: 'ava', title: n, 'aria-label': n })), faces, own,
     fresh ? h('p', { class: 'sub' }, 'Откроется в новом окне. Закладки, история, входы на сайты и тема у него свои.') : null, main(btn(fresh ? 'Создать' : 'Сохранить', go)));
 }
@@ -133,7 +133,7 @@ const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.fl
 function accPage() { accLast = ''; clearInterval(accT); const c = h('div', { class: 'card acc', id: 'accCard' }); setTimeout(() => { send('sync'); accDraw(); }); return h('div', { class: 'page hero left' }, c); }
 function accDraw() {
   const c = $('accCard'); if (!c) return; clearInterval(accT);
-  const say = acc.error || synSay, warn = h('p', { class: 'extwarn', role: 'alert' }, sayIt(say)), field = (id, name, props) => [h('label', { for: id }, name), h('input', { class: 'field', id, ...props })]; let kids, foc = '';
+  const say = acc.error || (acc.step === 'form' || acc.step === 'code' ? '' : synSay), warn = h('p', { class: 'extwarn', role: 'alert' }, sayIt(say)), field = (id, name, props) => [h('label', { for: id }, name), h('input', { class: 'field', id, ...props })]; let kids, foc = '';
   if (acc.step === 'code') {
     const cells = h('span', { class: 'cells', 'aria-hidden': 'true' }, Array.from({ length: 6 }, () => h('i'))), left = h('span', {}), again = btn('', () => send('accAgain'));
     const inp = h('input', { id: 'accCode', inputMode: 'numeric', autocomplete: 'one-time-code', maxLength: 12, 'aria-label': 'Код из письма, шесть цифр', disabled: acc.busy || acc.dead, oninput: () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); fill(); if (inp.value.length === 6) send('accCode', { code: inp.value }); }, onfocus: () => fill(), onblur: () => fill() });
@@ -153,7 +153,7 @@ function accDraw() {
       h('p', { class: 'left' }, accReg ? 'Пароль не покидает этот компьютер, поэтому восстановить его нельзя. Запиши его.' : 'Почта и пароль те же, что на первом компьютере.'), warn, main(h('button', { type: 'submit', class: 'btn', disabled: acc.busy }, acc.busy ? 'Отправляю письмо…' : 'Получить код')));
     kids = [h('h1', {}, accReg ? 'Регистрация' : 'Вход'), h('p', {}, accReg ? 'Аккаунт нужен, чтобы закладки, история и темы совпадали на твоих компьютерах.' : 'Подключи этот компьютер к своему аккаунту TenseiM.'), f, h('button', { type: 'button', class: 'link', onclick: () => { accReg = !accReg; acc.error = ''; accMailText = $('accMail').value; accDraw(); } }, accReg ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Регистрация')]; foc = accMailText ? 'accWord' : 'accMail';
   }
-  const keep = c.querySelector('#accWord')?.value; c.replaceChildren(logo(), ...kids); if (acc.step === 'form' && keep && $('accWord') && acc.error) $('accWord').value = keep;
+  const keep = c.querySelector('#accWord')?.value; c.replaceChildren(logo(), ...kids); if (acc.step === 'form' && keep && $('accWord')) $('accWord').value = keep;
   const step = acc.step + acc.busy + !!acc.error; if (foc && step !== accLast) $(foc)?.focus(); accLast = step; decorate(c);
 }
 

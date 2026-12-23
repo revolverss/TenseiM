@@ -11,10 +11,13 @@ const extTake = url => { extText = url; send('extFind', { text: url }); extOpenS
 
 function extTap() {
   const add = extInStore(), on = extS.list.filter(x => x.on), row = x => {
-    const b = h('button', { type: 'button', class: 'mi g', onclick: () => x.popup ? extShow(x.id) : x.options ? (closePop(), send('extPage', { ext: x.id })) : toast('Это расширение работает само, без своего окошка') }, extIcon(x), h('span', {}, x.name)); return b;
+    const b = h('button', { type: 'button', class: 'mi g', onclick: () => x.wait ? toast('Спит, пока включён встроенный VPN') : x.popup ? extShow(x.id) : x.side ? (closePop(), extSide(x)) : x.options ? (closePop(), send('extPage', { ext: x.id })) : toast('Это расширение работает само, без своего окошка') }, extIcon(x), h('span', {}, x.name)); return b;
   };
   if (openPop('exts', under(bExt, popW()), popW(), [add ? item('plus', 'Добавить это расширение', () => extTake(add)) : null, ...on.map(row), !on.length && !add ? h('p', { class: 'sub extnone' }, 'Все расширения выключены.') : null, sep(), item('gear', 'Управлять расширениями', extOpenSet)].filter(Boolean), 'extlist')) bExt.classList.add('on');
 }
+
+// Боковая панель расширения открывается в боковом окне
+const extSide = x => { const u = `chrome-extension://${x.id}/${x.side}`; if (!dockBox.hidden && dockUrl === u) dockHide(); else dockOpen(u, x.name); };
 
 // ---------- окошко: рамка своя, внутри вырез, под которым лежит страница расширения ----------
 function extShow(id) {
@@ -36,8 +39,8 @@ const extCan = x => [x.all ? 'Видеть и менять всё на любы�
 const extRights = x => { const l = extCan(x); return l.length ? h('ul', { class: 'extcan' }, l.map(t => h('li', {}, t))) : h('p', { class: 'sub' }, 'Особых прав не просит.'); };
 function extCard(x) {
   const more = extMore === x.id;
-  return h('div', { class: 'extcard' }, extIcon(x), h('div', { class: 'extmid' }, h('b', {}, x.name), h('small', {}, x.ver), h('p', { class: 'sub' }, x.about), x.warn ? h('p', { class: 'extwarn' }, x.warn) : null, more ? extRights(x) : null,
-    h('div', { class: 'extacts' }, btn(more ? 'Скрыть права' : 'Что ему можно', () => { extMore = more ? '' : x.id; drawSettings(false); }), x.options && x.on ? btn('Настройки', () => send('extPage', { ext: x.id })) : null, twice('Удалить', () => send('extDrop', { ext: x.id })))),
+  return h('div', { class: 'extcard' }, extIcon(x), h('div', { class: 'extmid' }, h('b', {}, x.name), h('small', {}, x.ver), h('p', { class: 'sub' }, x.about), x.wait ? h('p', { class: 'extwarn' }, 'Спит: включён встроенный VPN, а два сразу работать не могут. Проснётся, когда ты его выключишь.') : null, x.warn ? h('p', { class: 'extwarn' }, x.warn) : null, more ? extRights(x) : null,
+    h('div', { class: 'extacts' }, btn(more ? 'Скрыть права' : 'Что ему можно', () => { extMore = more ? '' : x.id; drawSettings(false); }), x.side && x.on && !x.wait ? btn('Открыть сбоку', () => extSide(x)) : null, x.options && x.on ? btn('Настройки', () => send('extPage', { ext: x.id })) : null, twice('Удалить', () => send('extDrop', { ext: x.id })))),
     h('button', { class: 'sw', type: 'button', role: 'switch', 'aria-checked': String(x.on), 'aria-label': x.name, onclick: () => send('extOn', { ext: x.id, on: !x.on }) }));
 }
 function extAsk(x) {
@@ -51,7 +54,7 @@ function extSect() {
   return [opt('Магазин Chrome', 'Открой страницу расширения и нажми значок пазла наверху. Или вставь ссылку сюда.', btn('Открыть магазин', () => send('newTab', { url: 'https://chromewebstore.google.com/?hl=ru' }))),
     h('div', { class: 'extadd' }, f, b), h('p', { class: 'sub extsay', id: 'extSay', role: 'status' }, extS.say), extS.ask ? extAsk(extS.ask) : null, ...extS.list.map(extCard),
     extS.list.length ? opt('Обновления расширений', 'Сами они не обновляются. Новую версию, которой нужны новые права, TenseiM без вопроса не поставит.', (u => (u.disabled = extS.busy, u))(btn('Проверить обновления', () => send('extUpd')))) : null,
-    h('p', { class: 'sub extnote' }, 'В приватных вкладках расширения не работают. Чужие VPN и прокси TenseiM не ставит: они увели бы сайты мимо встроенного VPN. Не ставятся и те, что управляют другими расширениями, приватностью или самими вкладками.')];
+    h('p', { class: 'sub extnote' }, 'Можно ставить любые расширения из магазина, в том числе VPN. В приватных вкладках они не работают, и чужой VPN их не защищает. Пока включён встроенный VPN, чужие VPN и прокси спят: два сразу работать не могут. Обновления и значки сайтов сам браузер загружает мимо чужого VPN.')];
 }
 ON.exts = m => {
   const key = x => JSON.stringify({ ...x, say: '' }), same = key(extS) === key(m); extS = m; drawExt();

@@ -26,8 +26,10 @@ const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } ca
 const NAMES = { '': 'Новая вкладка', 'tensei:settings': 'Настройки', 'tensei:history': 'История', 'tensei:bookmarks': 'Закладки', 'tensei:downloads': 'Загрузки', 'tensei:notes': 'Заметки', 'tensei:account': 'Аккаунт' };
 const PICS = { '': 'spark', 'tensei:settings': 'gear', 'tensei:history': 'hist', 'tensei:bookmarks': 'star', 'tensei:downloads': 'down', 'tensei:notes': 'note', 'tensei:account': 'user' };
 const nameOf = t => NAMES[t.url] || t.title || host(t.url) || t.url;
+const favVer = {}; let favSmall = new Set(); // номер свежей картинки и сайты, у которых пока только мелкий значок
+const favSrc = k => 'https://fav.tenseim.invalid/_' + k + '.png' + (favVer[k] ? '?v' + favVer[k] : '');
 function fav(url, data) {
-  const letter = () => h('b', {}, (host(url) || '?')[0]), src = data || (favs.has(host(url)) && 'https://fav.tenseim.invalid/_' + host(url) + '.png');
+  const letter = () => h('b', {}, (host(url) || '?')[0]), src = data || (favs.has(host(url)) && favSrc(host(url)));
   return h('span', { class: 'fav' }, url in PICS ? icon(PICS[url]) : src ? h('img', { src, alt: '', draggable: false, decoding: 'async', onerror: e => e.target.replaceWith(letter()) }) : letter());
 }
 
@@ -51,8 +53,17 @@ function sendLayout(extra = 0) { // extra: на сколько панель ши
   const k = JSON.stringify(o);
   if (k !== lastLayout) { lastLayout = k; send('layout', o); }
 }
-addEventListener('resize', () => { if (!booted) return; closePop(); shotEnd(); dockPlace(); mark(); sendLayout(); fitWid(); splitDraw(); fx(); });
+addEventListener('resize', () => { if (!booted) return; closePop(); shotFit(); dockPlace(); mark(); sendLayout(); fitWid(); splitDraw(); fx(); });
 let pop = null, popKey = '';
+let byKey = false, fullOn = false; addEventListener('keydown', () => { byKey = true; }, true); addEventListener('pointerdown', () => { byKey = false; }, true); // чем человек пользовался последним
+const popStops = () => [...pop.querySelectorAll('button,input,select,textarea')].filter(e => !e.disabled && e.tabIndex >= 0 && e.offsetWidth);
+// Стрелки ходят по окошку, Tab не выпускает из него
+function popKeys(e) {
+  const l = popStops(), at = l.indexOf(document.activeElement); if (!l.length || e.defaultPrevented) return; const typing = e.target.matches('input,select,textarea,[role=slider]');
+  if (e.key === 'Tab') { if (e.shiftKey ? at <= 0 : at === l.length - 1) { e.preventDefault(); l[e.shiftKey ? l.length - 1 : 0].focus(); } return; }
+  const step = { ArrowDown: 1, ArrowUp: -1 }[e.key], edge = { Home: 0, End: l.length - 1 }[e.key]; if (typing || step === undefined && edge === undefined) return;
+  e.preventDefault(); l[edge ?? (at < 0 ? step > 0 ? 0 : l.length - 1 : (at + step + l.length) % l.length)].focus();
+}
 function closePop() { if (!pop) return; if (popKey === 'ext') extGone(); pop.remove(); pop = null; popKey = ''; clearInterval(perfT); document.querySelectorAll('.ib.on').forEach(e => e.classList.remove('on')); sendLayout(); }
 function openPop(key, at, width, kids, cls = '') {
   const same = popKey === key; closePop();
@@ -64,10 +75,12 @@ function openPop(key, at, width, kids, cls = '') {
   const w = pop.offsetWidth, hh = pop.offsetHeight;
   pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, at.x))) + 'px';
   pop.style.top = Math.round(Math.max(8, Math.min(innerHeight - hh - 8, at.y))) + 'px';
-  decorate(pop); sendLayout(); return pop;
+  pop.back = byKey ? document.activeElement : null; decorate(pop); sendLayout();
+  if (key !== 'sug' && key !== 'pal') { pop.tabIndex = -1; pop.addEventListener('keydown', popKeys); (byKey && popStops()[0] || pop).focus({ preventScroll: true }); }
+  return pop;
 }
 const popW = () => Math.min(innerWidth - 16, Math.round(320 * S.scale / 100)); // окно растёт вместе с размером интерфейса
-const under = (btn, w) => { const r = btn.getBoundingClientRect(); return { x: r.right - w, y: r.bottom + 6 }; };
+const under = (btn, w) => { let r = btn.getBoundingClientRect(); if (!r.width) r = bMenu.getBoundingClientRect(); /* в узком окне кнопка спрятана в меню */ return { x: r.right - w, y: r.bottom + 6 }; };
 addEventListener('pointerdown', e => { if (pop && !pop.contains(e.target) && !e.target.closest('[data-pop],#omni,.search')) closePop(); }, true);
 addEventListener('blur', () => { if (popKey !== 'ext' && !whoAsk) closePop(); }); // щелчок внутри окошка расширения его не закрывает
 // Окно получает фокус программно: не подсвечивать первую кнопку, пока человек сам не нажал Tab
@@ -76,7 +89,10 @@ addEventListener('keydown', e => { if (e.key === 'Tab') tabKey = Date.now(); }, 
 document.addEventListener('focusin', e => { if (e.target === bSide && Date.now() - tabKey > 200) bSide.blur(); });
 // Закрыли окошко клавишей: клавиатура возвращается сайту
 const toPage = () => { if (!internal(cur())) { document.activeElement?.blur?.(); send('toPage'); } };
-addEventListener('keydown', e => { if (e.key === 'Escape') { const had = !!pop; closePop(); if (had) toPage(); } });
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return; const had = !!pop, back = pop?.back; closePop();
+  if (had) { if (back?.isConnected && back !== document.body) back.focus(); else toPage(); } else if (fullOn) send('win', { act: 'full' });
+});
 addEventListener('contextmenu', e => e.preventDefault());
 const item = (ic, text, fn, hint) => h('button', { class: 'mi g', type: 'button', onclick: () => { closePop(); fn(); } }, icon(ic), h('span', {}, text), hint ? h('small', {}, hint) : null);
 const sep = () => h('div', { class: 'sep' });
@@ -101,7 +117,7 @@ $('tools').append(bMode, bDl, bPerf, bMenu);
 const wb = (n, t, a) => h('button', { type: 'button', class: 'g', title: t, 'aria-label': t, onclick: () => send('win', { act: a }) }, icon(n));
 const bMax = wb('max', 'Развернуть', 'max');
 $('wins').append(wb('min', 'Свернуть', 'min'), bMax, wb('wx', 'Закрыть', 'close'));
-$('star').append(icon('star')); $('star').title = 'Закладка (Ctrl+D)'; $('star').onclick = star;
+$('star').append(icon('star')); $('star').onclick = star;
 $('grip').onpointerdown = () => send('win', { act: 'top' });
 // За пустое место панели окно перетаскивается, двойной щелчок разворачивает, правая кнопка открывает системное меню
 const hold = e => !e.target.closest('button,input,a,#omni,.tab,.ib,#hud,#sites') && (e.target.closest('#bar') || document.body.classList.contains('ptop') && e.target.closest('#side'));
@@ -112,7 +128,11 @@ addEventListener('pointerdown', e => {
 });
 addEventListener('dblclick', e => { if (hold(e)) send('win', { act: 'max' }); });
 addEventListener('contextmenu', e => { if (hold(e)) { e.preventDefault(); send('win', { act: 'menu' }); } });
-function star() { const t = cur(); if (!internal(t)) send('bookmark', { url: t.url, title: nameOf(t) }); }
+function star() { const t = cur(); if (internal(t)) return; if (marks.some(m => m.u === t.url)) unmark(t.url); else send('bookmark', { url: t.url, title: nameOf(t) }); }
+function unmark(u) { // удаление можно отменить: закладка вернётся на то же место со своим именем и картинкой
+  const at = marks.findIndex(m => m.u === u), m = marks[at]; if (!m) return; send('bookmark', { url: u });
+  toast('Закладка удалена', 'Вернуть', () => { if (!marks.some(x => x.u === u)) saveMarks([...marks.slice(0, at), m, ...marks.slice(at)]); });
+}
 let perfT;
 function perf() {
   const n = () => h('strong', {}, '…'), a = n(), b = n(), c = n(), lim = h('div', { class: 'sub' }, S.memLimit ? 'Лимит памяти: ' + gb(S.memLimit) : 'Лимит памяти выключен. Его можно задать в настройках.');
@@ -164,12 +184,12 @@ function drawAddr() {
   if (document.activeElement !== addr) addr.value = t.url === '' ? '' : inn ? NAMES[t.url] || '' : /^https?:/.test(t.url) ? tail(host(t.url)) + (t.title ? '  ·  ' + t.title : '') : t.url;
   b.ic = ''; b.replaceChildren(icon(t.priv ? 'mask' : inn ? 'search' : t.url.startsWith('https:') && !t.bad ? 'lock' : 'open'));
   const bad = t.bad || t.url.startsWith('http:') && !/^http:\/\/(localhost|127\.)/.test(t.url); b.classList.toggle('warn', bad); if (bad) b.append('Не защищено');
-  $('star').hidden = inn; $('star').classList.toggle('on', marks.some(m => m.u === t.url));
+  const kept = marks.some(m => m.u === t.url); $('star').hidden = inn; $('star').classList.toggle('on', kept); $('star').title = (kept ? 'Убрать из закладок' : 'Добавить в закладки') + ' (Ctrl+D)'; $('star').setAttribute('aria-label', $('star').title); $('star').setAttribute('aria-pressed', String(kept));
   bBack.disabled = !t.back; bFwd.disabled = !t.fwd; bRel.disabled = inn; setIcon(bRel, t.loading && !inn ? 'stop' : 'reload');
 }
 
 // ---------- вкладки ----------
-const els = new Map(); let drag = null, late = false;
+const els = new Map(); let drag = null, late = false, stopDrag = null;
 const tabsBox = $('tabs');
 $('sideEnd').append(h('button', { class: 'add g', type: 'button', title: 'Новая вкладка (Ctrl+T)', onclick: () => send('newTab') }, icon('plus'), h('span', {}, 'Новая вкладка')));
 function mark() {
@@ -228,22 +248,24 @@ function makeTab(id) {
     if (id !== T.active) { send('activate', { id }); quickMark(id); }
     const hor = S.tabsPos === 'top', from = T.list.findIndex(t => t.id === id), start = hor ? p.clientX : p.clientY, order = T.list.map(t => els.get(t.id));
     const pos = x => hor ? x.offsetLeft : x.offsetTop, len = x => hor ? x.offsetWidth : x.offsetHeight, tr = v => hor ? `translateX(${v}px)` : `translateY(${v}px)`;
-    let to = from;
+    let to = from; stopDrag?.();
+    const lo = pos(order[0]) - pos(e), hi = pos(order[order.length - 1]) + len(order[order.length - 1]) - pos(e) - len(e); // дальше края полосы вкладка не уезжает, иначе её не видно
     const mv = q => {
-      const d = (hor ? q.clientX : q.clientY) - start;
-      if (!drag) { if (Math.abs(d) < 6) return; drag = id; e.classList.add('drag'); e.setPointerCapture(p.pointerId); $('mark').style.opacity = 0; }
+      if (!(q.buttons & 1)) return up(); // кнопку отпустили, а событие до нас не дошло
+      const raw = (hor ? q.clientX : q.clientY) - start, d = Math.max(lo, Math.min(hi, raw));
+      if (!drag) { if (Math.abs(raw) < 6) return; drag = id; e.classList.add('drag'); e.setPointerCapture(p.pointerId); $('mark').style.opacity = 0; }
       e.style.transform = tr(d);
-      const c = pos(e) + len(e) / 2 + d; to = order.filter((o, i) => i !== from && pos(o) + len(o) / 2 < c).length;
+      const c = pos(e) + len(e) / 2 + raw; to = order.filter((o, i) => i !== from && pos(o) + len(o) / 2 < c).length;
       order.forEach((o, i) => { if (i === from) return; const s = i > from && i <= to ? -1 : i < from && i >= to ? 1 : 0; o.style.transition = 'transform .2s'; o.style.transform = s ? tr(s * (len(e) + 3)) : ''; });
     };
     const up = () => {
-      removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (stopDrag === up) stopDrag = null;
       if (!drag) return;
       drag = null; order.forEach(o => { o.style.transition = ''; o.style.transform = ''; }); e.classList.remove('drag'); $('mark').style.opacity = '';
       if (to !== from) { const [t] = T.list.splice(from, 1); T.list.splice(to, 0, t); send('move', { id, index: to }); late = true; }
       if (late) { late = false; drawTabs(); }
     };
-    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    stopDrag = up; addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   };
   return e;
 }
@@ -253,8 +275,9 @@ function tabMenu(id, x, y) {
     item('pin', t.pinned ? 'Открепить' : 'Закрепить', () => send('pin', { id })), item('copy', 'Дублировать', () => send('dup', { id })), T.pair?.on && mateOf(id) ? item('split', 'Оставить один сайт', () => send('split', { act: 'end' })) : id !== T.active && !internal(t) && !internal(cur()) ? item('split', 'Открыть рядом', () => send('split', { act: 'tab', id })) : null, !internal(t) && !S.sites.some(s => s.u === t.url) ? item('side', 'На боковую линию', () => { saveSites([...S.sites, { u: t.url, t: host(t.url) }]); if (S.tabsPos === 'top' && !S.rail) toggleSide(); }) : null,
     item(t.muted ? 'sound' : 'mute', t.muted ? 'Включить звук' : 'Выключить звук', () => send('mute', { id })),
     id !== T.active && !t.asleep && !internal(t) ? item('moon', 'Усыпить', () => send('sleep', { id })) : null, sep(),
-    item('reborn', 'Возродить закрытую', () => send('reborn')), item('x', 'Закрыть остальные', () => send('closeOthers', { id })), item('x', 'Закрыть', () => send('close', { id }), 'Ctrl+W')].filter(Boolean));
+    item('reborn', 'Вернуть закрытую вкладку', () => send('reborn')), item('x', 'Закрыть остальные', () => send('closeOthers', { id })), item('x', 'Закрыть', () => send('close', { id }), 'Ctrl+W')].filter(Boolean));
 }
+new ResizeObserver(() => { if (!drag) mark(); }).observe(tabsBox); // сменился масштаб или ширина окна: подсветка подстраивается под вкладку
 tabsBox.addEventListener('wheel', e => { if (S.tabsPos === 'top') tabsBox.scrollLeft += e.deltaY; }, { passive: true });
 
 // ---------- страницы ----------
@@ -286,21 +309,30 @@ const ON = {
     S = { ...DEF, ...old, v: 8 }; upgrade(old); if ((old.v || 1) < 8) { if (!S.memLimit || S.memLimit > 512) S.memLimit = 512; if (S.saver === 'off') S.saver = 'max'; } // один раз: с выключенной экономией браузер занимал больше 800 МБ
     if ((old.v || 1) < 6) { S.fx = true; S.memLimit = 512; } delete S.sleepMin; if ((old.v || 1) < 4) S.rail = true; if ((old.v || 1) < 3) { S.clock = 'none'; if (/^\s*tenseim\s*$/i.test(S.greet)) S.greet = ''; } // время теперь показывает виджет в углу
     S.custom = [...S.custom]; if (!FONTS[S.font]) S.font = DEF.font;
-    marks = m.bookmarks || []; if ((old.v || 1) < 7) pickTiles(); favs = new Set(m.favs); animePics = new Map(Object.entries(m.anime)); version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 8) send('settings', { data: S }); animeAsk(picId()); greetStart(m.hello);
+    marks = m.bookmarks || []; if ((old.v || 1) < 7) pickTiles(); favs = new Set(m.favs); favSmall = new Set(m.favSmall); animePics = new Map(Object.entries(m.anime)); version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 8) send('settings', { data: S }); animeAsk(picId()); greetStart(m.hello);
   },
-  tabs(m) { T = m; drawTabs(); drawAddr(); drawStage(); hereSites(); drawShield(); splitDraw(); bPip.hidden = !cur()?.audio; }, shield(m) { shieldId = m.id; if (m.fresh) { again = '?1'; apply(); } if (S.shieldOff.length || m.fresh) shieldSend(); },
+  tabs(m) { if (m.active !== T.active && document.activeElement === addr) addr.blur(); /* вкладка сменилась: недописанный адрес к ней не относится */ T = m; drawTabs(); drawAddr(); drawStage(); hereSites(); drawShield(); splitDraw(); bPip.hidden = !cur()?.audio; }, shield(m) { shieldId = m.id; if (m.fresh) { again = '?1'; apply(); } if (S.shieldOff.length || m.fresh) shieldSend(); },
   bookmarks(m) { marks = m.list; drawAddr(); drawSites(); fillTiles(); if (cur()?.url === 'tensei:bookmarks') drawBookmarks(); },
   suggest(m) { sugMain(m); sugHome?.(m); },
   history(m) { fillHistory(m.list); },
   top(m) { top8 = m.list; fillTiles(); },
   downloads(m) { dls = m.list; dlRing(); if (cur()?.url === 'tensei:downloads') drawDownloads(); },
-  perf(m) { if (popKey === 'perf') pop.show(m); hudShow(m); widPerf?.(m); }, fav(m) { favs.add(m.h); drawSites(); clearTimeout(favT); favT = setTimeout(fillTiles, 120); },
+  perf(m) { if (popKey === 'perf') pop.show(m); hudShow(m); widPerf?.(m); }, fav(m) { favs.add(m.h); favSmall.delete(m.h); favVer[m.h] = Date.now(); clearTimeout(favT); favT = setTimeout(() => { drawSites(true); fillTiles(); }, 120); },
+  async favDraw(m) { // любой формат превращаем в PNG 128 на 128; мелкое не растягиваем
+    try {
+      const i = new Image(); i.src = m.src; await i.decode(); const c = document.createElement('canvas'), nw = i.naturalWidth || 128, nh = i.naturalHeight || 128, n = m.src.startsWith('data:image/svg') ? 128 : Math.min(128, Math.max(nw, nh)), k = n / Math.max(nw, nh), g = c.getContext('2d');
+      c.width = c.height = n; g.imageSmoothingQuality = 'high'; g.drawImage(i, (n - nw * k) / 2, (n - nh * k) / 2, nw * k, nh * k); send('favPng', { h: m.h, data: c.toDataURL('image/png') });
+    } catch { }
+  },
   zoom(m) { if (popKey === 'menu') pop.zv.textContent = m.v + '%'; },
   wall(m) { S.own = m.name; S.pic = 'own'; restyle(); toast('Обои обновлены'); },
-  toast(m) { toast(m.text); snd('ding'); },
+  toast(m) { toast(m.text); snd('ding'); }, favsGone() { wipeFavs(); drawSites(true); fillTiles(); drawTabs(); }, wipeKey() { goTo('priv', 'Очистить'); },
+  popup(m) { // сайт сам открыл окно: его можно пустить один раз или разрешить сайту насовсем
+    toast('Заблокировано окно ' + (host(m.url) || ''), 'Открыть', () => { send('newTab', { url: m.url, private: m.priv }); if (!m.priv && m.from) toast('Всегда пускать окна сайта ' + m.from + '?', 'Пускать', () => set('popOk', [...new Set([...S.popOk, m.from])], true)); });
+  },
   max(m) { document.body.classList.toggle('max', m.on); setIcon(bMax, m.on ? 'unmax' : 'max'); bMax.title = m.on ? 'Свернуть в окно' : 'Развернуть'; },
   focus(m) { focused = m.on; document.body.classList.toggle('idle', !m.on); if (m.on && sys.known) send('sys'); hudRun(); fx(); if (m.on) runTicks(); else clearTimeout(clockT); },
-  full() { sendLayout(); }, omni(m) { if (m.back && document.activeElement === addr) toPage(); else addr.focus(); }, star, sidebar: toggleSide
+  full(m) { fullOn = m.on; sendLayout(); }, omni(m) { if (m.back && document.activeElement === addr) toPage(); else addr.focus(); }, star, sidebar: toggleSide
 };
 chrome.webview.addEventListener('message', e => ON[e.data.t]?.(e.data));
 $('hudNap').textContent = 'Освободить'; $('hudNap').onclick = () => send('sleepAll');

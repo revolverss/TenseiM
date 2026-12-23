@@ -12,6 +12,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
 
 namespace TenseiM
 {
@@ -113,15 +114,15 @@ namespace TenseiM
         // ---------- значки сайтов, которые ещё не открывали ----------
         async Task FavLoad(Dictionary<string, object> m)
         {
-            var urls = News.L(m.ContainsKey("urls") ? m["urls"] : null).OfType<string>().Where(u => Regex.IsMatch(Host(u), "^[a-z0-9.-]+$") && !favHosts.Contains(Host(u))).GroupBy(u => Host(u)).Select(g => g.First()).Take(60).ToList();
+            var urls = News.L(m.ContainsKey("urls") ? m["urls"] : null).OfType<string>().Where(u => Regex.IsMatch(Host(u), "^[a-z0-9.-]+$") && (!favHosts.Contains(Host(u)) || FavWide(Path.Combine(FavDir, "_" + Host(u) + ".png")) < 48)).GroupBy(u => Host(u)).Select(g => g.First()).Take(60).ToList();
             int ok = 0; string folder = FavDir; var gate = new SemaphoreSlim(6);
             await Task.WhenAll(urls.Select(async u =>
             {
                 await gate.WaitAsync();
                 try
                 {
-                    string h = Host(u); byte[] b = await Task.Run(() => FindFav(u)); if (b == null || favHosts.Contains(h)) return;
-                    File.WriteAllBytes(Path.Combine(folder, "_" + h + ".png"), b); favHosts.Add(h); ok++; Post(new { t = "fav", h = h }); Tints(new[] { h });
+                    string h = Host(u); bool had = favHosts.Contains(h); byte[] b = await Task.Run(() => FindFav(u, had)); if (b == null || had && !IsSvg(b) && Wide(b) <= FavWide(Path.Combine(folder, "_" + h + ".png"))) return;
+                    ok++; await PutFav(h, b);
                 }
                 catch { }
                 finally { gate.Release(); }
@@ -129,25 +130,94 @@ namespace TenseiM
             Post(new { t = "favDone", n = ok, miss = urls.Count - ok });
         }
 
-        static byte[] FindFav(string url)
+        static byte[] FindFav(string url, bool had)
         {
             Uri at; if (!Uri.TryCreate(url, UriKind.Absolute, out at) || at.Scheme != "https" && at.Scheme != "http") return null;
             Uri home = new Uri(at.GetLeftPart(UriPartial.Authority) + "/"); var list = new List<KeyValuePair<int, string>>();
             try
             {
                 string html = Encoding.UTF8.GetString(Fetch(home, 400000, true, out home));
+                if (had && Host(home.AbsoluteUri) != Host(url)) return null; // без входа сайт увёл на чужую страницу (так делает Gmail): верный мелкий значок лучше чужого крупного
                 foreach (Match t in Regex.Matches(html, "<link\\b[^>]*>", RegexOptions.IgnoreCase))
                 {
-                    string rel = Attr(t.Value, "rel").ToLowerInvariant(), href = WebUtility.HtmlDecode(Attr(t.Value, "href")); if (!rel.Contains("icon") || rel.Contains("mask") || href == "" || href.StartsWith("data:") || href.Split('?')[0].EndsWith(".svg", StringComparison.OrdinalIgnoreCase)) continue;
-                    int size; Match z = Regex.Match(Attr(t.Value, "sizes"), @"^(\d+)"); size = z.Success ? int.Parse(z.Groups[1].Value) : rel.Contains("apple") ? 180 : 32;
-                    list.Add(new KeyValuePair<int, string>(size > 200 ? 40 : size, href)); // огромные картинки для значка не нужны
+                    string href = WebUtility.HtmlDecode(Attr(t.Value, "href")); int k = Rank(Attr(t.Value, "rel"), Attr(t.Value, "sizes"), href); if (k > 0) list.Add(new KeyValuePair<int, string>(k, href));
                 }
             }
             catch (WebException e) { if (e.Status == WebExceptionStatus.Timeout || e.Status == WebExceptionStatus.NameResolutionFailure || e.Status == WebExceptionStatus.ConnectFailure) return null; } // сайт недоступен: не ждём дальше
             catch { }
-            foreach (string href in list.OrderByDescending(x => x.Key).Select(x => x.Value).Take(3).Concat(new[] { "/favicon.ico" }))
-                try { Uri to, end; if (!Uri.TryCreate(home, href, out to) || to.Scheme != "https" && to.Scheme != "http") continue; byte[] b = Fetch(to, 300000, false, out end); if (Picture(b)) return b; } catch { }
-            return null;
+            return BestFav(home, list);
+        }
+
+        // Какой значок сайта брать: сначала крупный обычный, потом рисунок SVG, потом значок для телефонов (у него часто сплошной фон)
+        static int Rank(string rel, string sizes, string href)
+        {
+            rel = (rel ?? "").ToLowerInvariant(); if (!rel.Contains("icon") || rel.Contains("mask") || string.IsNullOrEmpty(href) || href.StartsWith("data:")) return 0;
+            int size = 0; foreach (Match z in Regex.Matches(sizes ?? "", @"(\d{1,4})[xX]\d")) size = Math.Max(size, int.Parse(z.Groups[1].Value));
+            if (href.Split('?', '#')[0].EndsWith(".svg", StringComparison.OrdinalIgnoreCase)) return 700;
+            if (rel.Contains("apple")) return 500; if (size > 256) return 400; if (size >= 48) return 1000 + size; return size == 0 ? 300 : 100 + size;
+        }
+        static byte[] BestFav(Uri home, List<KeyValuePair<int, string>> list)
+        {
+            byte[] best = null; int wide = 0;
+            foreach (string href in list.OrderByDescending(x => x.Key).Select(x => x.Value).Distinct().Take(4).Concat(new[] { "/favicon.ico" }))
+                try
+                {
+                    Uri to, end; if (!Uri.TryCreate(home, href, out to) || to.Scheme != "https" && (to.Scheme != "http" || home.Scheme == "https")) continue;
+                    byte[] b = Fetch(to, 300000, false, out end); if (IsSvg(b)) return b; if (!Picture(b)) continue;
+                    int w = Wide(b); if (w >= 48) return b; if (w > wide) { best = b; wide = w; }
+                }
+                catch (WebException e) { if (e.Status == WebExceptionStatus.Timeout) return best; } // сайт молчит: остальные адреса не ждём
+                catch { }
+            return best;
+        }
+        static bool IsSvg(byte[] b) { if (b == null || b.Length < 60) return false; string s = Encoding.UTF8.GetString(b, 0, Math.Min(b.Length, 1500)).TrimStart('\uFEFF', ' ', '\r', '\n', '\t'); return s.StartsWith("<") && s.Contains("<svg"); }
+        // Ширина картинки по её заголовку; у форматов без простого заголовка считаем, что она крупная
+        static int Wide(byte[] b)
+        {
+            if (b == null || b.Length < 24) return 0; if (b[0] == 0x89 && b[1] == 'P') return (b[16] << 24) + (b[17] << 16) + (b[18] << 8) + b[19]; if (b[0] == 'G') return b[6] + (b[7] << 8);
+            if (b[0] == 0 && b[2] == 1) { int m = 0; for (int i = 0; i < b[4] && 6 + i * 16 < b.Length; i++) { int w = b[6 + i * 16]; m = Math.Max(m, w == 0 ? 256 : w); } return m; }
+            return 64;
+        }
+        static int FavWide(string file) { try { byte[] b = new byte[262]; using (FileStream f = File.OpenRead(file)) Array.Resize(ref b, f.Read(b, 0, b.Length)); return Wide(b); } catch { return 0; } }
+
+        readonly HashSet<string> favTried = new HashSet<string>(), favAsked = new HashSet<string>();
+        string[] FavSmall() { return bookmarks.Select(b => Host(Str(b, "u", ""))).Distinct().Where(h => favHosts.Contains(h)).Take(300).Where(h => FavWide(Path.Combine(FavDir, "_" + h + ".png")) < 48).ToArray(); }
+
+        // Движок отдаёт значок в 16 точек. Открытая страница сама называет крупные: берём такой один раз за запуск и обновляем раз в месяц.
+        async void BigFav(CoreWebView2 c, string h)
+        {
+            string file = Path.Combine(FavDir, "_" + h + ".png");
+            try
+            {
+                if (favTried.Contains(h) || FavWide(file) >= 48 && File.GetLastWriteTimeUtc(file) > DateTime.UtcNow.AddDays(-30)) return; favTried.Add(h);
+                Uri home; if (!Uri.TryCreate(c.Source, UriKind.Absolute, out home) || home.Scheme != "https" && home.Scheme != "http") return;
+                string raw = js.Deserialize<string>(await c.ExecuteScriptAsync("JSON.stringify([...document.querySelectorAll('link[rel*=icon i]')].slice(0,40).map(l=>[l.rel,l.getAttribute('sizes')||'',l.href]))"));
+                var list = new List<KeyValuePair<int, string>>(); foreach (object[] x in js.Deserialize<object[]>(raw ?? "[]").Select(o => ((System.Collections.IEnumerable)o).Cast<object>().ToArray())) { int k = Rank(x[0] as string, x[1] as string, x[2] as string); if (k > 0) list.Add(new KeyValuePair<int, string>(k, (string)x[2])); }
+                byte[] b = await Task.Run(() => BestFav(home, list));
+                if (b == null || Wide(b) < 32) // сайт не ответил браузеру напрямую: просим саму страницу
+                {
+                    var from = list.OrderByDescending(x => x.Key).Select(x => x.Value).Take(3).ToArray(); if (from.Length == 0) return;
+                    string code = "(async()=>{for(const u of " + js.Serialize(from) + ")try{const r=await fetch(u);if(!r.ok)continue;const b=new Uint8Array(await r.arrayBuffer());if(b.length>300000)continue;let s='';for(const x of b)s+=String.fromCharCode(x);return btoa(s)}catch{}return ''})()";
+                    var ask = c.CallDevToolsProtocolMethodAsync("Runtime.evaluate", js.Serialize(new { expression = code, awaitPromise = true, returnByValue = true, timeout = 8000 })); if (await Task.WhenAny(ask, Task.Delay(10000)) != ask) return;
+                    var res = js.Deserialize<Dictionary<string, object>>(await ask)["result"] as Dictionary<string, object>; string got = res != null && res.ContainsKey("value") ? res["value"] as string : ""; if (string.IsNullOrEmpty(got)) return;
+                    b = Convert.FromBase64String(got); if (!IsSvg(b) && !Picture(b)) return;
+                }
+                if (b != null && (IsSvg(b) || Wide(b) > FavWide(file))) await PutFav(h, b);
+            }
+            catch { }
+        }
+        async Task PutFav(string h, byte[] b)
+        {
+            bool svg = IsSvg(b), png = !svg && b[0] == 0x89;
+            if (!png || Wide(b) > 128 || b.Length > 60000) { favAsked.Add(h); Post(new { t = "favDraw", h = h, src = "data:image/" + (svg ? "svg+xml" : "png") + ";base64," + Convert.ToBase64String(b) }); return; } // рисунок, ICO и большие картинки приводит к 128 точкам сам интерфейс
+            await Task.Run(() => File.WriteAllBytes(Path.Combine(FavDir, "_" + h + ".png"), b));
+            favHash[h] = b.Aggregate(b.Length, (x, y) => unchecked(x * 31 + y)); favHosts.Add(h); Post(new { t = "fav", h = h }); Tints(new[] { h });
+            foreach (Tab t in tabs.Where(t => !t.Private && Host(t.Url) == h)) t.Fav = FavFor(t.Url); Dirty();
+        }
+        async void FavPng(string h, string data)
+        {
+            if (!favAsked.Remove(h) || !data.StartsWith("data:image/png;base64,") || data.Length > 200000) return;
+            try { byte[] b = Convert.FromBase64String(data.Substring(22)); if (Picture(b)) await PutFav(h, b); } catch { }
         }
         static string Attr(string tag, string name) { Match m = Regex.Match(tag, "\\s" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", RegexOptions.IgnoreCase); return m.Groups[1].Value + m.Groups[2].Value + m.Groups[3].Value; }
         static bool Picture(byte[] b)
@@ -159,12 +229,14 @@ namespace TenseiM
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             HttpWebRequest q = (HttpWebRequest)WebRequest.Create(url); q.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) TenseiM"; q.Accept = "*/*"; q.Timeout = 7000; q.ReadWriteTimeout = 7000; q.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
-            using (WebResponse r = q.GetResponse()) using (Stream s = r.GetResponseStream()) using (MemoryStream m = new MemoryStream())
+            byte[] cut = null; end = url;
+            try { using (WebResponse r = q.GetResponse()) using (Stream s = r.GetResponseStream()) using (MemoryStream m = new MemoryStream())
             {
                 end = r.ResponseUri; byte[] b = new byte[16384]; int n;
-                while ((n = s.Read(b, 0, b.Length)) > 0) { m.Write(b, 0, n); if (m.Length > max) { if (part) { q.Abort(); break; } return null; } }
+                while ((n = s.Read(b, 0, b.Length)) > 0) { m.Write(b, 0, n); if (m.Length > max) { if (part) { cut = m.ToArray(); q.Abort(); return cut; } return null; } }
                 return m.ToArray();
-            }
+            } }
+            catch { if (cut != null) return cut; throw; } // начала страницы хватает, обрыв здесь наш собственный
         }
     }
 }

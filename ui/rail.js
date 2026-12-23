@@ -14,7 +14,7 @@ function drawSites(force) {
   const sig = JSON.stringify([S.sites, mk, [...favs].length]); if (!force && sig === sitesSig) return hereSites(); sitesSig = sig;
   const b = (o, mine) => {
     const e = h('button', { type: 'button', class: 'ib g site' + (mine ? ' own' : ''), title: (o.n || o.t || host(o.u)) + '\n' + host(o.u), 'aria-label': o.t || host(o.u), onclick: () => { if (!e.moved) openSite(o.u); }, onauxclick: m => { if (m.button === 1) send('newTab', { url: o.u, back: true }); },
-      oncontextmenu: m => { closePop(); openPop('site' + o.u, { x: m.clientX, y: m.clientY }, 250, [item('open', 'Открыть в новой вкладке', () => send('newTab', { url: o.u })), mine ? item('brush', 'Изменить', () => siteForm(e, o)) : item('pin', 'Закрепить выше', () => saveSites([...S.sites, { u: o.u, t: o.t }])), sep(), mine ? item('x', 'Убрать с линии', () => saveSites(S.sites.filter(s => s !== o))) : item('x', 'Удалить закладку', () => send('bookmark', { url: o.u }))]); } }, mine ? fav(o.u) : markIcon(o));
+      oncontextmenu: m => { closePop(); openPop('site' + o.u, { x: m.clientX, y: m.clientY }, 250, [item('open', 'Открыть в новой вкладке', () => send('newTab', { url: o.u })), mine ? item('brush', 'Изменить', () => siteForm(e, o)) : item('pin', 'Закрепить выше', () => saveSites([...S.sites, { u: o.u, t: o.t }])), sep(), mine ? item('x', 'Убрать с линии', () => saveSites(S.sites.filter(s => s !== o))) : item('x', 'Удалить закладку', () => unmark(o.u))]); } }, mine ? fav(o.u) : markIcon(o));
     e.o = o; if (mine) dragSite(e); return e;
   };
   const add = h('button', { type: 'button', class: 'ib g plus', title: 'Добавить сайт', 'aria-label': 'Добавить сайт', 'data-pop': 1, onclick: () => siteForm(add) }, icon('plus'));
@@ -24,7 +24,7 @@ function hereSites() { const c = host(cur()?.url || ''), open = new Set(T.list.m
 function dragSite(e) { // порядок меняется перетаскиванием
   e.onpointerdown = p => {
     if (p.button) return; e.moved = false; const x0 = p.clientX, y0 = p.clientY;
-    const mv = q => {
+    const mv = q => { if (!(q.buttons & 1)) return up(); // кнопку уже отпустили
       if (!e.moved) { if (Math.hypot(q.clientX - x0, q.clientY - y0) < 6) return; e.moved = true; e.classList.add('drag'); e.setPointerCapture(p.pointerId); }
       const o = [...sitesBox.querySelectorAll('.own')].find(s => { const r = s.getBoundingClientRect(); return s !== e && q.clientX > r.left && q.clientX < r.right && q.clientY > r.top && q.clientY < r.bottom; });
       if (o) { const all = [...sitesBox.querySelectorAll('.own')]; all.indexOf(o) > all.indexOf(e) ? o.after(e) : o.before(e); }
@@ -47,15 +47,20 @@ function siteForm(btnEl, edit) {
 
 // ---------- щит ----------
 let shieldId = '';
-const shieldSend = () => send('shieldOff', { off: S.shieldOff });
-const offHere = h1 => S.shieldOff.some(d => h1 === d || h1.endsWith('.' + d));
+let privOff = []; // исключения из приватных вкладок на диск не пишутся
+const shieldSend = again => send('shieldOff', { off: S.shieldOff, priv: privOff, on: S.shield, again: !!again }); // again: обновить страницу, когда блокировщики примут список
+const sameSite = (h1, d) => h1 === d || h1.endsWith('.' + d), offHere = h1 => S.shieldOff.some(d => sameSite(h1, d)) || cur()?.priv && privOff.some(d => sameSite(h1, d));
 const bShield = h('button', { type: 'button', id: 'shield', 'data-pop': 1, 'aria-label': 'Блокировка рекламы', onclick: () => shieldPop() }, icon('shield'));
 $('star').before(bShield);
-function drawShield() { const t = cur(), inn = internal(t) || t.priv; bShield.hidden = inn; if (inn) return; const off = !S.shield || offHere(host(t.url)); bShield.classList.toggle('off', off); bShield.title = off ? 'Реклама здесь не блокируется' : 'Реклама здесь блокируется'; }
-async function shieldFor(h1, on) { set('shieldOff', on ? S.shieldOff.filter(d => !(h1 === d || h1.endsWith('.' + d))) : [...S.shieldOff, h1], true); await shieldSend(); drawShield(); }
+function drawShield() { const t = cur(), inn = internal(t); bShield.hidden = inn; if (inn) return; const off = !S.shield || offHere(host(t.url)); bShield.classList.toggle('off', off); bShield.title = off ? 'Реклама здесь не блокируется' : 'Реклама здесь блокируется'; }
+function shieldFor(h1, on, again) {
+  if (on) { privOff = privOff.filter(d => !sameSite(h1, d)); if (S.shieldOff.some(d => sameSite(h1, d))) set('shieldOff', S.shieldOff.filter(d => !sameSite(h1, d)), true); }
+  else if (cur()?.priv) privOff.push(h1); else set('shieldOff', [...S.shieldOff, h1], true);
+  shieldSend(again); drawShield();
+}
 function shieldPop() {
   const t = cur(), h1 = host(t.url), on = S.shield && !offHere(h1), r = $('omni').getBoundingClientRect();
   openPop('shield', { x: r.right - 300, y: r.bottom + 6 }, 300, [h('div', { class: 'sform' }, h('b', {}, on ? 'Реклама блокируется' : 'Реклама не блокируется'), h('p', { class: 'sub' }, on ? `Если ${h1} работает неправильно, отключи блокировку только для него.` : S.shield ? `Ты отключил блокировку для ${h1}.` : 'Блокировщик выключен в настройках.'),
-    btn(!S.shield ? 'Включить блокировщик' : on ? 'Отключить на этом сайте' : 'Включить на этом сайте', async () => { closePop(); if (!S.shield) set('shield', true, true); else await shieldFor(h1, !on); drawShield(); setTimeout(() => send('reload'), 250); }))], 'site-pop');
+    btn(!S.shield ? 'Включить блокировщик' : on ? 'Отключить на этом сайте' : 'Включить на этом сайте', () => { closePop(); if (!S.shield) { set('shield', true, true); shieldSend(true); } else shieldFor(h1, !on, true); drawShield(); }))], 'site-pop');
 }
-const shieldList = () => S.shieldOff.length ? opt('Сайты без блокировки', 'Нажми на сайт, чтобы снова блокировать на нём рекламу.', h('div', { class: 'chips' }, S.shieldOff.map(d => h('button', { type: 'button', class: 'chip', onclick: async () => { await shieldFor(d, true); drawSettings(false); } }, d, icon('x'))))) : null;
+const shieldList = () => S.shieldOff.length ? opt('Сайты без блокировки', 'Нажми на сайт, чтобы снова блокировать на нём рекламу.', h('div', { class: 'chips' }, S.shieldOff.map(d => h('button', { type: 'button', class: 'chip', onclick: () => { shieldFor(d, true); drawSettings(false); } }, d, icon('x'))))) : null;

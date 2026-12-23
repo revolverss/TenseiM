@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("2.10.0.0")]
+[assembly: AssemblyVersion("2.11.0.0")]
 
 namespace TenseiM
 {
@@ -127,7 +127,7 @@ namespace TenseiM
     {
         public int Id;
         public string Url = "", Title = "", Fav = "";
-        public bool Loading, Pinned, Private, Muted, Audio, Ready, Asleep, Closed, Typed, Dock, Pip, Popup, Slim; public string Home = ""; // Typed: на странице есть недописанный текст, её не выгружаем
+        public bool Loading, Pinned, Private, Muted, Audio, Ready, Asleep, Closed, Typed, Dock, Pip, Popup, Slim, Blocked; public string Home = "", Guard; // Typed: на странице есть недописанный текст, её не выгружаем
         public double Scroll;
         public WebView2 View;
         public DateTime Last = DateTime.UtcNow;
@@ -144,6 +144,7 @@ namespace TenseiM
         public bool Private;
         public bool Done { get { return Op == null || Op.State == CoreWebView2DownloadState.Completed; } }
         public bool Running { get { return Op != null && Op.State == CoreWebView2DownloadState.InProgress; } }
+        public bool Paused { get { return Op != null && Op.State == CoreWebView2DownloadState.Interrupted && Op.InterruptReason == CoreWebView2DownloadInterruptReason.UserPaused; } }
     }
 
     partial class Shell : Form
@@ -226,7 +227,7 @@ namespace TenseiM
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
-            int on = 1, none = unchecked((int)0xFFFFFFFE), round = 2;
+            int on = 1, none = unchecked((int)0xFFFFFFFE), round = 2; MinSize(Native.Dpi(Handle));
             Native.DwmSetWindowAttribute(Handle, 20, ref on, 4);
             Native.DwmSetWindowAttribute(Handle, 34, ref none, 4);
             Native.DwmSetWindowAttribute(Handle, 33, ref round, 4); // скруглённые углы окна, в развёрнутом виде Windows их убирает сама
@@ -290,7 +291,7 @@ namespace TenseiM
                 var had = (await prof.GetBrowserExtensionsAsync()).FirstOrDefault(x => x.Id == AdId); bool fresh = had == null || !File.Exists(stampFile) || File.ReadAllText(stampFile) != stamp;
                 if (fresh) { if (had != null) await had.RemoveAsync(); had = await prof.AddBrowserExtensionAsync(from); File.WriteAllText(stampFile, stamp); }
                 bool want = Bool(settings, "shield", true); if (had.IsEnabled != want) await had.EnableAsync(want); adBlock = had;
-                if (fresh) ShieldOff(Strs(settings, "shieldOff"));
+                var again = ShieldOff(Strs(settings, "shieldOff")); // список сайтов без блокировки мог измениться, пока блокировщик был выключен
             }
             catch (Exception ex) { Fault("uBlock: " + ex.Message); }
         }
@@ -298,12 +299,25 @@ namespace TenseiM
         bool shieldReady; bool? shieldOn;
 
         // В приватных вкладках расширения не работают, поэтому там то же самое делаем напрямую через движок.
-        string privCss, privBlock;
-        async Task ShieldPrivate(CoreWebView2 c)
+        // Сайты, для которых щит отключили в приватной вкладке, помним только до закрытия браузера.
+        string privCss, privBlock; string[] privOff = new string[0];
+        bool Spared(string host) { return Strs(settings, "shieldOff").Concat(privOff).Any(d => host == d || host.EndsWith("." + d)); }
+        async Task PrivBlocks(Tab t, CoreWebView2 c, bool on)
         {
-            if (!Bool(settings, "shield", true)) return;
+            if (t.Blocked == on) return; t.Blocked = on;
             try
             {
+                if (on) await c.CallDevToolsProtocolMethodAsync("Network.enable", "{\"maxTotalBufferSize\":0,\"maxResourceBufferSize\":0}");
+                await c.CallDevToolsProtocolMethodAsync("Network.setBlockedURLs", t.Blocked ? privBlock : "{\"urls\":[]}");
+            }
+            catch { }
+        }
+        async Task ShieldPrivate(Tab t, CoreWebView2 c)
+        {
+            try
+            {
+                if (t.Guard != null) { c.RemoveScriptToExecuteOnDocumentCreated(t.Guard); t.Guard = null; }
+                if (!Bool(settings, "shield", true)) { await PrivBlocks(t, c, false); return; }
                 string from = Path.Combine(root, "shield");
                 if (privBlock == null)
                 {
@@ -314,9 +328,8 @@ namespace TenseiM
                         + "if(/(^|\\.)youtube(-nocookie)?\\.com$/.test(location.hostname)){" + File.ReadAllText(Path.Combine(from, "youtube.js")) + "}"
                         + "if(/(^|\\.)twitch\\.tv$/.test(location.hostname)){" + File.ReadAllText(Path.Combine(from, "twitch.js")) + "}";
                 }
-                await c.AddScriptToExecuteOnDocumentCreatedAsync(privCss);
-                await c.CallDevToolsProtocolMethodAsync("Network.enable", "{\"maxTotalBufferSize\":0,\"maxResourceBufferSize\":0}");
-                await c.CallDevToolsProtocolMethodAsync("Network.setBlockedURLs", privBlock);
+                t.Guard = await c.AddScriptToExecuteOnDocumentCreatedAsync("if(!" + js.Serialize(Strs(settings, "shieldOff").Concat(privOff).ToArray()) + ".some(h=>location.hostname===h||location.hostname.endsWith(\".\"+h))){" + privCss + "}");
+                await PrivBlocks(t, c, !Spared(Host(t.Url)));
             }
             catch (Exception ex) { Toast("Блокировка рекламы в приватной вкладке: " + ex.Message); }
         }
@@ -324,8 +337,10 @@ namespace TenseiM
         async Task ApplyShield()
         {
             bool want = Bool(settings, "shield", true); if (shield == null || shieldOn == want) return;
-            shieldOn = want; var x = await ExtGet(ShieldId); if (x != null && x.IsEnabled != want) await x.EnableAsync(want);
+            bool first = shieldOn == null; shieldOn = want; if (!first) foreach (Tab p in tabs.Where(p => p.Private && p.Core != null).ToArray()) await ShieldPrivate(p, p.Core);
+            var x = await ExtGet(ShieldId); if (x != null && x.IsEnabled != want) await x.EnableAsync(want);
             if (adBlock != null) { x = await ExtGet(AdId); if (x != null && x.IsEnabled != want) await x.EnableAsync(want); }
+            if (want && !first) await ShieldOff(Strs(settings, "shieldOff")); // пока блокировщик был выключен, список до него не доходил
         }
 
         void ApplyProfile(CoreWebView2Profile p)
@@ -366,12 +381,12 @@ namespace TenseiM
             if (startUrl != null) NewTab(startUrl, false, true);
             else if (tabs.Count == 0 || Str(settings, "startup", "restore") != "restore") NewTab("", false, true);
             else Activate(tabs[Math.Max(0, Math.Min(tabs.Count - 1, (int)Num(ses, "active", 0)))]);
-            AutoUpdate(); KeepCopy(false);
+            AutoUpdate(); var readNow = Notes; // заметки читаем здесь же, чтобы об испорченном файле стало известно сразу
             foreach (string u in early) NewTab(u, false, true); early.Clear();
             bool b0, h0; lock (lost) { b0 = lost.Contains("bookmarks.json"); h0 = lost.Contains("history.json"); }
             string[] what = new[] { "settings.json", "bookmarks.json", "history.json", "notes.json" }, names = { "настройки", "закладки", "история", "заметки" }; string bad; lock (lost) bad = string.Join(", ", names.Where((x, i) => lost.Contains(what[i])));
             if (bad != "") LostToast(bad);
-            if (b0) Save("bookmarks.json", bookmarks.ToArray()); if (h0) Save("history.json", history.ToArray()); // спасённое сразу кладём на место
+            if (b0) Save("bookmarks.json", bookmarks.ToArray()); else KeepCopy(false); if (h0) Save("history.json", history.ToArray()); // спасённое сразу кладём на место
             Unhold(4000);
         }
 
@@ -485,7 +500,7 @@ namespace TenseiM
 
         void SendSys() { Post(new { t = "sys", known = true, ver = Updater.Mine.Build > 0 ? Updater.Mine.ToString(3) : Updater.Mine.ToString(2), def = WinLink.IsDefault(), auto = WinLink.AutoRun() }); }
 
-        object InitData(object hello) { return new { t = "init", hello = hello, settings = settings, bookmarks = bookmarks, favs = favHosts, anime = AnimePics(), version = CoreWebView2Environment.GetAvailableBrowserVersionString(), max = WindowState == FormWindowState.Maximized }; }
+        object InitData(object hello) { return new { t = "init", hello = hello, settings = settings, bookmarks = bookmarks, favs = favHosts, favSmall = FavSmall(), anime = AnimePics(), version = CoreWebView2Environment.GetAvailableBrowserVersionString(), max = WindowState == FormWindowState.Maximized }; }
         void SendInit() { Post(InitData(null)); tabsDirty = true; Flush(); }
 
         // ---------- вкладки ----------
@@ -517,7 +532,7 @@ namespace TenseiM
             {
                 await WaitShield();
                 if (t.Closed) return;
-                if (await MakeView(t)) { t.Core.Navigate(url); MakeRoom(); } // место освобождаем, пока сайт уже грузится
+                if (await MakeView(t)) { if (t.Dock && url.StartsWith("chrome-extension://")) await t.Core.AddScriptToExecuteOnDocumentCreatedAsync(TabShim(active != null && !active.Internal && !active.Private ? active.Url : "")); t.Core.Navigate(url); MakeRoom(); } // место освобождаем, пока сайт уже грузится
             }
             catch (Exception ex) { t.Loading = false; Toast("Не удалось открыть: " + ex.Message); Dirty(); }
         }
@@ -546,7 +561,7 @@ namespace TenseiM
             await v.EnsureCoreWebView2Async(home, o);
             if (t.Closed || t.View != v) { v.Dispose(); return false; }
             Wire(t, v);
-            if (t.Private) await ShieldPrivate(v.CoreWebView2);
+            if (t.Private) { t.Guard = null; t.Blocked = false; await ShieldPrivate(t, v.CoreWebView2); }
             if (!OnView(t)) v.Visible = false;
             return true;
         }
@@ -562,7 +577,7 @@ namespace TenseiM
             if (t.Private) ApplyProfile(c.Profile);
             v.KeyDown += OnKeys;
             v.GotFocus += delegate { if (extView != null) BeginInvoke((Action)(() => ExtShut(true))); if (t != active && t == Other) BeginInvoke((Action)(() => { if (t == Other) Activate(t); })); };
-            c.NavigationStarting += (s, a) => { t.Loading = true; Dirty(); };
+            c.NavigationStarting += (s, a) => { t.Loading = true; if (t.Private && privBlock != null) { var set = PrivBlocks(t, c, Bool(settings, "shield", true) && !Spared(Host(a.Uri))); } Dirty(); };
             // Пока сайт не нарисовался, вместо белого листа виден цвет темы. Страницам без своего фона белый вернём, когда они загрузятся.
             v.DefaultBackgroundColor = BackColor;
             c.ContentLoading += (s, a) => { v.DefaultBackgroundColor = BackColor; Reveal(t); };
@@ -591,6 +606,7 @@ namespace TenseiM
                         byte[] png = ms.ToArray();
                         string fh = Host(page);
                         if (t.Private || !Regex.IsMatch(fh, "^[a-z0-9.-]+$")) { t.Fav = "data:image/png;base64," + Convert.ToBase64String(png); Dirty(); return; }
+                        BigFav(c, fh); if (FavWide(Path.Combine(FavDir, "_" + fh + ".png")) >= 48) { string now = FavFor(page); if (Host(t.Url) == fh && t.Fav != now) { t.Fav = now; Dirty(); } return; } // чёткий значок мелким не заменяем
                         int hash = png.Aggregate(png.Length, (x, b) => unchecked(x * 31 + b)), had;
                         if (!favHash.TryGetValue(fh, out had) || had != hash)
                         {
@@ -620,7 +636,10 @@ namespace TenseiM
         async void Child(Tab t, CoreWebView2NewWindowRequestedEventArgs a)
         {
             a.Handled = true; bool ext = ByExt(t, a);
-            if (!a.IsUserInitiated && !ext && Bool(settings, "popups", true)) { Toast("Заблокировано всплывающее окно"); return; }
+            if (!a.IsUserInitiated && !ext && Bool(settings, "popups", true) && !(t != null && Strs(settings, "popOk").Contains(Host(t.Url))))
+            {
+                if (t != null && Regex.IsMatch(a.Uri, "^https?:", RegexOptions.IgnoreCase)) Post(new { t = "popup", url = a.Uri, from = Host(t.Url), priv = t.Private }); else Toast("Заблокировано всплывающее окно"); return;
+            }
             if (Regex.IsMatch(a.Uri, "^(tensei|edge|chrome|view-source|devtools):", RegexOptions.IgnoreCase) || a.Uri.StartsWith("file:") && (t == null || !t.Url.StartsWith("file:"))) return;
             CoreWebView2Deferral d = a.GetDeferral();
             try
@@ -756,10 +775,10 @@ namespace TenseiM
 
         void Internal(string page)
         {
-            string u = "tensei:" + page;
-            Tab t = tabs.FirstOrDefault(x => x.Url == u);
+            string u = "tensei:" + page; bool priv = active != null && active.Private; // из приватной вкладки всё открывается приватно
+            Tab t = tabs.FirstOrDefault(x => x.Url == u && x.Private == priv);
             if (t == null && active != null && active.Url == "") { t = active; t.Url = u; }
-            if (t == null) { t = NewTab("", false, false, active); t.Url = u; }
+            if (t == null) { t = NewTab("", priv, false, active); t.Url = u; }
             Activate(t);
         }
 
@@ -802,7 +821,7 @@ namespace TenseiM
         async void SlowTick()
         {
             slowTicks++;
-            SaveAll(false); SyncTick();
+            SaveAll(false); SyncTick(); if (slowTicks % 30 == 0) KeepCopy(false);
             string mode = Str(settings, "saver", "max");
             double nap = mode == "max" ? 1 : 5, drop = mode == "max" ? 5 : 30;
             int keep = mode == "max" ? 2 : 5;
@@ -913,7 +932,12 @@ namespace TenseiM
                     case "dockDrop": Tab gone = docks.FirstOrDefault(x => x.Home == Str(m, "url", "")); if (gone != null) { if (gone == dock) HideDock(); CloseDock(gone); } break;
                     case "report": Report(); break;
                     case "uiErr": Fault("Интерфейс: " + Str(m, "text", "")); break;
-                    case "shieldOff": ShieldOff(Strs(m, "off")); break;
+                    case "shieldOff":
+                        privOff = Strs(m, "priv"); settings["shieldOff"] = Strs(m, "off"); if (m.ContainsKey("on")) settings["shield"] = Bool(m, "on", true);
+                        await ApplyShield(); foreach (Tab p in tabs.Where(p => p.Private && p.Core != null).ToArray()) await ShieldPrivate(p, p.Core);
+                        if (!t.Private) await ShieldOff(Strs(settings, "shieldOff"));
+                        if (Bool(m, "again", false) && !t.Closed && t.Core != null) t.Core.Reload(); // обновляем страницу, только когда блокировщики уже приняли новый список
+                        break;
                     case "copies": SendCopies(); break;
                     case "copyTake": TakeCopy(Str(m, "copy", "")); break;
                     case "toPage": if (Drawn(active)) Focus(active.View); break;
@@ -937,7 +961,7 @@ namespace TenseiM
                     case "lookup":
                         string lq = Str(m, "q", "").Trim().ToLowerInvariant();
                         Post(new { t = "lookup", seq = Num(m, "seq", 0), list = lq == "" ? new object[0] : Enumerable.Reverse(history).Where(h => (Str(h, "u", "") + " " + Str(h, "t", "")).ToLowerInvariant().Contains(lq)).GroupBy(h => Str(h, "u", "")).Take(8).Select(g => (object)g.First()).ToArray() }); break;
-                    case "newTab": NewTab(Str(m, "url", ""), Bool(m, "private", false), !Bool(m, "back", false)); break;
+                    case "newTab": NewTab(Str(m, "url", ""), Bool(m, "private", Str(m, "url", "") != "" && active != null && active.Private), !Bool(m, "back", false)); break;
                     case "close": CloseTab(t); break;
                     case "closeOthers": foreach (Tab x in tabs.ToArray()) if (x != t && !x.Pinned) CloseTab(x); Activate(t); break;
                     case "activate": Activate(t); break;
@@ -953,15 +977,17 @@ namespace TenseiM
                         Dirty(); break;
                     case "mute": t.Muted = !t.Muted; if (t.Core != null) t.Core.IsMuted = t.Muted; Dirty(); break;
                     case "dup": NewTab(t.Url, t.Private, true, t); break;
-                    case "sleep": await Sleep(t); break;
+                    case "sleep":
+                        await Sleep(t);
+                        if (!t.Asleep) Toast("Вкладка не уснула: " + (t.Audio ? "в ней играет звук" : t.Loading ? "она ещё открывается" : OnView(t) ? "она на экране" : t.Pip ? "её видео открыто поверх окон" : "сайт сейчас занят")); break;
                     case "sleepAll":
-                        int n = 0;
-                        foreach (Tab x in tabs.ToArray()) { await Sleep(x); if (CanUnload(x)) { Unload(x); n++; } }
-                        Toast(n == 0 ? "Освобождать нечего: фон уже выгружен" : "Освобождена память, выгружено вкладок: " + n); break;
+                        int n = 0, nap = 0, loud = 0;
+                        foreach (Tab x in tabs.ToArray()) { bool slept = x.Asleep; await Sleep(x); if (CanUnload(x)) { Unload(x); n++; } else if (!slept && x.Asleep) nap++; else if (x != active && x.Audio) loud++; }
+                        Toast(n + nap == 0 ? loud > 0 ? "Освобождать нечего: в фоне только вкладки со звуком" : "Освобождать нечего: фон уже спит" : "Память освобождена. " + (n > 0 ? "Выгружено вкладок: " + n + (nap > 0 ? ", уснули: " + nap : "") : "Уснули вкладки: " + nap)); break;
                     case "reborn": Reborn(); break;
                     case "open": Internal(Str(m, "page", "settings")); break;
                     case "nav":
-                        if (t.Url.StartsWith("tensei:")) NewTab(Str(m, "text", ""), false, true, t);
+                        if (t.Url.StartsWith("tensei:")) NewTab(Str(m, "text", ""), t.Private, true, t);
                         else { Go(t, Str(m, "text", "")); if (t.Ready && t.View != null) Focus(t.View); }
                         break;
                     case "back": if (t.Core != null && t.Core.CanGoBack) t.Core.GoBack(); break;
@@ -1004,10 +1030,11 @@ namespace TenseiM
                     case "marks": SetMarks(m); break;
                     case "markPic": MarkPic(Str(m, "url", "")); break;
                     case "favLoad": await FavLoad(m); break;
+                    case "favPng": FavPng(Str(m, "h", ""), Str(m, "data", "")); break;
                     case "suggest": Post(new { t = "suggest", seq = Num(m, "seq", 0), list = Suggest(Str(m, "q", "")) }); break;
                     case "history":
                         string q = Str(m, "q", "").ToLowerInvariant();
-                        Post(new { t = "history", list = Enumerable.Reverse(history).Where(h => q == "" || Str(h, "u", "").ToLowerInvariant().Contains(q) || Str(h, "t", "").ToLowerInvariant().Contains(q)).Take(600).ToArray() });
+                        Post(new { t = "history", list = Enumerable.Reverse(history).Where(h => q == "" || Str(h, "u", "").ToLowerInvariant().Contains(q) || Str(h, "t", "").ToLowerInvariant().Contains(q)).Take((int)Num(m, "n", 600)).ToArray(), n = (int)Num(m, "n", 600) });
                         break;
                     case "historyDel":
                         double when = Num(m, "d", 0); string hu = Str(m, "url", "");
@@ -1049,9 +1076,18 @@ namespace TenseiM
             if (Bool(m, "history", false)) { SyncWipe(); history.Clear(); topCache = null; WipeFavs(); closed.Clear(); saveHistory = false; Save("history.json", history.ToArray()); DropTwin("history.json", "session.json"); k |= CoreWebView2BrowsingDataKinds.BrowsingHistory; }
             if (Bool(m, "cache", false)) k |= CoreWebView2BrowsingDataKinds.DiskCache | CoreWebView2BrowsingDataKinds.CacheStorage;
             if (Bool(m, "cookies", false)) k |= CoreWebView2BrowsingDataKinds.Cookies | CoreWebView2BrowsingDataKinds.AllDomStorage;
-            if (k != 0) await (await Keep()).Profile.ClearBrowsingDataAsync(k);
+            if (Bool(m, "words", false)) k |= CoreWebView2BrowsingDataKinds.PasswordAutosave;
+            if (Bool(m, "forms", false)) k |= CoreWebView2BrowsingDataKinds.GeneralAutofill;
+            var prof = (await Keep()).Profile;
+            if (k != 0) await prof.ClearBrowsingDataAsync(k);
+            if (Bool(m, "perms", false))
+            {
+                int n = 0;
+                foreach (var x in (await prof.GetNonDefaultPermissionSettingsAsync()).ToArray()) if (x.PermissionOrigin.StartsWith("http")) { await prof.SetPermissionStateAsync(x.PermissionKind, x.PermissionOrigin, CoreWebView2PermissionState.Default); n++; }
+                Toast(n == 0 ? "Сайты снова будут спрашивать разрешения" : "Разрешения сброшены: " + n + ". Сайты спросят заново"); return;
+            }
             SaveAll();
-            Toast("Данные очищены");
+            Toast(Bool(m, "history", false) ? "История очищена" : Bool(m, "cache", false) ? "Кэш очищен" : Bool(m, "cookies", false) ? "Cookie удалены" : Bool(m, "words", false) ? "Сохранённые пароли удалены" : "Данные форм удалены");
         }
 
         void PickWall()
@@ -1083,9 +1119,24 @@ namespace TenseiM
             {
                 dlDirty = true; Kick();
                 if (op.State == CoreWebView2DownloadState.Completed) { dl.File = op.ResultFilePath; dl.Size = (double)op.BytesReceived; Toast("Загружено: " + Path.GetFileName(op.ResultFilePath)); SaveDownloads(); }
+                else if (op.State == CoreWebView2DownloadState.Interrupted) { string why = WhyStopped(op.InterruptReason); if (why != "") Toast("Не загрузилось: " + Path.GetFileName(op.ResultFilePath) + ". " + why + (op.CanResume ? ". Продолжить можно в «Загрузках»" : "")); }
             };
             Toast("Загрузка: " + Path.GetFileName(op.ResultFilePath));
             dlDirty = true; Kick();
+        }
+
+        static string WhyStopped(CoreWebView2DownloadInterruptReason r)
+        {
+            string s = r.ToString();
+            if (s.StartsWith("User") || s == "None") return ""; // отменил или поставил на паузу сам человек
+            if (s == "FileNoSpace") return "На диске кончилось место";
+            if (s == "FileAccessDenied") return "Нет доступа к папке";
+            if (s == "FileNameTooLong") return "Слишком длинное имя файла";
+            if (s == "FileTooLarge") return "Файл слишком большой для этого диска";
+            if (s == "FileMalicious" || s == "FileBlockedByPolicy" || s == "FileSecurityCheckFailed") return "Windows посчитала файл опасным";
+            if (s.StartsWith("Network")) return "Пропала связь";
+            if (s == "ServerForbidden" || s == "ServerUnauthorized") return "Сайт не дал скачать файл";
+            return s.StartsWith("Server") ? "Сайт не отдал файл" : "Файл не записался";
         }
 
         void DlCommand(int id, string act)
@@ -1115,7 +1166,8 @@ namespace TenseiM
             if (c && sh && k == Keys.T) act = Reborn;
             else if (c && sh && k == Keys.N) act = () => NewTab("", true, true);
             else if (c && sh && k == Keys.B) act = () => Post(new { t = "sidebar" });
-            else if (c && sh && k == Keys.Delete) act = () => Internal("settings");
+            else if (c && sh && k == Keys.Delete) act = () => { if (full) SetFull(false); Focus(ui); Post(new { t = "wipeKey" }); };
+            else if (k == Keys.Escape && full && s != ui && !(active != null && active.Core != null && active.Core.ContainsFullScreenElement)) act = () => SetFull(false);
             else if (c && k == Keys.Tab) act = () => Step(sh ? -1 : 1);
             else if (c && !sh && k == Keys.K) act = () => { if (full) SetFull(false); Focus(ui); Post(new { t = "palette" }); };
             else if (c && sh && k == Keys.S) act = async () => { try { await Shot(); } catch (Exception ex) { Toast("Снимок не получился: " + ex.Message); } };
@@ -1310,9 +1362,22 @@ namespace TenseiM
                 if (active != null && active.Core != null && active.Core.ContainsFullScreenElement)
                 { var ignore = active.Core.ExecuteScriptAsync("document.exitFullscreen()"); }
             }
-            LayoutAll();
+            LayoutAll(); FullTip(on);
             Post(new { t = "full", on = on });
         }
+        // Подсказка, как выйти. Интерфейс в этом виде спрятан, поэтому надпись отдельная.
+        Label fullTip;
+        async void FullTip(bool on)
+        {
+            if (fullTip != null) { Controls.Remove(fullTip); fullTip.Dispose(); fullTip = null; } if (!on) return;
+            float k = Native.Dpi(Handle) / 96f; Label l = fullTip = new Label { AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.White, BackColor = Color.FromArgb(24, 24, 28), Font = new Font("Segoe UI", 15 * k, GraphicsUnit.Pixel), Text = active != null && active.Core != null && active.Core.ContainsFullScreenElement ? "Выйти из полного экрана: Esc" : "Выйти из полного экрана: Esc или F11", UseMnemonic = false };
+            Size z = TextRenderer.MeasureText(l.Text, l.Font); l.Size = new Size(z.Width + (int)(36 * k), z.Height + (int)(20 * k)); l.Location = new Point((ClientSize.Width - l.Width) / 2, (int)(24 * k));
+            using (GraphicsPath p = Round(new RectangleF(0, 0, l.Width, l.Height), 12 * k, 0)) l.Region = new Region(p);
+            Controls.Add(l); l.BringToFront(); await Task.Delay(2600);
+            if (fullTip == l) FullTip(false);
+        }
+        // Окно не меньше того, в котором помещаются кнопки: при крупном масштабе Windows предел растёт вместе с ними
+        void MinSize(int dpi) { Rectangle wa = Screen.FromHandle(Handle).WorkingArea; MinimumSize = new Size(Math.Min(620 * dpi / 96, wa.Width), Math.Min(420 * dpi / 96, wa.Height)); }
         Rectangle savedBounds, normal;
         FormWindowState lastState = FormWindowState.Normal;
 
@@ -1372,7 +1437,7 @@ namespace TenseiM
             if (m.Msg == 0x2E0)
             {
                 Native.RECT r = (Native.RECT)Marshal.PtrToStructure(m.LParam, typeof(Native.RECT));
-                Native.SetWindowPos(Handle, IntPtr.Zero, r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top, 0x14);
+                MinSize((int)(m.WParam.ToInt64() & 0xFFFF)); Native.SetWindowPos(Handle, IntPtr.Zero, r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top, 0x14);
                 return;
             }
             if (m.Msg == 0x4A)
@@ -1390,9 +1455,9 @@ namespace TenseiM
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            int busy = downloads.Count(d => d.Running);
+            int paused = downloads.Count(d => d.Paused), busy = downloads.Count(d => d.Running) + paused;
             if (!restarting && busy > 0 && e.CloseReason == CloseReason.UserClosing &&
-                MessageBox.Show(this, "Ещё идут загрузки: " + busy + ". Закрыть браузер и прервать их?", "TenseiM", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.No) { e.Cancel = true; return; }
+                MessageBox.Show(this, (paused == busy ? "Загрузки на паузе: " + busy : "Ещё идут загрузки: " + busy + (paused > 0 ? ", из них на паузе: " + paused : "")) + ". Закрыть браузер и прервать их?", "TenseiM", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.No) { e.Cancel = true; return; }
             for (int i = 0; Updater.Swapping && i < 600; i++) Thread.Sleep(100); // меняются файлы программы: дождёмся, это пара секунд
             slow.Stop(); flush.Stop(); guard.Stop();
             if (full) SetFull(false);
@@ -1435,6 +1500,7 @@ namespace TenseiM
 
         void Flush()
         {
+            if (dockOpen) SideTell();
             if (tabsDirty && uiReady)
             {
                 tabsDirty = false;
@@ -1597,7 +1663,7 @@ namespace TenseiM
         }
         static string Stamp { get { return DateTime.Now.ToString("yyyyMMdd-HHmmss"); } }
         // После очистки истории прежняя версия на диске не нужна
-        void DropTwin(params string[] names) { saver = saver.ContinueWith(_ => { foreach (string n in names) try { File.Delete(Path.Combine(dir, n + ".bak")); } catch { } }, TaskScheduler.Default); }
+        void DropTwin(params string[] names) { saver = saver.ContinueWith(_ => { foreach (string n in names) { try { File.Delete(Path.Combine(dir, n + ".bak")); } catch { } Tidy(n + ".bad-*", 0); } }, TaskScheduler.Default); }
 
         Task saver = Task.FromResult(0);
         void Save(string name, object o)
@@ -1628,7 +1694,7 @@ namespace TenseiM
 
         // ---------- запасные копии ----------
         string CopyDir { get { return Path.Combine(dir, "copies"); } }
-        // Раз в день и перед каждой синхронизацией. Восстановление только добавляет недостающее, ничего не удаляя.
+        // Раз в день, если закладки изменились, и перед включением синхронизации. Восстановление только добавляет недостающее, ничего не удаляя.
         void KeepCopy(bool now)
         {
             try
@@ -1679,6 +1745,7 @@ namespace TenseiM
         [StructLayout(LayoutKind.Sequential)] public struct MONITORINFO { public int Size; public RECT All, Work; public uint Flags; }
         [StructLayout(LayoutKind.Sequential)] public struct MEMEX { public uint cb, Faults; public UIntPtr PeakWs, Ws, PeakPaged, Paged, PeakNon, Non, Pagefile, PeakPagefile, Private, PrivateWorkingSet; public ulong SharedCommit; }
         [DllImport("psapi.dll", SetLastError = true)] public static extern bool GetProcessMemoryInfo(IntPtr p, ref MEMEX m, uint cb);
+        public static int Dpi(IntPtr h) { try { int d = (int)GetDpiForWindow(h); return d > 0 ? d : 96; } catch { return 96; } }
         [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         [DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr h, uint f);

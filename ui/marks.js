@@ -62,7 +62,7 @@ function fillTiles() {
 function dragTile(e) {
   e.onpointerdown = p => {
     if (p.button) return; e.moved = false; const x0 = p.clientX, y0 = p.clientY, box = e.parentNode, all = () => [...box.querySelectorAll('.tile:not(.plus)')];
-    const mv = q => {
+    const mv = q => { if (!(q.buttons & 1)) return up(); // кнопку уже отпустили
       if (!e.moved) { if (Math.hypot(q.clientX - x0, q.clientY - y0) < 7) return; e.moved = true; e.classList.add('drag'); box.classList.add('sorting'); try { e.setPointerCapture(p.pointerId); } catch { } }
       const o = all().find(s => { const r = s.getBoundingClientRect(); return s !== e && q.clientX > r.left && q.clientX < r.right && q.clientY > r.top && q.clientY < r.bottom; });
       if (o) { const l = all(), was = new Map(l.map(s => [s, s.getBoundingClientRect()])); l.indexOf(o) > l.indexOf(e) ? o.after(e) : o.before(e); if (S.anim !== 'off') for (const s of l) { const a = was.get(s), b = s.getBoundingClientRect(); if (s !== e && (a.x !== b.x || a.y !== b.y)) s.animate([{ transform: `translate(${a.x - b.x}px,${a.y - b.y}px)` }, { transform: 'none' }], { duration: 22000 / S.speed, easing: 'cubic-bezier(.2,.9,.25,1)' }); } }
@@ -112,14 +112,14 @@ function tileForm(at, m) {
 
 // ---------- раздел настроек ----------
 let favBusy = false;
-const favMissing = () => [...new Map(marks.filter(m => m.s && !m.l && !m.p && host(m.u) && !favs.has(host(m.u))).map(m => [host(m.u), m.u])).values()].slice(0, 60);
+const favMissing = () => [...new Map(marks.filter(m => m.s && !m.l && !m.p && host(m.u) && (!favs.has(host(m.u)) || favSmall.has(host(m.u)))).map(m => [host(m.u), m.u])).values()].slice(0, 60);
 const TILE_SETS = [['Кружки', { tileView: 'icon', tileTint: 'theme', tileHover: 'ring', tileCols: 0, tileIcon: 48 }], ['Цветные', { tileView: 'icon', tileTint: 'many', tileHover: 'lift', tileCols: 0, tileIcon: 52 }], ['Плашки', { tileView: 'plate', tileTint: 'theme', tileHover: 'fill', tileCols: 3, tileIcon: 48 }], ['Карточки', { tileView: 'card', tileTint: 'many', tileHover: 'lift', tileCols: 4, tileIcon: 48 }], ['Только текст', { tileView: 'text', tileTint: 'none', tileHover: 'fill', tileCols: 0, tileIcon: 48 }]];
 function tileSect() {
   const miss = favMissing(), count = marks.filter(m => m.s).length, re = (k, v) => { set(k, v, true); drawSettings(false); }; setTimeout(fillTiles);
   return [h('div', { class: 'tprev big' }, h('div', { class: 'tiles' })),
     h('div', { class: 'tsets' }, TILE_SETS.map(([name, o]) => { const on = Object.entries(o).every(([k, v]) => S[k] === v), i = h('i', { class: 'ts k-' + o.tileView + (o.tileTint === 'many' ? ' many' : '') }, h('b'), h('b'), h('b')); return h('button', { type: 'button', class: 'fset' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: () => { Object.assign(S, o); re('tileView', o.tileView); } }, i, h('span', {}, name)); })),
     h('p', { class: 'sub' }, 'Правая кнопка мыши по плитке меняет её название, значок и цвет. Порядок меняется перетаскиванием.'),
-    sw('tiles', 'Показывать на стартовой', ''), opt('Сайтов на стартовой: ' + count, 'Сюда попадает только то, что ты добавил сам: кнопкой «Добавить» на стартовой или булавкой в списке закладок.', h('div', { class: 'tpair' }, gone.length ? btn('Вернуть убранные', backTiles) : null, count || S.tileOften ? btn('Убрать все', clearTiles) : null, btn('Все закладки', () => send('open', { page: 'bookmarks' })))), miss.length || favBusy ? opt('Значки сайтов', favBusy ? 'Загружаю…' : `Без значка: ${miss.length}. Браузер обратится к этим сайтам и возьмёт их значки.`, favBusy ? null : btn('Загрузить значки', () => { favBusy = true; send('favLoad', { urls: miss }); drawSettings(false); })) : null,
+    sw('tiles', 'Показывать на стартовой', ''), opt('Сайтов на стартовой: ' + count, 'Сюда попадает только то, что ты добавил сам: кнопкой «Добавить» на стартовой или булавкой в списке закладок.', h('div', { class: 'tpair' }, gone.length ? btn('Вернуть убранные', backTiles) : null, count || S.tileOften ? btn('Убрать все', clearTiles) : null, btn('Все закладки', () => send('open', { page: 'bookmarks' })))), miss.length || favBusy ? opt('Значки сайтов', favBusy ? 'Загружаю…' : `Без значка или с нечётким: ${miss.length}. Браузер обратится к этим сайтам и возьмёт их значки.`, favBusy ? null : btn('Загрузить значки', () => { favBusy = true; send('favLoad', { urls: miss }); drawSettings(false); })) : null,
     seg('tileName', 'Подписи', '', { site: 'Имя сайта', title: 'Полное название', none: 'Без подписи' }), S.tileName === 'none' ? null : seg('tileLines', 'Строк в подписи', '', { 1: 'Одна', 2: 'Две' }),
     seg('tileTint', 'Цвет плиток', '', { theme: 'Из темы', many: 'Разноцветные', own: 'Свой', none: 'Без подложки' }, true), S.tileTint === 'own' ? opt('Свой цвет', '', h('input', { type: 'color', value: S.tileOwn, 'aria-label': 'Свой цвет плиток', oninput: e => set('tileOwn', e.target.value, true) })) : null,
     shapePick('Tile', 'Форма', Object.keys(SHAPES).filter(x => !['ribbon', 'crack', 'slant'].includes(x))),
@@ -129,7 +129,7 @@ function tileSect() {
     S.tileHide.length ? opt('Скрытые частые сайты', '', btn('Вернуть все', () => re('tileHide', []))) : null];
 }
 { const all = Object.entries(SECT); for (const k of Object.keys(SECT)) delete SECT[k]; for (const [k, s] of all) { SECT[k] = s; if (k === 'home') SECT.tiles = ['star', 'Закладки', () => tileSect()]; } }
-Object.assign(ON, { tints(m) { tints = { ...tints, ...m.map }; if (S.tileTint === 'many') fillTiles(); }, favDone(m) { favBusy = false; fillTiles(); if (m.miss && m.n + m.miss > 1) toast(`Значки загружены: ${m.n}. Не нашлись: ${m.miss}`); redrawTab('tiles'); }, markPic(m) { marks = m.list; fillTiles(); drawSites(true); } });
+Object.assign(ON, { tints(m) { tints = { ...tints, ...m.map }; if (S.tileTint === 'many') fillTiles(); }, favDone(m) { favBusy = false; favSmall.clear(); fillTiles(); if (m.miss && m.n + m.miss > 1) toast(`Значки загружены: ${m.n}. Не нашлись: ${m.miss}`); redrawTab('tiles'); }, markPic(m) { marks = m.list; fillTiles(); drawSites(true); if (cur()?.url === 'tensei:bookmarks') drawBookmarks(); } });
 function wipeFavs() { const keep = new Set(marks.map(m => host(m.u))); [...favs].forEach(k => keep.has(k) || favs.delete(k)); }
 // Переход на 2.1: остаются плитки, которые уже были видны, остальные закладки со стартовой уходят
 function pickTiles() { S.tileOften = false; if (!marks.length || marks.some(m => m.s)) return; let k = S.tileMax || 12; marks = marks.map(({ h: off, ...m }) => !off && host(m.u) && k-- > 0 ? { ...m, s: 1 } : m); send('marks', { list: marks }); }

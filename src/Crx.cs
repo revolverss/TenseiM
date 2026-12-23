@@ -16,7 +16,7 @@ namespace TenseiM
     class Crx
     {
         public string Id, Name, Ver, About, Popup, Options, Icon = "", Folder;
-        public string Warn = ""; public bool AllSites; public string[] Sites = new string[0], Can = new string[0];
+        public string Warn = "", Side = ""; public bool AllSites, Net; public string[] Sites = new string[0], Can = new string[0];
 
         // Ссылка на страницу расширения в магазине или сам код из 32 букв
         public static string IdFrom(string s)
@@ -110,8 +110,8 @@ namespace TenseiM
         }
 
         // ---------- права ----------
-        // Эти права позволили бы обойти VPN, отключить защиту или управлять самим браузером
-        static readonly Dictionary<string, string> Never = new Dictionary<string, string> {
+        // Самые сильные права. Ставить можно, но о каждом говорим первым и простыми словами
+        static readonly Dictionary<string, string> Strong = new Dictionary<string, string> {
             { "proxy", "управлять подключением к интернету" }, { "vpnProvider", "управлять подключением к интернету" }, { "privacy", "менять настройки приватности, на которых держится VPN" },
             { "management", "отключать другие расширения, в том числе блокировщик и VPN" }, { "debugger", "полностью управлять вкладками" }, { "browsingData", "стирать данные браузера" }, { "contentSettings", "менять разрешения сайтов" } };
         static readonly string[][] Said = {
@@ -143,9 +143,8 @@ namespace TenseiM
             try { m = Js.Deserialize<Dictionary<string, object>>(File.ReadAllText(mf)); } catch { throw new Exception("описание расширения не читается"); }
             if (!m.TryGetValue("manifest_version", out o) || !(o is int) || (int)o < 3) throw new Exception("расширение устарело, новый движок такие не запускает");
             if (m.ContainsKey("app") || m.ContainsKey("theme")) throw new Exception("это тема или приложение, а не расширение");
-            string[] perms = List(m, "permissions"), bad = perms.Where(Never.ContainsKey).ToArray();
-            if (bad.Length > 0) throw new Exception("не ставлю: оно хочет " + string.Join("; ", bad.Select(x => Never[x]).Distinct()));
-            if (m.ContainsKey("optional_permissions")) m["optional_permissions"] = List(m, "optional_permissions").Where(x => !Never.ContainsKey(x)).ToArray();
+            string[] perms = List(m, "permissions"), bad = perms.Where(Strong.ContainsKey).ToArray(), later = List(m, "optional_permissions").Where(x => Strong.ContainsKey(x) && !bad.Contains(x)).ToArray();
+            c.Net = bad.Concat(later).Any(x => x == "proxy" || x == "vpnProvider" || x == "privacy" || x == "management"); // такие могли бы увести сайты мимо встроенного VPN, поэтому при нём спят
             m.Remove("update_url"); m["key"] = Convert.ToBase64String(key); // с ключом автора код расширения остаётся тем же, что в магазине
             File.WriteAllText(mf, Js.Serialize(m));
 
@@ -153,11 +152,13 @@ namespace TenseiM
             if (m.TryGetValue("content_scripts", out o) && o is IEnumerable) foreach (var x in ((IEnumerable)o).OfType<Dictionary<string, object>>()) hosts.AddRange(List(x, "matches"));
             c.AllSites = hosts.Any(x => x == "<all_urls>" || Regex.IsMatch(x, @"^[^:]+://\*?/"));
             c.Sites = hosts.Where(x => x != "<all_urls>").Select(x => Regex.Match(x, @"^[^:]+://(?:\*\.)?([^/*]+)").Groups[1].Value).Where(x => x != "").Distinct().ToArray();
-            c.Can = Said.Where(x => perms.Contains(x[0])).Select(x => x[1]).ToArray();
+            Func<string, string> big = s => char.ToUpper(s[0]) + s.Substring(1);
+            c.Can = bad.Select(x => big(Strong[x])).Concat(later.Select(x => "Позже попросить: " + Strong[x])).Distinct().Concat(Said.Where(x => perms.Contains(x[0])).Select(x => x[1])).ToArray();
             if (perms.Contains("userScripts")) c.Warn = "Скрипты в нём не заработают: движок браузера не даёт включить пользовательские скрипты. Tampermonkey и похожие менеджеры скриптов здесь бесполезны.";
             else if (perms.Contains("activeTab") && hosts.Count == 0) c.Warn = "Ему нужен доступ к странице по щелчку на значок. Движок браузера такого не умеет, поэтому расширение может не работать.";
+            if (bad.Length > 0) c.Warn = ("Просит много власти над браузером: " + string.Join("; ", bad.Select(x => Strong[x]).Distinct()) + ". Ставь, только если доверяешь автору. " + c.Warn).Trim();
             string lang = Text(m, "default_locale"); c.Name = Cut(Word(to, lang, Text(m, "name")), 60); c.About = Cut(Word(to, lang, Text(m, "description")), 200); c.Ver = Cut(Text(m, "version"), 20); if (c.Name == "") c.Name = id;
-            c.Popup = Inside(Text(Sub(m, "action"), "default_popup")); c.Options = Inside(Text(m, "options_page")); if (c.Options == "") c.Options = Inside(Text(Sub(m, "options_ui"), "page"));
+            c.Side = Inside(Text(Sub(m, "side_panel"), "default_path")); c.Popup = Inside(Text(Sub(m, "action"), "default_popup")); c.Options = Inside(Text(m, "options_page")); if (c.Options == "") c.Options = Inside(Text(Sub(m, "options_ui"), "page"));
             var ic = Sub(m, "icons"); int px = 0, sz;
             if (ic != null) foreach (var x in ic) { string p = x.Value as string; if (p != null && int.TryParse(x.Key, out sz) && (px == 0 || (sz >= 48 ? px < 48 || sz < px : sz > px && px < 48))) { px = sz; c.Icon = p.TrimStart('/').Replace('/', '\\'); } }
             return c;

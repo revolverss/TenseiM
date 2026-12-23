@@ -49,7 +49,9 @@ function menu() {
   const head = h('div', { class: 'mhead' }, logo(), modeSeg()); head.style.backgroundImage = `linear-gradient(90deg,rgba(0,0,0,.62),rgba(0,0,0,.25)),url("${picUrl(picId(), S.pic === 'own' ? '' : '-s')}")`;
   const p = openPop('menu', under(bMenu, 348), 348, [head,
     h('div', { class: 'mgrid' }, big('plus', 'Вкладка', 'Новая вкладка (Ctrl+T)', () => send('newTab')), big('mask', 'Приватная', 'Приватная вкладка (Ctrl+Shift+N)', () => send('newTab', { private: true })), big('reborn', 'Вернуть', 'Вернуть закрытую вкладку (Ctrl+Shift+T)', () => send('reborn')), big('split', T.pair?.on ? 'Один сайт' : 'Рядом', 'Два сайта рядом (Ctrl+Shift+E)', () => splitPick()), big('pip', 'Видео', 'Видео поверх окон', () => send('pip')), big('shot', 'Снимок', 'Выделить и подписать часть страницы (Ctrl+Shift+S)', () => send('shot'))),
-    h('div', { class: 'mlist' }, h('button', { type: 'button', class: 'mi g', onclick: go(() => palette_()) }, icon('search'), h('span', {}, 'Поиск по всему'), h('small', {}, 'Ctrl+K')), [['note', 'Заметки', 'notes', ''], ['star', 'Закладки', 'bookmarks', marks.length || ''], ['hist', 'История', 'history', 'Ctrl+H'], ['down', 'Загрузки', 'downloads', 'Ctrl+J'], ['gear', 'Настройки', 'settings', 'Ctrl+,']].map(([ic, n, k, s]) => h('button', { type: 'button', class: 'mi g', onclick: page(k) }, icon(ic), h('span', {}, n), h('small', {}, String(s))))),
+    h('div', { class: 'mlist' }, h('button', { type: 'button', class: 'mi g', onclick: go(() => palette_()) }, icon('search'), h('span', {}, 'Поиск по всему'), h('small', {}, 'Ctrl+K')), [['note', 'Заметки', 'notes', ''], ['star', 'Закладки', 'bookmarks', marks.length || ''], ['hist', 'История', 'history', 'Ctrl+H'], ['down', 'Загрузки', 'downloads', 'Ctrl+J'], ['gear', 'Настройки', 'settings', 'Ctrl+,']].map(([ic, n, k, s]) => h('button', { type: 'button', class: 'mi g', onclick: page(k) }, icon(ic), h('span', {}, n), h('small', {}, String(s)))),
+      // кнопки, которые не поместились в узком окне
+      [...$('tools').children].filter(b => b.matches('.tight') && !b.hidden && b !== bDl && b !== bMode).map(b => h('button', { type: 'button', class: 'mi g', onclick: go(() => { byKey = false; b.click(); }) }, b.id === 'bVpn' ? icon('shield') : (b.querySelector('svg,img') || icon('open')).cloneNode(true), h('span', {}, b.id === 'bVpn' ? 'VPN' : (b.getAttribute('aria-label') || b.title).replace(/\s*[(:].*$/, ''))))),
     h('div', { class: 'mfoot' + (web ? '' : ' off') }, h('div', { class: 'zoom' }, z(-.1, '−', 'Уменьшить страницу'), zv = z(0, '100%', 'Сбросить масштаб'), z(.1, '+', 'Увеличить страницу')), act('search', 'Найти на странице (Ctrl+F)', () => send('find')), act('print', 'Печать (Ctrl+P)', () => send('print')), act('code', 'Инструменты разработчика (F12)', () => send('devtools')), act('full', 'На весь экран (F11)', () => send('win', { act: 'full' })))], 'menu');
   if (!p) return; bMenu.classList.add('on'); p.zv = zv; if (web) send('zoom', { d: 'get' }); else p.querySelectorAll('.mfoot button').forEach(b => { b.disabled = !b.title.startsWith('На весь'); });
 }
@@ -62,19 +64,19 @@ const plural = (n, a, b, c) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? a : n
 const dayKey = d => { const a = new Date(); a.setHours(0, 0, 0, 0); const n = Math.ceil((a - d) / 864e5); return d >= a ? 'Сегодня' : n <= 1 ? 'Вчера' : dayName(d, { weekday: 'long', day: 'numeric', month: 'long' }); };
 
 // ---------- история ----------
-let hq = '', hper = 'all', hsite = '', hlist = [], hmax = 150;
+let hq = '', hper = 'all', hsite = '', hlist = [], hmax = 150, hn = 600;
 function historyPage() {
-  hq = ''; hper = 'all'; hsite = ''; hmax = 150;
-  return h('div', { class: 'page sheet' }, h('div', { class: 'list' }, head('История', '', twice('Очистить', () => { send('clear', { history: true }); wipeFavs(); top8 = []; hlist = []; fillHistory(); })),
-    finder('Название или адрес сайта', q => { hq = q; hmax = 150; send('history', { q }); }), h('div', { id: 'hchips' }), h('div', { id: 'hist' })));
+  hq = ''; hper = 'all'; hsite = ''; hmax = 150; hn = 600;
+  return h('div', { class: 'page sheet' }, h('div', { class: 'list' }, head('История', '', wipeEcho() ? h('p', { class: 'sub echo' }, wipeEcho()) : null, twice('Очистить', () => { send('clear', { history: true }); wipeFavs(); top8 = []; hlist = []; fillHistory(); })),
+    finder('Название или адрес сайта', q => { hq = q; hmax = 150; send('history', { q, n: hn }); }), h('div', { id: 'hchips' }), h('div', { id: 'hist' })));
 }
 function fillHistory(list) {
   if (list) hlist = list; const b = $('hist'); if (!b) return;
   const t0 = new Date(); t0.setHours(0, 0, 0, 0); const from = { all: 0, today: +t0, week: t0 - 6 * 864e5 }[hper], redraw = () => { hmax = 150; fillHistory(); };
-  let rows = hlist.filter(m => m.d >= from); const cnt = {}; rows.forEach(m => { const k = host(m.u); if (k) cnt[k] = (cnt[k] || 0) + 1; }); const sites = Object.entries(cnt).sort((x, y) => y[1] - x[1]).slice(0, 6).map(([k]) => k); if (hsite && !sites.includes(hsite)) sites.push(hsite);
+  let rows = hlist.filter(m => m.d >= from); const cnt = {}; rows.forEach(m => { const k = host(m.u); if (k) cnt[k] = (cnt[k] || 0) + 1; }); const sites = Object.entries(cnt).sort((x, y) => y[1] - x[1]).slice(0, 6).map(([k]) => k); if (hsite && !sites.includes(hsite)) sites.push(hsite); const cut = hn < 5000 && hlist.length >= hn; // на странице пока не вся история
   if (hsite) rows = rows.filter(m => host(m.u) === hsite);
   $('hchips').replaceChildren(chips([['all', 'Всё время'], ['today', 'Сегодня'], ['week', '7 дней']], hper, k => { hper = k; redraw(); }), chips(sites.map(s => [s, s, fav('https://' + s)]), hsite, k => { hsite = hsite === k ? '' : k; redraw(); }));
-  put($('psub'), rows.length ? plural(rows.length, 'посещение', 'посещения', 'посещений') + (hlist.length >= 600 ? ', показаны последние' : '') : '');
+  put($('psub'), rows.length ? plural(rows.length, 'посещение', 'посещения', 'посещений') + (cut ? ', показаны последние' : '') : '');
   const out = []; let day = '', sec = null, prev = null;
   rows.slice(0, hmax).forEach(m => {
     const d = new Date(m.d), k = dayKey(d); if (k !== day) { day = k; prev = null; sec = h('section', { class: 'hday' }, h('h2', {}, k)); out.push(sec); }
@@ -86,6 +88,7 @@ function fillHistory(list) {
   });
   if (!rows.length) out.push(blank('hist', hq || hsite || hper !== 'all' ? 'Ничего не нашлось' : 'История пуста', hq || hsite || hper !== 'all' ? 'Попробуй другой запрос или период.' : 'Здесь появятся сайты, которые ты откроешь.'));
   if (rows.length > hmax) out.push(btn('Показать ещё', () => { hmax += 200; fillHistory(); }));
+  else if (cut) out.push(btn(rows.length ? 'Показать всю историю' : 'Искать во всей истории', () => { hn = 5000; hmax += 200; send('history', { q: hq, n: hn }); }));
   b.replaceChildren(...out);
 }
 const blank = (ic, t, s) => h('div', { class: 'blank' }, icon(ic), h('h3', {}, t), h('p', { class: 'sub' }, s));
@@ -96,13 +99,16 @@ function pinBtn(u) {
   const is = () => !!marks.find(x => x.u === u)?.s, b = ib('pin', '', e => { e.stopPropagation(); const s = is() ? 0 : 1; marks = marks.map(x => x.u === u ? { ...x, s } : x); send('marks', { list: marks }); if (s && !favs.has(host(u))) send('favLoad', { urls: [u] }); show(); });
   const show = () => { b.classList.toggle('on', is()); b.title = is() ? 'Убрать со стартовой' : 'Поставить на стартовую'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', String(is())); }; show(); return b;
 }
+let bookFill = null;
 function drawBookmarks() {
-  const box = h('div', { class: 'bgrid' }), fill = q => {
+  if ($('books')) { bookFill(); return; } // страница уже открыта: поиск и место в списке сохраняются
+  let q = ''; const box = h('div', { class: 'bgrid', id: 'books' }), draw = () => {
     const l = marks.filter(m => (m.u + ' ' + m.t + ' ' + (m.n || '')).toLowerCase().includes(q.toLowerCase()));
-    box.replaceChildren(...l.map(m => h('div', { class: 'bcard', tabIndex: 0, title: m.u, onclick: () => send('newTab', { url: m.u }), onkeydown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) send('newTab', { url: m.u }); } }, markIcon(m), h('div', { class: 'main' }, h('div', {}, m.n || m.t || m.u), h('div', { class: 'sub' }, host(m.u))), pinBtn(m.u), ib('brush', 'Изменить', e => { e.stopPropagation(); tileForm(e.currentTarget, m); }), ib('x', 'Удалить закладку', e => { e.stopPropagation(); send('bookmark', { url: m.u }); }))));
+    box.replaceChildren(...l.map(m => h('div', { class: 'bcard', tabIndex: 0, title: m.u, onclick: () => send('newTab', { url: m.u }), onkeydown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) send('newTab', { url: m.u }); } }, markIcon(m), h('div', { class: 'main' }, h('div', {}, m.n || m.t || m.u), h('div', { class: 'sub' }, host(m.u))), pinBtn(m.u), ib('brush', 'Изменить', e => { e.stopPropagation(); tileForm(e.currentTarget, m); }), ib('x', 'Удалить закладку', e => { e.stopPropagation(); unmark(m.u); }))));
     if (!l.length) box.replaceChildren(blank('star', marks.length ? 'Ничего не нашлось' : 'Закладок пока нет', marks.length ? 'Попробуй другой запрос.' : 'Открой сайт и нажми значок закладки в адресной строке или Ctrl+D.'));
-  }; fill('');
-  $('stage').replaceChildren(h('div', { class: 'page sheet' }, h('div', { class: 'list' }, head('Закладки', marks.length ? plural(marks.length, 'сайт', 'сайта', 'сайтов') : ''), finder('Найти закладку', fill), box)));
+  }, count = () => marks.length ? plural(marks.length, 'сайт', 'сайта', 'сайтов') : '';
+  bookFill = () => { const p = box.closest('.page'), y = p.scrollTop; keepFocus(box, draw); p.scrollTop = y; put($('psub'), count()); }; draw();
+  $('stage').replaceChildren(h('div', { class: 'page sheet' }, h('div', { class: 'list' }, head('Закладки', count()), finder('Найти закладку', v => { q = v; draw(); }), box)));
 }
 
 // ---------- загрузки ----------

@@ -65,7 +65,7 @@ namespace TenseiM
             var res = js.Deserialize<Dictionary<string, object>>(await go)["result"] as Dictionary<string, object>; object v; return res != null && res.TryGetValue("value", out v) ? v : null;
         }
 
-        async void ShieldOff(string[] off)
+        async Task ShieldOff(string[] off)
         {
             try
             {
@@ -76,7 +76,7 @@ namespace TenseiM
         }
 
         // ---------- список ----------
-        class ExtItem { public string Id, Name, Ver, About, Popup, Options, Folder, At; public bool On = true, All; public string Warn = ""; public string[] Sites = new string[0], Can = new string[0]; }
+        class ExtItem { public string Id, Name, Ver, About, Popup, Options, Folder, At, Side = ""; public bool On = true, All, Net; public string Warn = ""; public string[] Sites = new string[0], Can = new string[0]; }
         List<ExtItem> exts = new List<ExtItem>(); Crx extNew; bool extBusy; string extSay = "";
         string ExtDir { get { return Path.Combine(dir, "ext"); } }
 
@@ -86,14 +86,36 @@ namespace TenseiM
             foreach (var d in l.OfType<Dictionary<string, object>>())
             {
                 string id = Str(d, "id", ""), f = Str(d, "folder", ""); if (!Regex.IsMatch(id, "^[a-p]{32}$") || Own(id) || !Regex.IsMatch(f, @"^[a-p]{32}-\d+$") || exts.Any(x => x.Id == id)) continue;
-                exts.Add(new ExtItem { Id = id, Folder = f, At = Str(d, "at", ""), Name = Str(d, "name", id), Ver = Str(d, "ver", ""), About = Str(d, "about", ""), Popup = Str(d, "popup", ""), Options = Str(d, "options", ""), Warn = Str(d, "warn", ""), On = Bool(d, "on", true), All = Bool(d, "all", false), Sites = Strs(d, "sites"), Can = Strs(d, "can") });
+                exts.Add(new ExtItem { Id = id, Folder = f, At = Str(d, "at", ""), Name = Str(d, "name", id), Ver = Str(d, "ver", ""), About = Str(d, "about", ""), Popup = Str(d, "popup", ""), Options = Str(d, "options", ""), Warn = Str(d, "warn", ""), On = Bool(d, "on", true), All = Bool(d, "all", false), Net = Bool(d, "net", false), Side = Str(d, "side", ""), Sites = Strs(d, "sites"), Can = Strs(d, "can") });
             }
         }
         static string[] Strs(Dictionary<string, object> d, string k) { object o; return d.TryGetValue(k, out o) && o is System.Collections.IEnumerable && !(o is string) ? ((System.Collections.IEnumerable)o).OfType<string>().ToArray() : new string[0]; }
-        void SaveExt() { Save("ext.json", exts.Select(x => new { id = x.Id, folder = x.Folder, at = x.At, name = x.Name, ver = x.Ver, about = x.About, popup = x.Popup, options = x.Options, warn = x.Warn, on = x.On, all = x.All, sites = x.Sites, can = x.Can }).ToArray()); }
+        void SaveExt() { Save("ext.json", exts.Select(x => new { id = x.Id, folder = x.Folder, at = x.At, name = x.Name, ver = x.Ver, about = x.About, popup = x.Popup, options = x.Options, warn = x.Warn, on = x.On, all = x.All, net = x.Net, side = x.Side, sites = x.Sites, can = x.Can }).ToArray()); }
+
+        // Два VPN сразу не работают: пока включён встроенный, расширения, которые меняют путь к сайтам, спят
+        bool netPause; bool Awake(ExtItem x) { return x.On && !(x.Net && netPause); }
+        async Task NetExts(bool pause)
+        {
+            netPause = pause; var l = exts.Where(x => x.Net && x.On).ToArray(); if (l.Length == 0) return;
+            foreach (ExtItem x in l) { if (pause) ExtSleep(x.Id); var e = await ExtGet(x.Id); if (e != null && e.IsEnabled != Awake(x)) await e.EnableAsync(Awake(x)); }
+            Toast(pause ? "Пока включён встроенный VPN, " + string.Join(", ", l.Select(x => "«" + x.Name + "»")) + " спит" : "Снова работает " + string.Join(", ", l.Select(x => "«" + x.Name + "»"))); PostExt();
+        }
+        void ExtSleep(string id)
+        {
+            if (extOpen == id) ExtShut(true);
+            foreach (Tab d in docks.Where(y => y.Home.StartsWith("chrome-extension://" + id + "/")).ToArray()) { if (d == dock) HideDock(); CloseDock(d); }
+        }
+        // Боковая панель расширения живёт в нашем боковом окне. Ей тоже нужно знать, какая вкладка открыта у человека
+        string sideUrl;
+        async void SideTell()
+        {
+            if (!dockOpen || dock == null || dock.Core == null || !dock.Home.StartsWith("chrome-extension://")) { sideUrl = null; return; }
+            string u = active != null && !active.Internal && !active.Private ? active.Url : ""; if (u == sideUrl) return; sideUrl = u; string shim = TabShim(u), home = Regex.Match(dock.Home, "^chrome-extension://[a-p]{32}/").Value;
+            try { await dock.Core.ExecuteScriptAsync(shim); await TellWorker(home, shim); } catch { }
+        }
         void PostExt()
         {
-            Post(new { t = "exts", busy = extBusy, say = extSay, list = exts.Select(x => new { id = x.Id, name = x.Name, ver = x.Ver, about = x.About, warn = x.Warn, on = x.On, all = x.All, sites = x.Sites.Take(12).ToArray(), can = x.Can, popup = x.Popup != "", options = x.Options != "", icon = File.Exists(IconFile(x.Id)) }).ToArray(),
+            Post(new { t = "exts", busy = extBusy, say = extSay, list = exts.Select(x => new { id = x.Id, name = x.Name, ver = x.Ver, about = x.About, warn = x.Warn, on = x.On, all = x.All, sites = x.Sites.Take(12).ToArray(), can = x.Can, popup = x.Popup != "", side = x.Side, wait = x.On && !Awake(x), options = x.Options != "", icon = File.Exists(IconFile(x.Id)) }).ToArray(),
                 ask = extNew == null ? null : new { id = extNew.Id, name = extNew.Name, ver = extNew.Ver, about = extNew.About, warn = extNew.Warn, all = extNew.AllSites, sites = extNew.Sites.Take(12).ToArray(), can = extNew.Can, icon = File.Exists(IconFile(extNew.Id)), update = exts.Any(x => x.Id == extNew.Id) } });
         }
         string IconFile(string id) { return Path.Combine(dir, "fav", "x-" + id + ".png"); }
@@ -121,7 +143,7 @@ namespace TenseiM
                     try
                     {
                         if (e == null || x.At != at) { e = await p.AddBrowserExtensionAsync(at); if (e.Id != x.Id) { await e.RemoveAsync(); throw new Exception("не тот код"); } x.At = at; dirty = true; }
-                        if (e.IsEnabled != x.On) await e.EnableAsync(x.On);
+                        if (e.IsEnabled != Awake(x)) await e.EnableAsync(Awake(x));
                     }
                     catch (Exception ex) { Toast("Расширение «" + x.Name + "» не запустилось: " + ex.Message); }
                 }
@@ -171,10 +193,10 @@ namespace TenseiM
         async Task ExtPut(Crx c)
         {
             if (vpnSetup != null) await vpnSetup; // сначала свои расширения, они направляют сайты в VPN
-            ExtItem was = exts.FirstOrDefault(x => x.Id == c.Id), n = new ExtItem { Id = c.Id, Folder = Path.GetFileName(c.Folder), At = c.Folder, Name = c.Name, Ver = c.Ver, About = c.About, Popup = c.Popup, Options = c.Options, Warn = c.Warn, All = c.AllSites, Sites = c.Sites, Can = c.Can, On = was == null || was.On };
+            ExtItem was = exts.FirstOrDefault(x => x.Id == c.Id), n = new ExtItem { Id = c.Id, Folder = Path.GetFileName(c.Folder), At = c.Folder, Name = c.Name, Ver = c.Ver, About = c.About, Popup = c.Popup, Options = c.Options, Warn = c.Warn, All = c.AllSites, Sites = c.Sites, Can = c.Can, Net = c.Net, Side = c.Side, On = was == null || was.On };
             var p = (await Keep()).Profile; var e = await p.AddBrowserExtensionAsync(c.Folder);
             if (e.Id != c.Id) { await e.RemoveAsync(); throw new Exception("движок не признал расширение"); }
-            if (e.IsEnabled != n.On) await e.EnableAsync(n.On);
+            if (e.IsEnabled != Awake(n)) await e.EnableAsync(Awake(n));
             if (was == null) exts.Add(n); else { exts[exts.IndexOf(was)] = n; Wipe(Path.Combine(ExtDir, was.Folder)); }
             SaveExt(); TakeIcon(c);
         }
@@ -183,7 +205,7 @@ namespace TenseiM
         async void ExtOn(string id, bool on)
         {
             ExtItem x = exts.FirstOrDefault(y => y.Id == id); if (x == null) return;
-            try { var e = await ExtGet(id); if (e != null) await e.EnableAsync(on); x.On = on; SaveExt(); if (!on && extOpen == id) ExtShut(true); } catch (Exception ex) { Toast("Не получилось: " + ex.Message); }
+            try { bool was = x.On; x.On = on; var e = await ExtGet(id); try { if (e != null) await e.EnableAsync(Awake(x)); } catch { x.On = was; throw; } SaveExt(); if (!on) ExtSleep(id); } catch (Exception ex) { Toast("Не получилось: " + ex.Message); }
             PostExt();
         }
         async void ExtDrop(string id)
@@ -191,7 +213,7 @@ namespace TenseiM
             ExtItem x = exts.FirstOrDefault(y => y.Id == id); if (x == null) return;
             try
             {
-                if (extOpen == id) ExtShut(true);
+                ExtSleep(id);
                 foreach (Tab t in tabs.Where(y => y.Url.StartsWith("chrome-extension://" + id + "/")).ToArray()) CloseTab(t);
                 var e = await ExtGet(id); if (e != null) await e.RemoveAsync();
                 exts.Remove(x); SaveExt(); Wipe(Path.Combine(ExtDir, x.Folder)); try { File.Delete(IconFile(id)); } catch { }

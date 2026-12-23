@@ -19,4 +19,4 @@ const sync = off => queue = queue.then(async () => {
 }).catch(e => console.error(e));
 const load = async () => sync((await chrome.storage.local.get('off')).off || []);
 chrome.runtime.onInstalled.addListener(load);
-chrome.runtime.onMessageExternal.addListener((m, s, reply) => { if (m && Array.isArray(m.off)) { sync(m.off).then(() => reply(true)); return true; } });
+chrome.runtime.onMessageExternal.addListener((m, s, reply) => { if (m && Array.isArray(m.off)) { chrome.storage.local.get('off').then(o => [...(o.off || [])].sort().join() === [...new Set(m.off)].sort().join() ? 0 : sync(m.off)).then(() => reply(true)); return true; } });

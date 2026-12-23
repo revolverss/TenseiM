@@ -8,7 +8,7 @@ function goFlash() { // показываем найденную настройк
   const e = [...document.querySelectorAll('.set .body .opt')].find(o => o.firstChild.firstChild?.textContent === n); if (!e) return;
   e.scrollIntoView({ block: 'center' }); e.animate([{ background: 'var(--fill2)' }, { background: 'transparent' }], { duration: 1600, easing: 'ease-in' });
 }
-const HINTS = { themes: 'тема цвет оформление', walls: 'фон картинка', forms: 'форма вкладок кнопок значков окон углы', line: 'рамка контур цвет линии', widget: 'часы календарь таймер заметка погода', import: 'chrome firefox закладки пароли', keys: 'горячие клавиши сочетания', about: 'обновление версия по умолчанию автозапуск', sound: 'щелчки громкость', tools: 'мессенджеры telegram discord видео рядом' };
+const HINTS = { themes: 'тема цвет оформление', walls: 'фон картинка', forms: 'форма вкладок кнопок значков окон углы', line: 'рамка контур цвет линии', widget: 'часы календарь таймер заметка', import: 'chrome firefox закладки пароли', keys: 'горячие клавиши сочетания', about: 'обновление версия по умолчанию автозапуск', sound: 'щелчки громкость', tools: 'мессенджеры telegram discord видео рядом' };
 let setIdx = null;
 function settingsList() {
   if (setIdx) return setIdx; setIdx = [];
@@ -71,8 +71,8 @@ function splitPick() {
 // ---------- боковое окно ----------
 const APPS = [['https://web.telegram.org/a/', 'Telegram'], ['https://discord.com/app', 'Discord'], ['https://music.yandex.ru/', 'Яндекс Музыка'], ['https://open.spotify.com/', 'Spotify'], ['https://web.whatsapp.com/', 'WhatsApp'], ['https://vk.com/im', 'ВКонтакте'], ['https://music.youtube.com/', 'YouTube Music'], ['https://chatgpt.com/', 'ChatGPT']];
 const dockBox = h('aside', { id: 'dock', 'aria-label': 'Боковое окно' }), dockHead = h('header'), dockBody = h('div', { class: 'dbody' }), dockEdge = h('i', { class: 'dedge', title: 'Потяни, чтобы изменить ширину' }); dockBox.append(dockEdge, dockHead, dockBody); dockBox.hidden = true; document.body.append(dockBox);
-let dockUrl = '', dockMove = false, dockLive = [];
-const appIcon = a => { const f = h('span', { class: 'fav' }), k = host(a.u), l = () => h('b', {}, a.t[0]); f.append(favs.has(k) ? h('img', { src: 'https://fav.tenseim.invalid/_' + k + '.png', alt: '', draggable: false, onerror: e => e.target.replaceWith(l()) }) : l()); return f; };
+let dockName = '', dockUrl = '', dockMove = false, dockLive = [];
+const appIcon = a => { const f = h('span', { class: 'fav' }), k = host(a.u), l = () => h('b', {}, a.t[0]); f.append(favs.has(k) ? h('img', { src: favSrc(k), alt: '', draggable: false, onerror: e => e.target.replaceWith(l()) }) : l()); return f; };
 function dockHeadDraw() {
   const add = ib('plus', 'Добавить сайт', () => dockAdd(add), { 'data-pop': 1 });
   dockHead.replaceChildren(h('div', { class: 'apps gb' }, S.dockApps.map(a => h('button', { type: 'button', class: 'ib g' + (a.u === dockUrl ? ' on' : '') + (dockLive.includes(a.u) ? ' live' : ''), title: a.t, 'aria-label': a.t, onclick: () => dockOpen(a.u), oncontextmenu: m => openPop('app' + a.u, { x: m.clientX, y: m.clientY }, 220, [item('x', 'Убрать «' + a.t + '»', () => { set('dockApps', S.dockApps.filter(x => x !== a), true); send('dockDrop', { url: a.u }); if (a.u === dockUrl) dockHide(); else dockHeadDraw(); })]) }, appIcon(a))), add),
@@ -88,9 +88,9 @@ function dockRun(show, done) {
   dockMove = true; const a = { transform: `translateX(${dockSide() * 105}%)` }, z = { transform: 'none' }, go = dockBox.animate(show ? [a, z] : [z, a], { duration: 260 / (S.speed / 100), easing: 'cubic-bezier(.3,.8,.25,1)' }), step = () => { if (!dockMove) return; sendLayout(); requestAnimationFrame(step); }; step();
   go.onfinish = () => { dockMove = false; done?.(); sendLayout(); };
 }
-function dockOpen(u) { const was = !dockBox.hidden; dockUrl = u; S.dockLast = u; set('dockLast', u, true); dockBox.hidden = false; dockHeadDraw(); dockWait(); dockPlace(); send('dock', { url: u }); bDock.classList.add('lit'); if (!was) dockRun(true); else sendLayout(); }
+function dockOpen(u, name = '') { const was = !dockBox.hidden; dockUrl = u; dockName = name; if (!name) { S.dockLast = u; set('dockLast', u, true); } dockBox.hidden = false; dockHeadDraw(); dockWait(); dockPlace(); send('dock', { url: u }); bDock.classList.add('lit'); if (!was) dockRun(true); else sendLayout(); }
 function dockHide() { if (dockBox.hidden) return; send('dock'); bDock.classList.remove('lit'); document.body.classList.remove('dockpin'); dockRun(false, () => { dockBox.hidden = true; dockUrl = ''; if (T.pair?.on) splitDraw(); }); }
-const dockWait = () => dockBody.replaceChildren(h('div', { class: 'wait' }, h('i'), S.dockApps.find(a => a.u === dockUrl)?.t || host(dockUrl)));
+const dockWait = () => dockBody.replaceChildren(h('div', { class: 'wait' }, h('i'), dockName || S.dockApps.find(a => a.u === dockUrl)?.t || host(dockUrl)));
 function dockToggle() { if (!dockBox.hidden) return dockHide(); const a = S.dockApps.find(a => a.u === S.dockLast) || S.dockApps[0]; if (a) dockOpen(a.u); else dockAdd(bDock); }
 function dockAdd(at) {
   const r = at.getBoundingClientRect(), have = new Set(S.dockApps.map(a => a.u)), u = h('input', { class: 'field', type: 'text', spellcheck: false, placeholder: 'Адрес, например vk.com', 'aria-label': 'Адрес' }), err = h('p', { class: 'sub err', role: 'alert' });
@@ -116,7 +116,7 @@ const NEWS = { free: 'Бесплатно', sale: 'Скидки', new: 'Нови�
 function cornerBox() { return h('section', { id: 'corner', 'aria-label': 'Игровой уголок' }); }
 function fillCorner() {
   const b = $('corner'); if (!b) return; const list = news || [], tabs1 = Object.keys(NEWS).filter(k => list.some(o => o.k === k)); b.hidden = !tabs1.length && !newsFail; if (b.hidden) { fitWid(); return; }
-  if (!tabs1.length) { b.replaceChildren(h('p', { class: 'sub' }, 'Игровой уголок: нет связи с магазинами. '), btn('Повторить', () => { newsFail = false; send('news', { force: true }); })); fitWid(); return; }
+  if (!tabs1.length) { b.replaceChildren(h('p', { class: 'sub' }, 'Игровой уголок: нет связи с магазинами. '), btn('Повторить', e => { const b1 = e.currentTarget; b1.disabled = true; b1.textContent = 'Проверяю…'; send('news', { force: true }); })); fitWid(); return; }
   const on = tabs1.includes(S.cornerTab) ? S.cornerTab : tabs1[0], price = o => o.p ? new Intl.NumberFormat('ru', { style: 'currency', currency: /^[A-Z]{3}$/.test(o.c) ? o.c : 'USD', maximumFractionDigits: o.p % 1 ? 2 : 0 }).format(o.p) : o.k === 'free' ? 'Забрать' : 'Бесплатно';
   const row = h('div', { class: 'games' }, list.filter(o => o.k === on).map(o => h('button', { type: 'button', class: 'gcard g', title: o.t + '\n' + o.s, onclick: () => send('newTab', { url: o.u }) }, h('i', {}, o.off ? h('em', {}, '−' + o.off + '%') : null), h('b', {}, o.t), h('span', {}, price(o), h('small', {}, o.s)))));
   [...row.children].forEach((e, i) => { const o = list.filter(x => x.k === on)[i]; if (o.img) e.firstChild.style.backgroundImage = `url("https://wall.tenseim.invalid/news/${encodeURIComponent(o.img)}")`; });
@@ -148,7 +148,7 @@ async function shotStart(m) {
     if (!crop) { bar.replaceChildren(h('b', {}, 'Выдели нужную часть'), btn('Взять всё', () => { crop = { x: 0, y: 0, w: img.width, h: img.height }; tools(); }), btn('Отмена', () => shotEnd())); draw(); return; }
     const t = (id, ic, n) => ib(ic, n, () => { tool = id; tools(); }, { class: 'ib g' + (tool === id ? ' on' : '') });
     const keep = text.value; bar.replaceChildren(h('div', { class: 'group' }, t('arrow', 'arrow', 'Стрелка'), t('box', 'max', 'Рамка'), t('pen', 'pen', 'Кисть'), t('text', 'type', 'Текст'), ib('undo', 'Отменить штрих (Ctrl+Z)', () => { marks1.pop(); draw(); })), h('div', { class: 'dots' }, COLORS.map(c => { const e = h('button', { type: 'button', class: c === color ? 'on' : '', title: 'Цвет', 'aria-label': 'Цвет ' + c, onclick: () => { color = c; tools(); } }); e.style.background = c; return e; })), text,
-      btn('Копировать', () => send('note', { act: 'copyData', data: data() })), btn('Сохранить', () => { send('note', { act: 'add', data: data(), text: text.value.trim(), url: m.url, title: m.title }); shotEnd(true); }), ib('x', 'Закрыть', () => shotEnd())); text.value = keep; draw();
+      btn('Копировать', () => send('note', { act: 'copyData', data: data() })), btn('Сохранить', () => { send('note', { act: 'add', data: data(), text: text.value.trim(), url: m.url, title: m.title }); shotEnd(true); }), ib('x', 'Закрыть', () => quit())); text.value = keep; draw();
   };
   const at = e => { const r = cv.getBoundingClientRect(); return [Math.max(0, Math.min(cv.width, (e.clientX - r.left) / r.width * cv.width)), Math.max(0, Math.min(cv.height, (e.clientY - r.top) / r.height * cv.height))]; };
   const typeAt = (e, p, lw) => { const i = h('input', { class: 'stext', type: 'text', maxLength: 80, 'aria-label': 'Текст на снимке' }), end = ok => { if (!i.isConnected) return; if (ok && i.value.trim()) marks1.push({ k: 'text', c: color, lw, p: [p], s: i.value.trim() }); i.remove(); draw(); }; i.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;color:${color};font-size:${lw * 6 * k}px`; i.onkeydown = q => { q.stopPropagation(); if (q.key === 'Enter') end(true); if (q.key === 'Escape') end(false); }; i.onblur = () => end(true); box.append(i); setTimeout(() => i.focus()); };
@@ -157,9 +157,11 @@ async function shotStart(m) {
     cv.onpointermove = q => { const z = at(q); if (!crop) sel = { x: Math.round(Math.min(a[0], z[0])), y: Math.round(Math.min(a[1], z[1])), w: Math.round(Math.abs(z[0] - a[0])), h: Math.round(Math.abs(z[1] - a[1])) }; else if (tool === 'pen') o.p.push(z); else o.p[1] = z; if (!wait) wait = requestAnimationFrame(() => { wait = 0; draw(crop ? o : null); }); };
     cv.onpointerup = cv.onpointercancel = () => { cv.onpointermove = cv.onpointerup = null; cancelAnimationFrame(wait); if (!crop) { if (sel && sel.w > 12 && sel.h > 12) { crop = sel; tools(); } else { sel = null; draw(); } return; } if (Math.hypot(o.p[0][0] - o.p[o.p.length - 1][0], o.p[0][1] - o.p[o.p.length - 1][1]) > 3 || o.p.length > 4) marks1.push(o); draw(); };
   };
-  box.key = e => { if (e.key === 'Escape') { e.stopPropagation(); shotEnd(); } else if (e.ctrlKey && e.code === 'KeyZ' && e.target !== text) { marks1.pop(); draw(); } };
-  addEventListener('keydown', box.key, true); const r = $('stage').getBoundingClientRect(); box.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`; document.body.append(box); sendLayout(); tools();
+  let sure = 0; const quit = () => { if (!marks1.length && !text.value.trim() || Date.now() - sure < 4000) return shotEnd(); sure = Date.now(); toast('На снимке есть правки. Нажми ещё раз, чтобы закрыть без сохранения'); }; // нарисованное не пропадает от случайного Esc
+  box.key = e => { if (e.key === 'Escape') { e.stopPropagation(); quit(); } else if (e.ctrlKey && e.code === 'KeyZ' && e.target !== text) { marks1.pop(); draw(); } };
+  addEventListener('keydown', box.key, true); document.body.append(box); box.draw = () => draw(); shotFit(); sendLayout(); tools();
 }
+function shotFit() { if (!shotBox) return; const r = $('stage').getBoundingClientRect(); shotBox.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`; shotBox.draw?.(); }
 
 // ---------- страница заметок ----------
 let notes = [], nq = '';

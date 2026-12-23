@@ -512,7 +512,7 @@ namespace TenseiM
         void SyncOff(bool wipe)
         {
             if (!syncOn) return; string f = SyncBook.FileOf(syncDir, syncId); syncRun++; syncBusy = false; syncOn = false; syncKey = null; syncPhrase = null; book = null; syncErr = ""; syncAt = 0; lock (docs) { docs.Clear(); docStamp.Clear(); }
-            if (wipe) syncGone = f; if (wipe) Task.Run(() => { try { File.Delete(f); } catch { } }); SaveSync();
+            if (wipe) syncGone = f; if (wipe) Task.Run(() => { try { File.Delete(f); } catch (Exception) { try { BeginInvoke((Action)(() => Toast("Копия в облаке не удалилась. Удали сам папку TenseiM-Sync в своём облаке"))); } catch { } } }); SaveSync();
             saver = saver.ContinueWith(_ => { try { File.Delete(Path.Combine(dir, "sync-state.json")); } catch { } }); PostSync();
         }
     }

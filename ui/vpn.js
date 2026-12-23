@@ -7,20 +7,20 @@ bDl.before(bVpn);
 function drawVpn() {
   const s = vpnS.state; bVpn.hidden = !S.vpnBtn && s === 'off' && !vpnS.live; // включённый VPN не прячем
   bVpn.dataset.vpn = s;
-  bVpn.title = s === 'on' ? 'VPN включён: ' + land(vpnS.real) : s === 'wait' ? 'VPN подключается' : s === 'error' ? 'VPN не подключился' : 'VPN выключен'; bVpn.setAttribute('aria-label', bVpn.title);
+  bVpn.title = s === 'on' ? 'VPN включён: ' + land(vpnS.real) : s === 'wait' ? vpnS.step < 0 ? 'VPN выключается' : 'VPN подключается' : s === 'error' ? 'VPN не подключился' : 'VPN выключен'; bVpn.setAttribute('aria-label', bVpn.title);
 }
 function vpnTap() { vpnPage = 'main'; vpnFind = ''; if (openPop('vpn', under(bVpn, popW()), popW(), [h('div', { id: 'vpnBox' })], 'vpn-pop')) { bVpn.classList.add('on'); vpnFill(); } }
-const vpnStepText = () => vpnS.step >= 100 ? 'Несколько секунд' : (vpnS.step || 0) + '%. Первый раз это может занять до минуты';
+const vpnStepText = () => vpnS.step >= 100 || vpnS.step < 0 ? 'Несколько секунд' : (vpnS.step || 0) + '%. Первый раз это может занять до минуты';
 const flag = cc => h('i', { class: 'land' }, cc ? cc.toUpperCase() : icon('open'));
 function vpnFill() {
   const b = $('vpnBox'); if (!b) return; const s = vpnS.state;
   if (vpnPage === 'list') { vpnLands(b); return; }
   // Пока идёт подключение, меняются только число и кольцо: кнопки остаются на месте
-  const same = [s, vpnS.cc, vpnS.step >= 100, vpnS.live, vpnS.real, vpnS.ip, vpnS.error].join('|'), go = b.querySelector('.vpn-go');
+  const same = [s, vpnS.cc, vpnS.step >= 100, vpnS.step < 0, vpnS.live, vpnS.real, vpnS.ip, vpnS.error].join('|'), go = b.querySelector('.vpn-go');
   if (s === 'wait' && go && vpnFill.last === same) { go.style.setProperty('--p', Math.max(6, vpnS.step || 0)); b.querySelector('p').textContent = vpnStepText(); return; }
   vpnFill.last = same;
   const say = s === 'on' ? ['VPN включён', 'Сайты видят: ' + land(vpnS.real) + (vpnS.ip ? ', ' + vpnS.ip : '') + (vpnS.cc && vpnS.real !== vpnS.cc ? '. Свободного сервера в выбранной стране не нашлось' : '')]
-    : s === 'wait' ? [vpnS.step >= 100 ? 'Меняю адрес…' : 'Подключаюсь…', vpnStepText()]
+    : s === 'wait' ? [vpnS.step < 0 ? 'Выключаю…' : vpnS.step >= 100 ? 'Меняю адрес…' : 'Подключаюсь…', vpnStepText()]
     : s === 'error' ? ['Не получилось', vpnS.error[0].toUpperCase() + vpnS.error.slice(1).replace(/\.$/, '') + '.' + (vpnS.live ? ' Сайты закрыты, чтобы не показать твой настоящий адрес.' : '')] : ['VPN выключен', 'Сайты видят твой настоящий адрес'];
   const big = h('button', { type: 'button', class: 'vpn-go', 'data-vpn': s, 'aria-label': s === 'off' || s === 'error' ? 'Включить VPN' : 'Выключить VPN', 'aria-pressed': String(s === 'on'), onclick: () => send(s === 'off' || s === 'error' ? 'vpnOn' : 'vpnOff', { cc: vpnS.cc }) }, icon('power'));
   big.style.setProperty('--p', s === 'on' ? 100 : s === 'wait' ? Math.max(6, vpnS.step || 0) : 0);

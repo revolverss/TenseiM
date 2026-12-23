@@ -187,7 +187,7 @@ namespace TenseiM
                 double high = limit <= 512 ? .92 : .78, low = high - .1; if (m < limit * high) { over = 0; return; }
                 // Чем ближе предел, тем строже: запасная вкладка, спрятанное боковое окно, затем фон от самых давних.
                 DropSpare();
-                foreach (Tab d in docks.ToArray()) if (d != dock || !dockOpen) if (!d.Audio && !d.Pip) CloseDock(d);
+                foreach (Tab d in docks.ToArray()) if (d != dock || !dockOpen) if (!d.Audio && !d.Pip) { if (d.Core != null && !d.Asleep) await Remember(d); if (!d.Typed && !d.Closed && (d != dock || !dockOpen)) CloseDock(d); }
                 foreach (Tab t in tabs.Where(x => Idle(x)).OrderBy(x => x.Last).ToArray())
                 {
                     if (m < limit * low) break;
@@ -284,8 +284,8 @@ namespace TenseiM
 
         void OpenDock(string url)
         {
-            Uri u; if (!Uri.TryCreate(url, UriKind.Absolute, out u) || (u.Scheme != "https" && u.Scheme != "http")) return;
-            Tab d = docks.FirstOrDefault(x => x.Home == url);
+            Uri u; if (!Uri.TryCreate(url, UriKind.Absolute, out u) || (u.Scheme != "https" && u.Scheme != "http" && !exts.Any(x => x.On && x.Side != "" && url == "chrome-extension://" + x.Id + "/" + x.Side))) return;
+            sideUrl = null; Tab d = docks.FirstOrDefault(x => x.Home == url);
             if (d == null) { d = new Tab { Id = nextId++, Dock = true, Home = url, Url = url, Loading = true }; docks.Add(d); }
             if (dock != null && dock != d) HideView(dock);
             dock = d; dockOpen = true; d.Last = DateTime.UtcNow; d.Asleep = false;
@@ -304,8 +304,8 @@ namespace TenseiM
             {
                 if (d == dock && dockOpen || d.Audio || d.Pip || d.Loading) continue;
                 double away = (now - d.Last).TotalMinutes;
-                if (away >= 5) CloseDock(d);
-                else if (away >= 1 && !d.Asleep && d.Core != null) try { d.View.Visible = false; if (await d.Core.TrySuspendAsync()) d.Asleep = true; } catch { }
+                if (away >= 1 && !d.Asleep && d.Core != null) try { d.View.Visible = false; await Remember(d); if (d == dock && dockOpen || d.Closed) continue; if (await d.Core.TrySuspendAsync()) d.Asleep = true; } catch { }
+                if (away >= 5 && !d.Typed && !d.Closed && !(d == dock && dockOpen)) CloseDock(d); // недописанное сообщение не теряем
             }
         }
 
@@ -521,7 +521,7 @@ namespace TenseiM
             else if (act == "del") { Notes.Remove(n); if (pic != "") try { File.Delete(NotePic(pic)); } catch { } SaveNotes(); }
             else if (act == "copy")
             {
-                if (pic != "") using (Image i = Image.FromFile(NotePic(pic))) Clipboard.SetImage(i); else if (Str(n, "x", "") != "") Clipboard.SetText(Str(n, "x", ""));
+                if (pic != "") using (Image i = Image.FromFile(NotePic(pic))) Clipboard.SetImage(i); else if (Str(n, "x", "") != "") Clipboard.SetText(Str(n, "x", "")); else { Toast("Заметка пустая, копировать нечего"); return; }
                 Toast("Скопировано");
             }
             else if (act == "file" && pic != "")

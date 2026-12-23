@@ -158,7 +158,7 @@ namespace TenseiM
             vpnWant = Bool(d, "on", false); string cc = Str(d, "cc", ""), way = Str(d, "way", ""); object l;
             if (Regex.IsMatch(cc, "^([a-z]{2})?$")) vpnCc = cc; if (way == "obfs4" || way == "snowflake") vpnWay = way;
             if (d.TryGetValue("list", out l) && l is System.Collections.IEnumerable && !(l is string)) { string[] a = ((System.Collections.IEnumerable)l).OfType<string>().Where(x => Regex.IsMatch(x, "^[a-z]{2}$")).ToArray(); if (a.Length > 0) vpnList = a; }
-            if (vpnWant) { MakeTor(); vpnState = "wait"; Through(true); } // собственные запросы браузера тоже сразу идут в Tor
+            if (vpnWant) { MakeTor(); vpnState = "wait"; Through(true); netPause = true; } // собственные запросы браузера тоже сразу идут в Tor
         }
         void MakeTor() { if (tor != null) return; tor = new Tor(TorBin, Path.Combine(dir, "tor")); tor.Died += () => { try { BeginInvoke((Action)TorDied); } catch { } }; }
 
@@ -257,7 +257,7 @@ namespace TenseiM
             if (vpnState == "wait" || vpnState == "on") { if (cc != vpnCc) VpnRoute(cc); else PostVpn(); return; }
             if (Regex.IsMatch(cc, "^([a-z]{2})?$")) vpnCc = cc;
             vpnFalls = 0; SetVpn("wait");
-            try { MakeTor(); if (vpnSetup != null) await vpnSetup; if (vpnExt == null) await AttachVpn(); if (vpnWant && !vpnLive) { await PointAt(tor.Socks); vpnLive = true; StartExt(); } }
+            try { MakeTor(); if (vpnSetup != null) await vpnSetup; if (vpnExt == null) await AttachVpn(); if (vpnWant && !vpnLive) { await NetExts(true); await PointAt(tor.Socks); vpnLive = true; StartExt(); } }
             catch (Exception ex) { SetVpn("error", ex.Message); return; }
             Dial();
         }
@@ -291,13 +291,13 @@ namespace TenseiM
                 if (way == null) throw new Exception(NetworkInterface.GetIsNetworkAvailable() ? "сеть не пускает в Tor даже обходными путями" : "нет интернета");
                 vpnWay = way;
                 if (cc != vpnCc) await Task.Run(() => t.Route(vpnCc));
-                if (!vpnLive) { await PointAt(t.Socks); if (run != vpnRun) { return; } vpnLive = true; }
+                if (!vpnLive) { await NetExts(true); if (run != vpnRun) return; await PointAt(t.Socks); if (run != vpnRun) { return; } vpnLive = true; }
                 vpnWant = true; Through(true); SaveVpn(); MovePrivate(); PostVpn(); // сайты уже в безопасности, дальше уточняем адрес
                 await Locate(t, run);
             }
             catch (Exception ex) { failed = ex.Message; }
             if (run != vpnRun) return;
-            if (failed != null) { vpnRun++; await Task.Run(() => t.Stop()); SetVpn("error", failed); return; }
+            if (failed != null) { vpnRun++; await Task.Run(() => t.Stop()); SetVpn("error", failed); if (!vpnLive && netPause) try { await NetExts(false); } catch { } return; }
             vpnFalls = 0;
             try { string[] list = await Task.Run(() => t.Countries()); if (run == vpnRun && list.Length > 5) { vpnList = list; SaveVpn(); PostVpn(); } } catch { }
         }
@@ -329,13 +329,14 @@ namespace TenseiM
 
         async void VpnOff()
         {
-            int run = ++vpnRun; bool was = vpnLive; SetVpn("wait");
+            int run = ++vpnRun; bool was = vpnLive; vpnStep = -1; SetVpn("wait"); // -1: выключается
             try { if (vpnSetup != null) await vpnSetup; if (was) await PointAt(0); }
             catch (Exception ex) { if (run == vpnRun) SetVpn("error", "не удалось выключить: " + ex.Message); return; }
             vpnWant = vpnLive = false; StartExt(); vpnIp = vpnReal = ""; if (webProxy != null) Through(false); SaveVpn();
             if (was) MovePrivate();
             if (tor != null) { Tor t = tor; await Task.Run(() => t.Stop()); }
             if (run == vpnRun) SetVpn("off");
+            if (run == vpnRun && netPause) try { await NetExts(false); } catch (Exception ex) { Toast("Расширения не проснулись: " + ex.Message); }
         }
 
         void TorDied()

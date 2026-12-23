@@ -11,7 +11,7 @@ Object.assign(ON, {
   },
   imports(m) { imports = m.list; if (!impSel) impSel = new Set(imports.length === 1 ? [imports[0].id] : []); redrawTab("import"); },
   imported(m) { if (!m.id) { impBusy = false; impSel = new Set(); } else impNote[m.id] = m.error ? m.error : (m.who ? `Создан профиль «${m.name}». ` : "") + (m.marks || m.hist ? `Перенесено: ${plural(m.marks, "закладка", "закладки", "закладок")}, ${plural(m.hist, "запись", "записи", "записей")} истории.` : m.full ? "" : "Всё уже перенесено, нового нет.") + (m.full ? " История заполнена (5000 записей), остальное не поместилось." : ""); redrawTab("import"); },
-  copies(m) { copies = m.list; redrawTab('import'); }
+  copies(m) { const was = JSON.stringify(copies); copies = m.list; if (was !== JSON.stringify(copies)) redrawTab('import'); }
 });
 const updText = () => ({ check: 'Проверяю…', latest: `У тебя последняя версия — ${sys.ver}.`, found: `Вышла версия ${upd.ver}. Архив ${sizeOf(upd.size)}, закладки и настройки останутся.`, load: `Скачиваю версию ${upd.ver}: ${upd.p || 0}%`, ready: `Версия ${upd.ver} установлена. Она включится после перезапуска, вкладки вернутся.`, error: 'Не получилось: ' + upd.text }[upd.state] || 'TenseiM сам проверяет обновления на GitHub при запуске.');
 const updBtn = () => upd.state === 'found' ? btn('Обновить', () => send('updGo')) : upd.state === 'ready' ? btn('Перезапустить', () => send('updRestart')) : ['check', 'load'].includes(upd.state) ? null : btn('Проверить обновления', () => send('updCheck'));
@@ -33,8 +33,8 @@ const aboutSect = reset => [
   h('h3', { class: 'corph' }, brand('aethron'), 'AETHRON Corporation'),
   product('tenseim', 'TenseiM', 'Браузер для Windows с темами и Game-режимом'), product('crowtone', 'Crowtone', 'Музыкальный плеер с медиатекой и плейлистами', 'https://electrontweaks.shop/crowtone'), product('fora', 'FORA Tweaks', 'Настройка Windows и игровые профили', 'https://electrontweaks.shop/electron-tweaks'),
   h('p', { class: 'sub gap' }, 'Браузер бесплатный. Профиль Crowtone и лицензия FORA PRO для него не нужны.')];
-let copies = null;
-const copySect = () => { if (!copies) { copies = []; send('copies'); } return copies.length ? [h('h3', {}, 'Запасные копии закладок'), h('p', { class: 'sub' }, 'TenseiM сохраняет закладки раз в день и перед каждой синхронизацией. Кнопка добавит недостающие, а нынешние не тронет.'), ...copies.map(c => opt(c.day, plural(c.n, 'закладка', 'закладки', 'закладок'), twice('Вернуть', () => send('copyTake', { copy: c.id }))))] : []; };
+let copies = null, copiesAt = 0;
+const copySect = () => { copies ||= []; if (Date.now() - copiesAt > 3000) { copiesAt = Date.now(); send('copies'); } return copies.length ? [h('h3', {}, 'Запасные копии закладок'), h('p', { class: 'sub' }, 'TenseiM сохраняет закладки раз в день, если они изменились, и перед включением синхронизации. Хранятся десять последних копий. Кнопка добавит недостающие, а нынешние не тронет.'), ...copies.map(c => opt(c.day, plural(c.n, 'закладка', 'закладки', 'закладок'), twice('Вернуть', () => send('copyTake', { copy: c.id }))))] : []; };
 let impM = true, impH = true, impSel = null, impBusy = false, impApart = false;
 function importSect() {
   if (!imports) { send('imports'); return [h('p', { class: 'sub' }, 'Ищу другие браузеры…')]; }
