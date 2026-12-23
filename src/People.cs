@@ -100,7 +100,7 @@ namespace TenseiM
             {
                 if (l.Count >= 20) throw new Exception("больше 20 профилей не поместится");
                 string n = Tidy(name, "Профиль " + (l.Count + 1)), base1 = n; for (int i = 2; l.Any(x => string.Equals(x.Name, n, StringComparison.OrdinalIgnoreCase)); i++) n = base1 + " " + i;
-                o.Name = n; Directory.CreateDirectory(DirOf(main, o.Id)); l.Add(o);
+                o.Name = n; Directory.CreateDirectory(DirOf(main, o.Id)); try { File.WriteAllText(Path.Combine(DirOf(main, o.Id), "lang.txt"), Lang.Code); } catch { } l.Add(o); // новый профиль говорит на том же языке
             });
             return o;
         }

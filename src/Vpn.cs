@@ -235,7 +235,7 @@ namespace TenseiM
             if (!priv || !vpnLive) return env;
             if (privEnv == null)
             {
-                var o = new CoreWebView2EnvironmentOptions { Language = "ru", ScrollBarStyle = CoreWebView2ScrollbarStyle.FluentOverlay };
+                var o = new CoreWebView2EnvironmentOptions { Language = Lang.Code, ScrollBarStyle = CoreWebView2ScrollbarStyle.FluentOverlay };
                 o.AdditionalBrowserArguments = "--proxy-server=\"socks5://127.0.0.1:" + tor.Socks + "\" --proxy-bypass-list=\"<local>;127.0.0.1/8;[::1];10.0.0.0/8;172.16.0.0/12;192.168.0.0/16\" --host-resolver-rules=\"MAP * ~NOTFOUND , EXCLUDE 127.0.0.1\" --force-webrtc-ip-handling-policy --webrtc-ip-handling-policy=disable_non_proxied_udp";
 #if TEST
                 o.AdditionalBrowserArguments += " --remote-debugging-port=9334";

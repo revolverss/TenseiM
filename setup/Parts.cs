@@ -14,6 +14,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 
+using Lang = TenseiM.Lang;
 namespace TenseiSetup
 {
     class Theme { public string Id, Name, Pic; public Color A, B, Base; public bool Game; public string Json { get { return Game ? "{\"v\":7,\"mode\":\"game\",\"gTheme\":\"" + Id + "\"}" : "{\"v\":7,\"nTheme\":\"" + Id + "\"}"; } } }

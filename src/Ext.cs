@@ -90,6 +90,7 @@ namespace TenseiM
             }
         }
         static string[] Strs(Dictionary<string, object> d, string k) { object o; return d.TryGetValue(k, out o) && o is System.Collections.IEnumerable && !(o is string) ? ((System.Collections.IEnumerable)o).OfType<string>().ToArray() : new string[0]; }
+        void RetellExt() { if (exts.Count == 0) return; foreach (ExtItem x in exts) Crx.Retell(Path.Combine(ExtDir, x.Folder), ref x.Can, ref x.Warn); SaveExt(); } // язык сменился
         void SaveExt() { Save("ext.json", exts.Select(x => new { id = x.Id, folder = x.Folder, at = x.At, name = x.Name, ver = x.Ver, about = x.About, popup = x.Popup, options = x.Options, warn = x.Warn, on = x.On, all = x.All, net = x.Net, side = x.Side, sites = x.Sites, can = x.Can }).ToArray()); }
 
         // Два VPN сразу не работают: пока включён встроенный, расширения, которые меняют путь к сайтам, спят
@@ -98,7 +99,7 @@ namespace TenseiM
         {
             netPause = pause; var l = exts.Where(x => x.Net && x.On).ToArray(); if (l.Length == 0) return;
             foreach (ExtItem x in l) { if (pause) ExtSleep(x.Id); var e = await ExtGet(x.Id); if (e != null && e.IsEnabled != Awake(x)) await e.EnableAsync(Awake(x)); }
-            Toast(pause ? "Пока включён встроенный VPN, " + string.Join(", ", l.Select(x => "«" + x.Name + "»")) + " спит" : "Снова работает " + string.Join(", ", l.Select(x => "«" + x.Name + "»"))); PostExt();
+            Toast(pause ? "Пока включён встроенный VPN, спят: " + string.Join(", ", l.Select(x => "«" + x.Name + "»")) : "Снова работает " + string.Join(", ", l.Select(x => "«" + x.Name + "»"))); PostExt();
         }
         void ExtSleep(string id)
         {

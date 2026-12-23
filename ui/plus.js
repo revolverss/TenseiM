@@ -8,18 +8,18 @@ function goFlash() { // показываем найденную настройк
   const e = [...document.querySelectorAll('.set .body .opt')].find(o => o.firstChild.firstChild?.textContent === n); if (!e) { if (!fineOpen.has(tab)) { fineOpen.add(tab); goTo.want = n; drawSettings(false); } return; }
   e.scrollIntoView({ block: 'center' }); e.animate([{ background: 'var(--fill2)' }, { background: 'transparent' }], { duration: 1600, easing: 'ease-in' });
 }
-const HINTS = { themes: 'тема цвет оформление', walls: 'фон картинка', forms: 'форма вкладок кнопок значков окон углы', line: 'рамка контур цвет линии', widget: 'часы календарь таймер заметка', import: 'chrome firefox закладки пароли', keys: 'горячие клавиши сочетания', about: 'обновление версия по умолчанию автозапуск', sound: 'щелчки громкость', tools: 'мессенджеры telegram discord видео рядом' };
+const HINTS = { themes: 'тема цвет оформление', walls: 'фон картинка', forms: 'форма вкладок кнопок значков окон углы', line: 'рамка контур цвет линии', widget: 'часы календарь таймер заметка', import: 'chrome firefox закладки', pass: 'пароли логин ключ импорт csv chrome', lang: 'language мова язык english українська', keys: 'горячие клавиши сочетания', about: 'обновление версия по умолчанию автозапуск', sound: 'щелчки громкость', tools: 'мессенджеры telegram discord видео рядом' };
 let setIdx = null;
 function settingsList() {
   if (setIdx) return setIdx; setIdx = [];
   for (const [k, [ic, name, make]] of Object.entries(SECT)) {
     setIdx.push({ ic, t: name, s: 'раздел настроек', w: HINTS[k] || '', f: () => goTo(k) });
-    if (['widget', 'import', 'line', 'keys', 'about'].includes(k)) continue; // там рисунки, а не строки
+    if (['widget', 'import', 'line', 'keys', 'about', 'lang'].includes(k)) continue; // там рисунки, а не строки
     for (const e of make().filter(Boolean)) if (e.matches('.opt')) { const t = e.firstChild.firstChild?.textContent; if (t) setIdx.push({ ic, t, s: name, w: e.firstChild.lastChild?.textContent || '', f: () => goTo(k, t) }); }
   }
   return setIdx;
 }
-const DEEDS = [['plus', 'Новая вкладка', '', () => send('newTab')], ['mask', 'Приватная вкладка', '', () => send('newTab', { private: true })], ['split', 'Два сайта рядом', 'разделить пополам', () => splitPick()], ['pip', 'Видео поверх окон', 'картинка в картинке', () => send('pip')], ['shot', 'Снимок страницы', 'скриншот', () => send('shot')], ['note', 'Заметки', '', () => send('open', { page: 'notes' })], ['chat', 'Боковое окно', 'telegram discord', () => dockToggle()], ['moon', 'Освободить память', 'усыпить', () => send('sleepAll')], ['game', 'Сменить режим', 'game обычный', () => setMode(game() ? 'normal' : 'game')], ['hist', 'История', '', () => send('open', { page: 'history' })], ['down', 'Загрузки', '', () => send('open', { page: 'downloads' })], ['star', 'Закладки', '', () => send('open', { page: 'bookmarks' })], ['reborn', 'Вернуть закрытую вкладку', '', () => send('reborn')]];
+const DEEDS = [['plus', 'Новая вкладка', '', () => send('newTab')], ['mask', 'Приватная вкладка', '', () => send('newTab', { private: true })], ['split', 'Два сайта рядом', 'разделить пополам', () => splitPick()], ['pip', 'Видео поверх окон', 'картинка в картинке', () => send('pip')], ['shot', 'Снимок страницы', 'скриншот', () => send('shot')], ['note', 'Заметки', '', () => send('open', { page: 'notes' })], ['chat', 'Боковое окно', 'telegram discord', () => dockToggle()], ['moon', 'Освободить память', 'усыпить', () => send('sleepAll')], ['game', 'Сменить режим', 'game обычный', () => setMode(game() ? 'normal' : 'game')], ['hist', 'История', '', () => send('open', { page: 'history' })], ['down', 'Загрузки', '', () => send('open', { page: 'downloads' })], ['star', 'Закладки', '', () => send('open', { page: 'bookmarks' })], ['reborn', 'Вернуть закрытую вкладку', '', () => send('reborn')], ['words', 'Перевести страницу', 'translate переклад', () => trGo()], ['key', 'Пароли', 'логин ключ', () => passGo()]];
 let palSeq = 0, palGot = null;
 function palette_() {
   const input = h('input', { type: 'text', spellcheck: false, placeholder: 'Вкладки, закладки, история, настройки', 'aria-label': 'Поиск по всему' }), box = h('div', { class: 'plist', role: 'listbox' });
@@ -119,7 +119,7 @@ function cornerBox() { return h('section', { id: 'corner', 'aria-label': 'Игр
 function fillCorner() {
   const b = $('corner'); if (!b) return; const list = news || [], tabs1 = Object.keys(NEWS).filter(k => list.some(o => o.k === k)); b.hidden = !tabs1.length && !newsFail; if (b.hidden) { fitWid(); return; }
   if (!tabs1.length) { b.replaceChildren(h('p', { class: 'sub' }, 'Игровой уголок: нет связи с магазинами. '), btn('Повторить', e => { const b1 = e.currentTarget; b1.disabled = true; b1.textContent = 'Проверяю…'; send('news', { force: true }); })); fitWid(); return; }
-  const on = tabs1.includes(S.cornerTab) ? S.cornerTab : tabs1[0], price = o => o.p ? new Intl.NumberFormat('ru', { style: 'currency', currency: /^[A-Z]{3}$/.test(o.c) ? o.c : 'USD', maximumFractionDigits: o.p % 1 ? 2 : 0 }).format(o.p) : o.k === 'free' ? 'Забрать' : 'Бесплатно';
+  const on = tabs1.includes(S.cornerTab) ? S.cornerTab : tabs1[0], price = o => o.p ? new Intl.NumberFormat(LANG, { style: 'currency', currency: /^[A-Z]{3}$/.test(o.c) ? o.c : 'USD', maximumFractionDigits: o.p % 1 ? 2 : 0 }).format(o.p) : o.k === 'free' ? 'Забрать' : 'Бесплатно';
   const row = h('div', { class: 'games' }, list.filter(o => o.k === on).map(o => h('button', { type: 'button', class: 'gcard g', title: o.t + '\n' + o.s, onclick: () => send('newTab', { url: o.u }) }, h('i', {}, o.off ? h('em', {}, '−' + o.off + '%') : null), h('b', {}, o.t), h('span', {}, price(o), h('small', {}, o.s)))));
   [...row.children].forEach((e, i) => { const o = list.filter(x => x.k === on)[i]; if (o.img) e.firstChild.style.backgroundImage = `url("https://wall.tenseim.invalid/news/${encodeURIComponent(o.img)}")`; });
   row.addEventListener('wheel', e => { if (e.deltaY) { row.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
@@ -257,7 +257,7 @@ Object.assign(ON, {
   news(m) { news = m.list; newsFail = !!m.fail; fillCorner(); }, shot(m) { shotStart(m); }, notes(m) { notes = m.list; if (cur()?.url === 'tensei:notes') notesPage.fill?.(); },
   liveReady: livePoster,
   async animePic(m) {
-    animeWait.delete(m.name); if (m.ok) animePics.set(m.name, m.file); else if (!animeWait.size) toast((LIVE[m.name] ? 'Видео' : 'Фон') + ' не скачал' + (LIVE[m.name] ? 'ось' : 'ся') + '. Проверь интернет и выбери тему ещё раз.');
+    animeWait.delete(m.name); if (m.ok) animePics.set(m.name, m.file); else if (!animeWait.size) toast(LIVE[m.name] ? 'Видео не скачалось. Проверь интернет и выбери тему ещё раз.' : 'Фон не скачался. Проверь интернет и выбери тему ещё раз.');
     if (m.ok && picId() === m.name) { await preload(picUrl(m.name)); morph('ink', () => restyle()); }
     if (LIVE[m.name]) liveNext(); if (cur()?.url === 'tensei:settings' && ['themes', 'walls', 'live'].includes(tab)) drawSettings(false);
   },

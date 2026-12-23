@@ -20,7 +20,7 @@ const ib = (n, title, fn, props = {}) => h('button', { type: 'button', class: 'i
 const ENGINES = { google: 'Google', yandex: 'Яндекс', duck: 'DuckDuckGo', bing: 'Bing' };
 let S = { ...DEF }, T = { list: [], active: 0, closed: 0 }, marks = [], favs = new Set(), dls = [], top8 = [], version = '', booted = false, focused = true;
 const cur = () => T.list.find(t => t.id === T.active);
-const fmts = new Map(), fmt = (d, o) => { const k = JSON.stringify(o); let f = fmts.get(k); if (!f) fmts.set(k, f = new Intl.DateTimeFormat('ru', o)); return f.format(d); }; // словарь дат создаётся один раз
+const fmts = new Map(), fmt = (d, o) => { const k = JSON.stringify(o); let f = fmts.get(k); if (!f) fmts.set(k, f = new Intl.DateTimeFormat(LANG, o)); return f.format(d); }; // словарь дат создаётся один раз
 const internal = t => !t || t.url === '' || t.url.startsWith('tensei:');
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 const NAMES = { '': 'Новая вкладка', 'tensei:settings': 'Настройки', 'tensei:history': 'История', 'tensei:bookmarks': 'Закладки', 'tensei:downloads': 'Загрузки', 'tensei:notes': 'Заметки', 'tensei:account': 'Аккаунт' };

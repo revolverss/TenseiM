@@ -74,7 +74,7 @@ namespace TenseiM
         void OpenUi()
         {
             if (IsDisposed || ui == null || ui.CoreWebView2 == null || uiAlive) return;
-            string to = UiHome + "index.html?v=" + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version; // у каждой версии свои адреса, чтобы не взять старые файлы из кэша
+            string to = UiHome + Lang.Page + "?v=" + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version; // у каждой версии свои адреса, чтобы не взять старые файлы из кэша
 #if TEST
             int lose; if (int.TryParse(Environment.GetEnvironmentVariable("TENSEIM_LOSE"), out lose) && uiOpens++ < lose) { lostNavigation = true; to = "about:blank"; } else lostNavigation = false;
 #endif
@@ -595,7 +595,7 @@ namespace TenseiM
             var all = new List<Dictionary<string, object>>();
             try
             {
-                foreach (object g in L(At(Json("https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=ru&country=" + cc), "data", "Catalog", "searchStore", "elements")))
+                foreach (object g in L(At(Json("https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=" + (Lang.Code == "ru" ? "ru" : "en-US") + "&country=" + cc), "data", "Catalog", "searchStore", "elements")))
                 {
                     bool now = L(At(g, "promotions", "promotionalOffers")).SelectMany(x => L(At(x, "promotionalOffers"))).Any(x => At(x, "discountSetting") != null && N(x, "discountSetting", "discountPercentage") == 0);
                     if (!now) continue;
@@ -618,7 +618,7 @@ namespace TenseiM
             catch { }
             try
             {
-                object st = Json("https://store.steampowered.com/api/featuredcategories?cc=" + cc.ToLowerInvariant() + "&l=russian");
+                object st = Json("https://store.steampowered.com/api/featuredcategories?cc=" + cc.ToLowerInvariant() + "&l=" + (Lang.Code == "uk" ? "ukrainian" : Lang.Code == "en" ? "english" : "russian"));
                 foreach (var part in new[] { new[] { "specials", "sale" }, new[] { "new_releases", "new" } })
                     foreach (object g in L(At(st, part[0], "items")).GroupBy(x => N(x, "id")).Select(x => x.First()).Take(12))
                     {

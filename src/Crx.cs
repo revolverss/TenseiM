@@ -111,18 +111,39 @@ namespace TenseiM
 
         // ---------- права ----------
         // Самые сильные права. Ставить можно, но о каждом говорим первым и простыми словами
-        static readonly Dictionary<string, string> Strong = new Dictionary<string, string> {
+        static Dictionary<string, string> StrongWords() { return new Dictionary<string, string> {
             { "proxy", "управлять подключением к интернету" }, { "vpnProvider", "управлять подключением к интернету" }, { "privacy", "менять настройки приватности, на которых держится VPN" },
-            { "management", "отключать другие расширения, в том числе блокировщик и VPN" }, { "debugger", "полностью управлять вкладками" }, { "browsingData", "стирать данные браузера" }, { "contentSettings", "менять разрешения сайтов" } };
-        static readonly string[][] Said = {
+            { "management", "отключать другие расширения, в том числе блокировщик и VPN" }, { "debugger", "полностью управлять вкладками" }, { "browsingData", "стирать данные браузера" }, { "contentSettings", "менять разрешения сайтов" } }; } // собираются заново: язык могли сменить
+        static string[][] Said { get { return new[] {
             new[] { "cookies", "Читать cookie, по которым сайты узнают твой вход" }, new[] { "history", "Видеть историю посещений" }, new[] { "tabs", "Видеть адреса открытых вкладок" },
             new[] { "webNavigation", "Видеть, какие страницы ты открываешь" }, new[] { "webRequest", "Видеть запросы сайтов" }, new[] { "nativeMessaging", "Общаться с программами на этом компьютере" }, new[] { "downloads", "Управлять загрузками" },
             new[] { "clipboardRead", "Читать буфер обмена" }, new[] { "clipboardWrite", "Менять буфер обмена" }, new[] { "geolocation", "Узнавать, где ты находишься" }, new[] { "notifications", "Показывать уведомления" },
-            new[] { "desktopCapture", "Снимать экран" }, new[] { "tabCapture", "Записывать картинку и звук вкладки" }, new[] { "userScripts", "Запускать на сайтах любые скрипты" }, new[] { "identity", "Узнавать твой аккаунт" } };
+            new[] { "desktopCapture", "Снимать экран" }, new[] { "tabCapture", "Записывать картинку и звук вкладки" }, new[] { "userScripts", "Запускать на сайтах любые скрипты" }, new[] { "identity", "Узнавать твой аккаунт" } }; } }
 
         static string[] List(Dictionary<string, object> d, string k) { object o; return d.TryGetValue(k, out o) && o is IEnumerable && !(o is string) ? ((IEnumerable)o).OfType<string>().ToArray() : new string[0]; }
         static string Text(Dictionary<string, object> d, string k) { object o; return d != null && d.TryGetValue(k, out o) ? o as string ?? "" : ""; }
         static Dictionary<string, object> Sub(Dictionary<string, object> d, string k) { object o; return d != null && d.TryGetValue(k, out o) ? o as Dictionary<string, object> : null; }
+
+        static List<string> Hosts(Dictionary<string, object> m)
+        {
+            object o; var l = List(m, "host_permissions").Concat(List(m, "permissions").Where(x => x.Contains("://") && !x.StartsWith("chrome:") || x == "<all_urls>")).ToList();
+            if (m.TryGetValue("content_scripts", out o) && o is IEnumerable) foreach (var x in ((IEnumerable)o).OfType<Dictionary<string, object>>()) l.AddRange(List(x, "matches"));
+            return l;
+        }
+        // Права словами, на языке интерфейса
+        static void Say(Dictionary<string, object> m, out string[] can, out string warn)
+        {
+            var Strong = StrongWords(); string[] perms = List(m, "permissions"), bad = perms.Where(Strong.ContainsKey).ToArray(), later = List(m, "optional_permissions").Where(x => Strong.ContainsKey(x) && !bad.Contains(x)).ToArray(); warn = "";
+            Func<string, string> big = s => char.ToUpper(s[0]) + s.Substring(1);
+            can = bad.Select(x => big(Strong[x])).Concat(later.Select(x => "Позже попросить: " + Strong[x])).Distinct().Concat(Said.Where(x => perms.Contains(x[0])).Select(x => x[1])).ToArray();
+            if (perms.Contains("userScripts")) warn = "Скрипты в нём не заработают: движок браузера не даёт включить пользовательские скрипты. Tampermonkey и похожие менеджеры скриптов здесь бесполезны.";
+            else if (perms.Contains("activeTab") && !Hosts(m).Any()) warn = "Ему нужен доступ к странице по щелчку на значок. Движок браузера такого не умеет, поэтому расширение может не работать.";
+            if (bad.Length > 0) warn = ("Просит много власти над браузером: " + string.Join("; ", bad.Select(x => Strong[x]).Distinct()) + ". Ставь, только если доверяешь автору. " + warn).Trim();
+        }
+        public static void Retell(string folder, ref string[] can, ref string warn)
+        {
+            try { string[] c; string w; Say(Js.Deserialize<Dictionary<string, object>>(File.ReadAllText(Path.Combine(folder, "manifest.json"))), out c, out w); can = c; warn = w; } catch { }
+        }
 
         // Проверяет файл и раскладывает его в папку. Ничего ещё не включает.
         public static Crx Open(byte[] b, string id, string to)
@@ -143,20 +164,15 @@ namespace TenseiM
             try { m = Js.Deserialize<Dictionary<string, object>>(File.ReadAllText(mf)); } catch { throw new Exception("описание расширения не читается"); }
             if (!m.TryGetValue("manifest_version", out o) || !(o is int) || (int)o < 3) throw new Exception("расширение устарело, новый движок такие не запускает");
             if (m.ContainsKey("app") || m.ContainsKey("theme")) throw new Exception("это тема или приложение, а не расширение");
-            string[] perms = List(m, "permissions"), bad = perms.Where(Strong.ContainsKey).ToArray(), later = List(m, "optional_permissions").Where(x => Strong.ContainsKey(x) && !bad.Contains(x)).ToArray();
-            c.Net = bad.Concat(later).Any(x => x == "proxy" || x == "vpnProvider" || x == "privacy" || x == "management"); // такие могли бы увести сайты мимо встроенного VPN, поэтому при нём спят
+            string[] perms = List(m, "permissions"), all = perms.Concat(List(m, "optional_permissions")).ToArray();
+            c.Net = all.Any(x => x == "proxy" || x == "vpnProvider" || x == "privacy" || x == "management"); // такие могли бы увести сайты мимо встроенного VPN, поэтому при нём спят
             m.Remove("update_url"); m["key"] = Convert.ToBase64String(key); // с ключом автора код расширения остаётся тем же, что в магазине
             File.WriteAllText(mf, Js.Serialize(m));
 
-            var hosts = List(m, "host_permissions").Concat(perms.Where(x => x.Contains("://") && !x.StartsWith("chrome:") || x == "<all_urls>")).ToList();
-            if (m.TryGetValue("content_scripts", out o) && o is IEnumerable) foreach (var x in ((IEnumerable)o).OfType<Dictionary<string, object>>()) hosts.AddRange(List(x, "matches"));
+            var hosts = Hosts(m);
             c.AllSites = hosts.Any(x => x == "<all_urls>" || Regex.IsMatch(x, @"^[^:]+://\*?/"));
             c.Sites = hosts.Where(x => x != "<all_urls>").Select(x => Regex.Match(x, @"^[^:]+://(?:\*\.)?([^/*]+)").Groups[1].Value).Where(x => x != "").Distinct().ToArray();
-            Func<string, string> big = s => char.ToUpper(s[0]) + s.Substring(1);
-            c.Can = bad.Select(x => big(Strong[x])).Concat(later.Select(x => "Позже попросить: " + Strong[x])).Distinct().Concat(Said.Where(x => perms.Contains(x[0])).Select(x => x[1])).ToArray();
-            if (perms.Contains("userScripts")) c.Warn = "Скрипты в нём не заработают: движок браузера не даёт включить пользовательские скрипты. Tampermonkey и похожие менеджеры скриптов здесь бесполезны.";
-            else if (perms.Contains("activeTab") && hosts.Count == 0) c.Warn = "Ему нужен доступ к странице по щелчку на значок. Движок браузера такого не умеет, поэтому расширение может не работать.";
-            if (bad.Length > 0) c.Warn = ("Просит много власти над браузером: " + string.Join("; ", bad.Select(x => Strong[x]).Distinct()) + ". Ставь, только если доверяешь автору. " + c.Warn).Trim();
+            Say(m, out c.Can, out c.Warn);
             string lang = Text(m, "default_locale"); c.Name = Cut(Word(to, lang, Text(m, "name")), 60); c.About = Cut(Word(to, lang, Text(m, "description")), 200); c.Ver = Cut(Text(m, "version"), 20); if (c.Name == "") c.Name = id;
             c.Side = Inside(Text(Sub(m, "side_panel"), "default_path")); c.Popup = Inside(Text(Sub(m, "action"), "default_popup")); c.Options = Inside(Text(m, "options_page")); if (c.Options == "") c.Options = Inside(Text(Sub(m, "options_ui"), "page"));
             var ic = Sub(m, "icons"); int px = 0, sz;
@@ -170,7 +186,7 @@ namespace TenseiM
         static string Word(string dir, string lang, string s)
         {
             Match m = Regex.Match(s, "^__MSG_(.+)__$"); if (!m.Success) return s;
-            foreach (string l in new[] { "ru", lang, "en" }.Where(x => Regex.IsMatch(x ?? "", "^[A-Za-z_]+$")))
+            foreach (string l in new[] { Lang.Code, lang, "en" }.Where(x => Regex.IsMatch(x ?? "", "^[A-Za-z_]+$")))
                 try
                 {
                     string f = Path.Combine(dir, "_locales", l, "messages.json"); if (!File.Exists(f)) continue;

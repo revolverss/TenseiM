@@ -60,7 +60,7 @@ body.ptop .add { padding: 0; justify-content: center; } body.ptop .add svg { mar
 .mgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
 .mt { height: 4.3rem; border-radius: .95rem; background: var(--fill); display: grid; place-content: center; justify-items: center; gap: .4rem; font-size: .76rem; } .mt svg { width: 1.35rem; height: 1.35rem; }
 .mlist .mi { height: 2.4rem; }
-.mfoot { display: flex; align-items: center; gap: .1rem; padding: .3rem; border-radius: .95rem; background: var(--fill); } .mfoot .zoom { flex: 1; padding: 0; } .mfoot button:disabled { opacity: .32; pointer-events: none; }
+.mfoot { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem; padding: .3rem; border-radius: .95rem; background: var(--fill); } .mfoot .zoom { flex: 1; padding: 0; } .mfoot button:disabled { opacity: .32; pointer-events: none; }
 body.redraw .mt:hover > svg path { animation: trace calc(.6s / var(--t)) cubic-bezier(.5,.1,.3,1); }
 
 /* ---------- история, закладки, загрузки ---------- */

@@ -18,6 +18,7 @@ using System.Windows.Shapes;
 using Forms = System.Windows.Forms;
 using IOPath = System.IO.Path;
 
+using Lang = TenseiM.Lang;
 namespace TenseiSetup
 {
     class Main : Window
@@ -295,7 +296,7 @@ namespace TenseiSetup
         {
             try
             {
-                Environment.CurrentDirectory = IOPath.GetTempPath(); bool one; using (var m = new Mutex(true, "TenseiM-Setup", out one))
+                Lang.Set(Arg(args, "--lang=") ?? Lang.Guess()); Environment.CurrentDirectory = IOPath.GetTempPath(); bool one; using (var m = new Mutex(true, "TenseiM-Setup", out one))
                 {
                     if (!one) { if (!args.Contains("--silent")) MessageBox.Show("Окно установки TenseiM уже открыто.", "TenseiM"); return 1; }
                     string dir = Arg(args, "--dir=");

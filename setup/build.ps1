@@ -24,12 +24,13 @@ try {
     $ver = [regex]::Match([IO.File]::ReadAllText("$r\src\TenseiM.cs"), 'AssemblyVersion\("([\d.]+)"\)').Groups[1].Value
     if (!$ver) { throw 'Не нашёл номер версии' }
     $fx = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"; $w = "$fx\WPF"
+    New-Item -ItemType Directory "$tmp\src" | Out-Null; Copy-Item "$s\*.cs", "$r\src\Lang.cs" "$tmp\src"; & "$r\lang\make.ps1" -Src "$tmp\src" -Cs "$tmp\cs"
     function Build($name, $title, $extra) {
         [IO.File]::WriteAllText("$tmp\ver.cs", "using System.Reflection; [assembly: AssemblyVersion(`"$ver`")] [assembly: AssemblyTitle(`"$title`")] [assembly: AssemblyProduct(`"TenseiM`")] [assembly: AssemblyCompany(`"AETHRON`")]", (New-Object Text.UTF8Encoding $false))
         $kind = if ($Test) { 'exe' } else { 'winexe' }; $def = if ($Test) { '/define:TEST' } else { '/define:SHIP' }
         & "$fx\csc.exe" /nologo "/target:$kind" $def /platform:x64 /optimize+ /codepage:65001 /utf8output /nowarn:0164 "/out:$name" "/win32icon:$r\src\icon.ico" "/win32manifest:$s\setup.manifest" `
             "/r:$w\WindowsBase.dll" "/r:$w\PresentationCore.dll" "/r:$w\PresentationFramework.dll" "/r:$fx\System.Xaml.dll" /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll `
-            $extra "$s\Engine.cs" "$s\Parts.cs" "$s\Window.cs" "$tmp\ver.cs"
+            $extra (Get-ChildItem "$tmp\cs\*.cs" | ForEach-Object FullName) "$tmp\ver.cs"
         if ($LASTEXITCODE) { throw "Ошибка сборки $name" }
     }
     Build "$tmp\Uninstall.exe" 'Удаление TenseiM' (@('/define:GONE') + $gone)

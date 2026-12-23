@@ -5,6 +5,7 @@
 const ICONS = {
   user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z|M5 20c.6-4 3.300-6 7-6s6.400 2 7 6', cloud: 'M7.500 18.500a4 4 0 0 1-.6-7.950A5.500 5.500 0 0 1 17.500 10a4.300 4.300 0 0 1-.7 8.500|M12 19v-6M9.500 15l2.500-2.500 2.500 2.500',
   send: 'M20.500 4L3.500 10.800l5.500 2.200 2 6.500 3-3.500 4.500 3.200z|M9 13l7-5.500',
+  key: 'M8 8.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9z|M11.200 9.800L18.500 5M15.500 7l2 3', eye: 'M3 12c4.500-7 13.500-7 18 0-4.500 7-13.500 7-18 0z|M12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z', globe: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z|M4 12h16M12 4c-4.500 5-4.500 11 0 16M12 4c4.500 5 4.500 11 0 16', words: 'M4 6h9M8.500 4v2M6 6c.8 3.500 3.500 6 6.500 7M11.500 6c-.8 3.500-3.500 6-6.500 7|M12.500 20l3.700-9 3.800 9M13.800 17h4.900',
   puzzle: 'M5 9h4a2.200 2.200 0 1 1 4 0h4v4a2.200 2.200 0 1 1 0 4v3H5z|M8.500 13v3.500',
   power: 'M12 4v8|M7.500 7a7 7 0 1 0 9 0', tick: 'M5 12.500l4.500 4.500L19 7.500',
   side: 'M7 5h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z|M8.500 9v6', back: 'M11 6l-6 6 6 6|M10 12h9', fwd: 'M13 6l6 6-6 6|M14 12H5',
@@ -52,7 +53,7 @@ function menu() {
     h('div', { class: 'mlist' }, h('button', { type: 'button', class: 'mi g', onclick: go(() => palette_()) }, icon('search'), h('span', {}, 'Поиск по всему'), h('small', {}, 'Ctrl+K')), [['note', 'Заметки', 'notes', ''], ['star', 'Закладки', 'bookmarks', marks.length || ''], ['hist', 'История', 'history', 'Ctrl+H'], ['down', 'Загрузки', 'downloads', 'Ctrl+J'], ['gear', 'Настройки', 'settings', 'Ctrl+,']].map(([ic, n, k, s]) => h('button', { type: 'button', class: 'mi g', onclick: page(k) }, icon(ic), h('span', {}, n), h('small', {}, String(s)))),
       // кнопки, которые не поместились в узком окне
       [...$('tools').children].filter(b => b.matches('.tight') && !b.hidden && b !== bDl && b !== bMode).map(b => h('button', { type: 'button', class: 'mi g', onclick: go(() => { byKey = false; b.click(); }) }, b.id === 'bVpn' ? icon('shield') : (b.querySelector('svg,img') || icon('open')).cloneNode(true), h('span', {}, b.id === 'bVpn' ? 'VPN' : (b.getAttribute('aria-label') || b.title).replace(/\s*[(:].*$/, ''))))),
-    h('div', { class: 'mfoot' + (web ? '' : ' off') }, h('div', { class: 'zoom' }, z(-.1, '−', 'Уменьшить страницу'), zv = z(0, '100%', 'Сбросить масштаб'), z(.1, '+', 'Увеличить страницу')), act('search', 'Найти на странице (Ctrl+F)', () => send('find')), act('print', 'Печать (Ctrl+P)', () => send('print')), act('code', 'Инструменты разработчика (F12)', () => send('devtools')), act('full', 'На весь экран (F11)', () => send('win', { act: 'full' })))], 'menu');
+    h('div', { class: 'mfoot' + (web ? '' : ' off') }, h('div', { class: 'zoom' }, z(-.1, '−', 'Уменьшить страницу'), zv = z(0, '100%', 'Сбросить масштаб'), z(.1, '+', 'Увеличить страницу')), act('search', 'Найти на странице (Ctrl+F)', () => send('find')), act('words', 'Перевести страницу', () => trGo()), act('print', 'Печать (Ctrl+P)', () => send('print')), act('code', 'Инструменты разработчика (F12)', () => send('devtools')), act('full', 'На весь экран (F11)', () => send('win', { act: 'full' })))], 'menu');
   if (!p) return; bMenu.classList.add('on'); p.zv = zv; if (web) send('zoom', { d: 'get' }); else p.querySelectorAll('.mfoot button').forEach(b => { b.disabled = !b.title.startsWith('На весь'); });
 }
 
@@ -60,7 +61,7 @@ function menu() {
 const head = (name, sub, ...right) => h('header', { class: 'phead' }, h('div', {}, h('h1', {}, name), h('p', { class: 'sub', id: 'psub' }, sub)), h('div', { class: 'btns' }, right));
 const finder = (text, fn, right) => { let t; const i = h('input', { type: 'text', placeholder: text, 'aria-label': text, oninput: () => { clearTimeout(t); t = setTimeout(() => fn(i.value.trim()), 150); } }); return h('label', { class: 'finder' }, icon('search'), i, right); };
 const chips = (list, on, fn) => h('div', { class: 'chips' }, list.map(([k, n, f]) => h('button', { type: 'button', class: 'chip' + (k === on ? ' on' : ''), 'aria-pressed': String(k === on), onclick: () => fn(k) }, f || null, n)));
-const plural = (n, a, b, c) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c);
+const plural = (n, a, b, c) => n + ' ' + (LANG === 'en' ? n === 1 ? a : c : n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c);
 const dayKey = d => { const a = new Date(); a.setHours(0, 0, 0, 0); const n = Math.ceil((a - d) / 864e5); return d >= a ? 'Сегодня' : n <= 1 ? 'Вчера' : dayName(d, { weekday: 'long', day: 'numeric', month: 'long' }); };
 
 // ---------- история ----------

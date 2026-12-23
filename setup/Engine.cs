@@ -9,6 +9,7 @@ using System.Text;
 using System.Threading;
 using Microsoft.Win32;
 
+using Lang = TenseiM.Lang;
 namespace TenseiSetup
 {
     class Halt : Exception { public Halt(string m) : base(m) { } }
@@ -179,7 +180,7 @@ namespace TenseiSetup
                     Retry(() => Directory.Move(fresh, live)); swapped = true;
                 }
                 string set = Path.Combine(root, "profile", "settings.json");
-                if (theme != null && !File.Exists(set)) { dir(Path.GetDirectoryName(set)); added.Add(set); File.WriteAllText(set, theme, new UTF8Encoding(false)); }
+                if (theme != null && !File.Exists(set)) { dir(Path.GetDirectoryName(set)); added.Add(set); File.WriteAllText(set, theme.Insert(1, "\"lang\":\"" + Lang.Code + "\","), new UTF8Encoding(false)); }
             }
             catch
             {

@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("2.17.0.0")]
+[assembly: AssemblyVersion("2.18.0.0")]
 
 namespace TenseiM
 {
@@ -44,7 +44,7 @@ namespace TenseiM
             }
             url = Safe.Outside(link ?? url); if (url == "") url = null;
             if (profile == null) profile = People.Last(Path.Combine(root, "profile")); // без указания открывается тот профиль, которым пользовались последним
-            string key = People.Key(profile);
+            Lang.Read(profile); string key = People.Key(profile);
             bool first;
             using (Mutex m = new Mutex(true, key, out first))
             {
@@ -203,7 +203,7 @@ namespace TenseiM
             bookmarks = Read<List<Dictionary<string, object>>>("bookmarks.json") ?? bookmarks;
             marksLost = lost.Contains("bookmarks.json"); if (lost.Contains("settings.json") && settings.Count == 0) settings["v"] = 8;
             history = Read<List<Dictionary<string, object>>>("history.json") ?? history;
-            LoadFavs(); ReadMe(); ReadAcc(); ReadSync();
+            settings["lang"] = Lang.Code; vault = new PassBook(dir); LoadFavs(); ReadMe(); ReadAcc(); ReadSync();
             foreach (var d in Read<List<Dictionary<string, object>>>("downloads.json") ?? new List<Dictionary<string, object>>())
                 downloads.Add(new Download { Id = nextId++, File = Str(d, "f", ""), Host = Str(d, "h", ""), Size = Num(d, "s", 0), Date = Num(d, "d", 0) });
 
@@ -259,7 +259,7 @@ namespace TenseiM
                 var opt = new CoreWebView2EnvironmentOptions();
                 opt.AreBrowserExtensionsEnabled = true;
                 opt.ScrollBarStyle = CoreWebView2ScrollbarStyle.FluentOverlay;
-                opt.Language = "ru";
+                opt.Language = engineLang = Lang.Code;
 #if TEST
                 opt.AdditionalBrowserArguments = "--remote-debugging-port=" + (Environment.GetEnvironmentVariable("TENSEIM_PORT") ?? "9333") + " " + Environment.GetEnvironmentVariable("TENSEIM_FLAGS");
 #endif
@@ -276,6 +276,7 @@ namespace TenseiM
             }
         }
 
+        string engineLang; // сайты и меню движка меняют язык только при запуске
         async Task SetupShield()
         {
             try
@@ -514,7 +515,7 @@ namespace TenseiM
             Post(new { t = "imported", id = id, marks = nm, hist = nh, full = full, error = r.Error });
         }
 
-        void SendSys() { Post(new { t = "sys", known = true, ver = Updater.Mine.Build > 0 ? Updater.Mine.ToString(3) : Updater.Mine.ToString(2), def = WinLink.IsDefault(), auto = WinLink.AutoRun() }); }
+        void SendSys() { Post(new { t = "sys", known = true, ver = Updater.Mine.Build > 0 ? Updater.Mine.ToString(3) : Updater.Mine.ToString(2), lang = engineLang, def = WinLink.IsDefault(), auto = WinLink.AutoRun() }); }
 
         object InitData(object hello) { return new { t = "init", hello = hello, settings = settings, bookmarks = bookmarks, favs = favHosts, favSmall = FavSmall(), anime = AnimePics(), version = CoreWebView2Environment.GetAvailableBrowserVersionString(), max = WindowState == FormWindowState.Maximized }; }
         void SendInit() { Post(InitData(null)); tabsDirty = true; Flush(); }
@@ -587,9 +588,9 @@ namespace TenseiM
             CoreWebView2 c = v.CoreWebView2;
             c.Settings.IsWebMessageEnabled = false;
             c.Settings.AreHostObjectsAllowed = false;
-            c.Settings.IsPasswordAutosaveEnabled = Bool(settings, "savePw", false);
+            c.Settings.IsPasswordAutosaveEnabled = false; // пароли хранит сам TenseiM; те, что движок запомнил раньше, он подставляет по-прежнему
             c.Settings.IsGeneralAutofillEnabled = Bool(settings, "autofill", true);
-            c.IsMuted = t.Muted; Protect(t, c);
+            c.IsMuted = t.Muted; Protect(t, c); PwWire(t, c); MenuWire(t, c);
             if (t.Private) ApplyProfile(c.Profile);
             v.KeyDown += OnKeys;
             v.GotFocus += delegate { if (extView != null) BeginInvoke((Action)(() => ExtShut(true))); if (t != active && t == Other) BeginInvoke((Action)(() => { if (t == Other) Activate(t); })); };
@@ -771,7 +772,7 @@ namespace TenseiM
             if (t == null || t.Closed) return;
             int i = tabs.IndexOf(t); Tab mate = t == pairA ? pairB : t == pairB ? pairA : null;
             if (mate != null) pairA = pairB = null;
-            t.Closed = true;
+            t.Closed = true; named.Remove(t);
             tabs.Remove(t);
             if (!t.Private && !t.Internal)
             {
@@ -969,6 +970,10 @@ namespace TenseiM
                     case "sync": case "syncPick": case "syncPhrase": case "syncStart": case "syncNow": case "syncOff": case "syncName": case "syncOpt": case "syncDrop": SyncCommand(Str(m, "cmd", ""), m); break;
                     case "acc": PostAcc(); break;
                     case "accStart": case "accCode": case "accAgain": case "accPass": case "accLater": case "accFolder": case "accCancel": case "accOut": AccCommand(Str(m, "cmd", ""), m); break;
+                    case "pwList": case "pwAns": case "pwFill": case "pwShow": case "pwSave": case "pwDrop": case "pwNever": case "pwIn": case "pwWipe": case "pwOut": PwCommand(Str(m, "cmd", ""), m, t); break;
+                    case "translate": Translate(t, Str(m, "words", "")); break;
+                    case "lang": Lang.Set(Str(m, "code", "ru")); settings["lang"] = Lang.Code; Save("settings.json", settings); RetellExt(); uiAlive = uiLoaded = false; OpenUi(); WatchUi(); break;
+                    case "langRestart": RestartNew(); break;
                     case "defBrowser": WinLink.Register(); Process.Start("ms-settings:defaultapps?registeredAppUser=TenseiM"); break;
                     case "autorun": WinLink.SetAutoRun(Bool(m, "on", false)); SendSys(); break;
                     case "layout": ReadLayout(m); break;
@@ -1060,7 +1065,6 @@ namespace TenseiM
                         ApplyProfile(ui.CoreWebView2.Profile); if (keeper != null && keeper.CoreWebView2 != null) ApplyProfile(keeper.CoreWebView2.Profile);
                         foreach (Tab x in tabs) if (x.Core != null)
                             {
-                                x.Core.Settings.IsPasswordAutosaveEnabled = Bool(settings, "savePw", false);
                                 x.Core.Settings.IsGeneralAutofillEnabled = Bool(settings, "autofill", true);
                                 if (x.Private) ApplyProfile(x.Core.Profile);
                             }
@@ -1127,7 +1131,7 @@ namespace TenseiM
             if (Bool(m, "words", false)) k |= CoreWebView2BrowsingDataKinds.PasswordAutosave;
             if (Bool(m, "forms", false)) k |= CoreWebView2BrowsingDataKinds.GeneralAutofill;
             var prof = (await Keep()).Profile;
-            if (k != 0) await prof.ClearBrowsingDataAsync(k);
+            if (k != 0) await prof.ClearBrowsingDataAsync(k); if (Bool(m, "words", false)) { vault.Rows.Clear(); vault.Save(true); PwList(); }
             if (Bool(m, "perms", false))
             {
                 int n = 0;
@@ -1542,7 +1546,7 @@ namespace TenseiM
 #endif
         }
 
-        void Toast(string text) { if (Regex.IsMatch(text, "ошибк|не удал|не запуст|не получилось|упала|не открыл|не готов|не установил", RegexOptions.IgnoreCase)) Fault(text); Post(new { t = "toast", text = text }); }
+        void Toast(string text) { if (Regex.IsMatch(text, /*ru*/"ошибк|не удал|не запуст|не получилось|упала|не открыл|не готов|не установил|помилк|не вдал|не вийшло|не відкри|error|failed|couldn.t|didn.t|crashed", RegexOptions.IgnoreCase)) Fault(text); Post(new { t = "toast", text = text }); }
         void Dirty() { tabsDirty = true; saveSession = true; Kick(); }
         void Kick() { if (!flush.Enabled) flush.Start(); }
 
@@ -1561,7 +1565,7 @@ namespace TenseiM
                     {
                         id = x.Id, url = x.Url, title = x.Title, fav = x.Fav, loading = x.Loading, pinned = x.Pinned, priv = x.Private, bad = x.Url.StartsWith("https:") && badCert.Contains(FullHost(x.Url)),
                         muted = x.Muted, audio = x.Audio, ready = x.Ready, asleep = x.Asleep,
-                        back = x.Core != null && x.Core.CanGoBack, fwd = x.Core != null && x.Core.CanGoForward
+                        pw = x == active ? PwCount(x) : 0, back = x.Core != null && x.Core.CanGoBack, fwd = x.Core != null && x.Core.CanGoForward
                     }).ToArray()
                 });
                 Text = (active == null || active.Internal || active.Title == "" ? "TenseiM" : active.Title + " — TenseiM") + meTitle;

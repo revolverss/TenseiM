@@ -1,7 +1,7 @@
 'use strict';
 // Встроенный VPN: одна кнопка и выбор страны. Состояние приходит от браузера, здесь только показ.
 let vpnS = { state: 'off', cc: '', list: [], live: false }, vpnPage = 'main', vpnFind = '';
-const landNames = new Intl.DisplayNames(['ru'], { type: 'region' }), land = cc => cc ? landNames.of(cc.toUpperCase()) : 'Любая страна';
+const landNames = new Intl.DisplayNames([LANG], { type: 'region' }), land = cc => cc ? landNames.of(cc.toUpperCase()) : 'Любая страна';
 const bVpn = h('button', { type: 'button', class: 'ib g', id: 'bVpn', 'data-pop': 1, 'aria-label': 'VPN', onclick: () => vpnTap() }, h('span', {}, 'VPN'));
 bDl.before(bVpn);
 function drawVpn() {
@@ -32,7 +32,7 @@ function vpnFill() {
   sendLayout();
 }
 function vpnLands(b) {
-  const q = vpnFind.trim().toLowerCase(), all = [...new Set([...vpnS.list, vpnS.cc].filter(Boolean))].map(cc => [cc, land(cc)]).sort((x, y) => x[1].localeCompare(y[1], 'ru'));
+  const q = vpnFind.trim().toLowerCase(), all = [...new Set([...vpnS.list, vpnS.cc].filter(Boolean))].map(cc => [cc, land(cc)]).sort((x, y) => x[1].localeCompare(y[1], LANG));
   const pick = cc => { vpnPage = 'main'; vpnFind = ''; if (cc !== vpnS.cc) { vpnS.cc = cc; send('vpnCc', { cc }); } vpnFill(); };
   const row = (cc, name) => h('button', { type: 'button', class: 'vpn-row g', 'aria-pressed': String(cc === vpnS.cc), onclick: () => pick(cc) }, flag(cc), h('span', {}, name), cc === vpnS.cc ? icon('tick') : null);
   const rows = () => { const r = all.filter(x => !vpnFind.trim() || x[1].toLowerCase().includes(vpnFind.trim().toLowerCase())).map(x => row(...x)); return [...(vpnFind.trim() ? [] : [row('', 'Любая страна (быстрее всего)')]), ...r, ...(r.length ? [] : [h('p', { class: 'sub' }, 'Такой страны сейчас нет')])]; };
