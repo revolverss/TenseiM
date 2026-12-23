@@ -5,7 +5,7 @@ const DEF = {
   v: 8, mode: 'normal', nTheme: 'forest', gTheme: 'neon', custom: ['#8ff0d0', '#2b6cff', '#141a4a'], customDark: true, accent: '',
   pic: '', own: '', dim: 0, veil: 62, glass: 46, edge: 2, tabsPos: 'left', sideW: 232, tabH: 36, compact: false, tabIcons: false, gap: 8, radius: 16, scale: 100, font: 'bahn',
   btnMode: true, btnDl: true, btnPerf: true, hud: true,
-  anim: 'full', speed: 100, hover: 'glide', redraw: true, fx: true, barArt: true, snd: true, sndVol: 30, pipAuto: true, gameGuard: true, corner: true, cornerTab: 'free', btnDock: true, dockPin: false, dockW: 420, dockLast: '', dockApps: [{ u: 'https://web.telegram.org/a/', t: 'Telegram' }, { u: 'https://discord.com/app', t: 'Discord' }, { u: 'https://music.yandex.ru/', t: 'Яндекс Музыка' }],
+  anim: 'full', speed: 100, hover: 'glide', redraw: true, fx: true, liveSmooth: true, barArt: true, snd: true, sndVol: 30, pipAuto: true, gameGuard: true, corner: true, cornerTab: 'free', btnDock: true, dockPin: false, dockW: 420, dockLast: '', dockApps: [{ u: 'https://web.telegram.org/a/', t: 'Telegram' }, { u: 'https://discord.com/app', t: 'Discord' }, { u: 'https://music.yandex.ru/', t: 'Яндекс Музыка' }],
   card: true, cardPos: 'center', cardW: 560, clock: 'none', greet: '', logo: 'line', wins: 'capsule', duo: true, rail: true, sites: [], railMarks: true, shieldOff: [],
   wid: 'slab', widPos: 'bl', wid2: 'none', wid2Pos: 'tr', widSize: 100, widSkin: 'plain', widColor: 'theme', widOwn: '#ffd36e', widFont: 'theme', widFx: 'roll', widLive: true, widSec: true, widDate: true, note: '', focusMin: 25, tiles: true, tileSize: 100, tileView: 'icon', tileName: 'site', tileLines: 1, tileTint: 'theme', tileOwn: '#3f86e0', tileHover: 'ring', tileIcon: 48, tileGap: 0, tileCols: 0, tileMax: 12, tileOften: false, tileAdd: true, tileHide: [], engine: 'google', startup: 'restore',
   saver: 'max', memLimit: 512, warm: true, shield: true, vpnBtn: true, httpsOnly: true, tracking: 'balanced', popups: true, popOk: [], savePw: false, autofill: true, scheme: 'dark', base: '#0d2031',
@@ -24,9 +24,11 @@ const THEMES = {
   slime: ['Перерождение в слизь', '#8fdcff', '#2b86dc', '#0f3a66', '#0c2c50', 1, 1, 'fly'], frost: ['Re:Zero', '#d4bcff', '#8a6ad0', '#241a50', '#191238', 1, 0, 'snow'],
   titan: ['Атака титанов', '#ff9a68', '#b0432c', '#2c120c', '#1a0d09', 1, 0, 'fly'], demon: ['Клинок, рассекающий демонов', '#ffb0dc', '#b070d4', '#38224f', '#231636', 1, 0, 'petal'],
   curse: ['Магическая битва', '#86e2f2', '#4884a0', '#14303a', '#0c1b22', 1, 0, 'snow'], solo: ['Поднятие уровня в одиночку', '#b3a4ff', '#5c5ae0', '#161a40', '#0e1130', 1, 0, 'fly'],
-  elf: ['Фрирен', '#a4ecc8', '#2f94c8', '#0e3344', '#0a2632', 1, 0, 'petal'], ninja: ['Наруто', '#ff9a62', '#c8322c', '#2c0a0c', '#180608', 1, 0, 'leaf']
+  elf: ['Фрирен', '#a4ecc8', '#2f94c8', '#0e3344', '#0a2632', 1, 0, 'petal'], ninja: ['Наруто', '#ff9a62', '#c8322c', '#2c0a0c', '#180608', 1, 0, 'leaf'],
+  unravel: ['Канеки: 1000 − 7', '#ff6b78', '#c4202e', '#22080e', '#12060a', 1, 0, 'ember']
 };
-const ANIME = ['ghoul', 'mage', 'blades', 'aegis', 'slime', 'frost', 'titan', 'demon', 'curse', 'solo', 'elf', 'ninja'], CALM = Object.keys(THEMES).filter(id => !ANIME.includes(id));
+const LIVE = { unravel: ['@rusazbs_1', 'https://www.tiktok.com/@rusazbs_1/video/7721854411630300438'] }; // темы с видео вместо картинки: автор и страница ролика
+const ANIME = ['ghoul', 'mage', 'blades', 'aegis', 'slime', 'frost', 'titan', 'demon', 'curse', 'solo', 'elf', 'ninja'], CALM = Object.keys(THEMES).filter(id => !ANIME.includes(id) && !LIVE[id]);
 const DRAWN = new Set(ANIME.slice(0, 6)); let animePics = new Map(); const animeWait = new Set(); // у первых шести есть рисованная замена, пока фон не скачан
 const GAMES = {
   neon: ['Неон-сити', '#ff7ab4', '#9b86ff', '#2a1040', '#0e0916', 'city', 'ember'], inferno: ['Инферно', '#ff6a52', '#ffb868', '#3a0d0b', '#120808', 'volcano', 'ember'],
@@ -38,7 +40,7 @@ const game = () => S.mode === 'game';
 const themeId = () => game() ? S.gTheme : S.nTheme;
 const picOf = id => GAMES[id] ? GAMES[id][5] : THEMES[id] ? id : game() ? 'city' : 'forest';
 const picId = () => S.pic || picOf(themeId());
-const picUrl = (id, k = '') => id === 'own' ? `https://wall.tenseim.invalid/${encodeURIComponent(S.own)}` : animePics.has(id) ? `https://wall.tenseim.invalid/anime/${animePics.get(id)}${k}.jpg` : ANIME.includes(id) && !DRAWN.has(id) ? stub(id) : `walls/${id}${k}.webp`;
+const picUrl = (id, k = '') => id === 'own' ? `https://wall.tenseim.invalid/${encodeURIComponent(S.own)}` : animePics.has(id) ? `https://wall.tenseim.invalid/anime/${animePics.get(id)}${k}.jpg` : (ANIME.includes(id) || LIVE[id]) && !DRAWN.has(id) ? stub(id) : `walls/${id}${k}.webp`;
 const stub = id => { const [, a, b, c] = THEMES[id]; return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><defs><linearGradient id="g" x2=".6" y2="1"><stop stop-color="${c}"/><stop offset=".6" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs><rect width="1600" height="900" fill="url(#g)"/></svg>`); };
 const picName = id => THEMES[id]?.[0] || Object.values(GAMES).find(g => g[5] === id)?.[0] || id;
 
@@ -46,8 +48,8 @@ const picName = id => THEMES[id]?.[0] || Object.values(GAMES).find(g => g[5] ===
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const hex = a => '#' + a.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
 const mix = (a, b, k) => hex(rgb(a).map((v, i) => v + (rgb(b)[i] - v) * k));
-for (const id of ANIME) { const t = THEMES[id]; GAMES[id] = [t[0], t[1], t[5] ? t[2] : mix(t[2], '#ffffff', .15), t[3], mix(t[3], '#07070b', .72), id, t[7]]; } // те же темы в стиле Game
-const PLAY = Object.keys(GAMES).filter(id => !ANIME.includes(id));
+for (const id of [...ANIME, ...Object.keys(LIVE)]) { const t = THEMES[id]; GAMES[id] = [t[0], t[1], t[5] ? t[2] : mix(t[2], '#ffffff', .15), t[3], mix(t[3], '#07070b', .72), id, t[7]]; } // те же темы в стиле Game
+const PLAY = Object.keys(GAMES).filter(id => !ANIME.includes(id) && !LIVE[id]);
 const lum = c => { const [r, g, b] = rgb(c).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
 function shade(c, d) { // светлее или темнее, но без потери сочности
@@ -103,7 +105,7 @@ async function morph(kind, change, ev) {
 }
 async function preload(src) { const i = new Image(); i.src = src; try { await i.decode(); } catch { } }
 async function pickTheme(id, ev) {
-  if (animeAsk(id)) toast('Скачиваю фон «' + THEMES[id][0] + '»');
+  if (animeAsk(id)) toast((LIVE[id] ? 'Скачиваю видео «' : 'Скачиваю фон «') + THEMES[id][0] + '»');
   if (THEMES[id] || GAMES[id]) await preload(picUrl(picOf(id)));
   morph('ink', () => { S[game() ? 'gTheme' : 'nTheme'] = id; S.pic = ''; S.accent = ''; restyle(); }, ev); // цвета обводки хранятся у каждой темы свои
 }
@@ -192,7 +194,7 @@ const rng = (k, name, hint, min, max, step, f) => { const out = h('output', {}, 
 const btn = (t, fn) => h('button', { class: 'btn', type: 'button', onclick: fn }, t);
 const px = v => v + ' px', pc = v => v + '%';
 const wallCard = id => { const on = picId() === id, b = h('button', { type: 'button', class: 'theme win' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: e => pickWall(id, e) }, h('i'), h('span', {}, picName(id))); b.firstChild.style.backgroundImage = `url("${picUrl(id, '-s')}")`; return b; };
-const animeAsk = id => { if (ANIME.includes(id) && !animePics.has(id) && !animeWait.has(id)) { animeWait.add(id); send('animePic', { name: id }); return true; } };
+const animeAsk = id => { if ((ANIME.includes(id) || LIVE[id]) && !animePics.has(id) && !animeWait.has(id)) { animeWait.add(id); send('animePic', { name: id, hevc: !!document.createElement('video').canPlayType('video/mp4; codecs="hvc1.1.6.L123.B0"') }); return true; } };
 function animeLoad() {
   const left = ANIME.filter(id => !animePics.has(id)); if (!left.length) return opt('Фоны аниме-тем', 'Все скачаны и лежат на этом компьютере. Источник: wallhaven.cc, права у авторов картинок.');
   return opt('Фоны аниме-тем', animeWait.size ? `Скачиваю, осталось: ${animeWait.size}` : `Фон скачивается с wallhaven.cc, когда выбираешь тему. Ещё не скачано: ${left.length}.`, animeWait.size ? null : btn('Скачать все', () => { left.forEach(animeAsk); drawSettings(false); }));
@@ -206,10 +208,15 @@ const SECT = {
     game() ? null : sw('customDark', 'Своя тема тёмная', 'Выключи, если выбрал светлые цвета.'),
     opt('Акцентный цвет', S.accent ? 'Задан вручную.' : 'Сейчас берётся из темы.', h('div', { class: 'cols' }, h('input', { type: 'color', value: S.accent || palette().accent, 'aria-label': 'Акцентный цвет', oninput: e => set('accent', e.target.value, true), onchange: () => drawSettings(false) }), S.accent ? btn('Как в теме', () => set('accent', '')) : null)),
     seg('scheme', 'Тема сайтов', 'Для сайтов, у которых есть тёмный вариант.', { dark: 'Тёмная', light: 'Светлая', auto: 'Как в Windows' })]],
+  live: ['play', 'Анимированные темы', () => [
+    h('p', { class: 'sub' }, 'Вместо картинки играет видео. Оно без звука, идёт только на новой вкладке и замирает, когда окно не активно или запущена игра.'),
+    h('div', { class: 'themes' }, Object.keys(LIVE).map(id => themeTile(id))),
+    ...Object.keys(LIVE).map(id => opt(THEMES[id][0], `Видео: ${LIVE[id][0]}, TikTok. ` + (animePics.has(id) ? 'Скачано и лежит на этом компьютере.' : animeWait.has(id) ? 'Скачиваю…' : 'Скачается с TikTok, когда выберешь тему.'), btn('Открыть у автора', () => send('newTab', { url: LIVE[id][1] })))),
+    S.anim === 'off' ? opt('Анимации выключены', 'Поэтому вместо видео стоит кадр из него.', btn('К анимациям', () => { tab = 'motion'; drawSettings(true); })) : sw('fx', 'Живые обои', 'Выключи, чтобы вместо видео стоял кадр из него.'), sw('liveSmooth', 'Плавность до частоты монитора', 'В ролике 60 кадров в секунду. На быстром мониторе видеокарта дорисовывает промежуточные, например до 144. Если она не успевает, играет обычное видео.'), rng('dim', 'Затемнение обоев', '', 0, 70, 5, pc)]],
   walls: ['image', 'Обои', () => [
     opt('Своя картинка', S.pic === 'own' ? 'Сейчас стоит твоя картинка.' : 'JPG, PNG, WEBP или GIF.', h('div', { class: 'btns' }, btn('Выбрать файл', () => send('wall')), S.pic === 'own' ? btn('Вернуть обои темы', e => pickWall(picOf(themeId()), e)) : S.own ? btn('Вернуть мою', e => pickWall('own', e)) : null)), rng('dim', 'Затемнение обоев', '', 0, 70, 5, pc),
     sw('wallCols', 'Цвета под обои', 'Панели, кнопки и обводка берут цвета выбранной картинки. Выключи, чтобы оставить цвета темы.'),
-    sub('Рисованные'), h('div', { class: 'themes' }, CALM.map(wallCard)), h('h3', {}, 'Аниме'), h('div', { class: 'themes' }, ANIME.map(wallCard)), h('h3', {}, 'Игровые'), h('div', { class: 'themes' }, PLAY.map(id => wallCard(GAMES[id][5])))]],
+    sub('Рисованные'), h('div', { class: 'themes' }, CALM.map(wallCard)), h('h3', {}, 'Аниме'), h('div', { class: 'themes' }, ANIME.map(wallCard)), sub('Анимированные'), h('div', { class: 'themes' }, Object.keys(LIVE).map(wallCard)), h('h3', {}, 'Игровые'), h('div', { class: 'themes' }, PLAY.map(id => wallCard(GAMES[id][5])))]],
   look: ['layout', 'Панели', () => [
     sub('Вкладки'), seg('tabsPos', 'Где стоят вкладки', '', { left: 'Слева', right: 'Справа', top: 'Сверху' }, true), sw(S.tabsPos === 'top' ? 'tabIcons' : 'compact', 'Только значки вкладок', 'Название и крестик видны при наведении. Двойной щелчок тоже закрывает вкладку.'),
     S.tabsPos === 'top' ? null : rng('sideW', 'Ширина панели вкладок', '', 170, 340, 2, px), sw('railMarks', 'Закладки на боковой линии', 'Показывать значки закладок под своими сайтами.'),
@@ -260,7 +267,7 @@ function keepFocus(box, draw) {
 const wipeEcho = () => syn.on && syn.hist ? 'Синхронизация включена: история исчезнет на всех твоих компьютерах.' : '';
 function wipe(t, o) { if (o.perms) return twice(t, () => { send('clear', o); if (S.popOk.length) set('popOk', []); }); return twice(t, () => { send('clear', o); if (o.history) { top8 = []; wipeFavs(); } }); }
 // Страница и меню разделов остаются на месте, меняется только содержимое. Иначе сквозь новую страницу мелькают обои.
-const NAVS = [['Оформление', ['themes', 'walls', 'look', 'forms', 'line', 'motion']], ['Главный экран', ['home', 'tiles', 'widget']], ['Работа браузера', ['speed', 'tools', 'ext', 'sound', 'keys']], ['Приватность и данные', ['priv', 'who', 'import']], ['', ['about']]];
+const NAVS = [['Оформление', ['themes', 'live', 'walls', 'look', 'forms', 'line', 'motion']], ['Главный экран', ['home', 'tiles', 'widget']], ['Работа браузера', ['speed', 'tools', 'ext', 'sound', 'keys']], ['Приватность и данные', ['priv', 'who', 'import']], ['', ['about']]];
 function drawSettings(fresh) {
   const [, name, make] = SECT[tab] || SECT.themes, all = make().filter(Boolean), fine = all.filter(e => e.fine), open = fineOpen.has(tab), kids = all.filter(e => !e.fine); let page = document.querySelector('.page.set');
   if (fine.length) kids.push(h('button', { type: 'button', class: 'more', 'aria-expanded': String(open), onclick: () => { open ? fineOpen.delete(tab) : fineOpen.add(tab); drawSettings(false); } }, icon('gear'), open ? 'Скрыть точную настройку' : 'Точная настройка'), ...open ? fine : []);

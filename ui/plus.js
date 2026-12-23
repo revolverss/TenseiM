@@ -182,7 +182,7 @@ function twiceIcon(ic, name, fn) { let armed = 0; const b = ib(ic, name, () => {
 // ---------- звуки: рисуются на лету, файлов нет ----------
 // форма волны, основной тон, шаг второго тона, длительность, приглушение
 const VOICES = { forest: ['sine', 392, 1.5, .16, 1800], lake: ['sine', 523, 1.335, .22, 2400], sunset: ['triangle', 330, 1.5, .2, 1500], fuji: ['sine', 659, 1.2, .26, 3200], moon: ['sine', 294, 1.5, .28, 1200], autumn: ['triangle', 349, 1.25, .13, 1400], winter: ['sine', 880, 1.5, .24, 4200], dunes: ['triangle', 262, 1.335, .18, 1300], bamboo: ['triangle', 587, 1.125, .09, 2600], lighthouse: ['sine', 440, 1.5, .3, 1700],
-  ghoul: ['triangle', 208, 1.2, .3, 1100], mage: ['sine', 587, 1.5, .24, 3000], blades: ['triangle', 494, 1.5, .18, 2800], aegis: ['triangle', 294, 1.335, .22, 1500], slime: ['sine', 370, 1.68, .12, 2200], frost: ['sine', 698, 1.2, .34, 3600], titan: ['triangle', 165, 1.5, .26, 900], demon: ['triangle', 554, 1.335, .16, 2600], curse: ['sine', 233, 1.06, .3, 1500], solo: ['triangle', 247, 1.5, .22, 1300], elf: ['sine', 784, 1.25, .3, 3800], ninja: ['triangle', 392, 1.125, .11, 2000],
+  ghoul: ['triangle', 208, 1.2, .3, 1100], unravel: ['triangle', 196, 1.2, .32, 1000], mage: ['sine', 587, 1.5, .24, 3000], blades: ['triangle', 494, 1.5, .18, 2800], aegis: ['triangle', 294, 1.335, .22, 1500], slime: ['sine', 370, 1.68, .12, 2200], frost: ['sine', 698, 1.2, .34, 3600], titan: ['triangle', 165, 1.5, .26, 900], demon: ['triangle', 554, 1.335, .16, 2600], curse: ['sine', 233, 1.06, .3, 1500], solo: ['triangle', 247, 1.5, .22, 1300], elf: ['sine', 784, 1.25, .3, 3800], ninja: ['triangle', 392, 1.125, .11, 2000],
   neon: ['square', 440, 1.5, .07, 1900], inferno: ['sawtooth', 147, 1.5, .1, 900], synth: ['sawtooth', 330, 2, .12, 1500], toxic: ['square', 220, 1.2, .1, 1000], storm: ['sawtooth', 196, 1.335, .09, 1200], orbit: ['sine', 494, 2, .2, 2200], custom: ['sine', 440, 1.5, .16, 2000] };
 let audio = null, audioT = 0, lastSnd = 0;
 function snd(kind) {
@@ -200,17 +200,51 @@ const SCENES = {
   ghoul: { p: 'leaf', n: 18 }, mage: { p: 'dust', n: 26 }, blades: { p: 'ember', n: 24 }, aegis: { p: 'fly', n: 26 }, slime: { p: 'dust', n: 16, w: [.29, .93, .715, .885] }, frost: { p: 'snow', n: 50 }, titan: { p: 'ember', n: 34 }, demon: { p: 'petal', n: 22 }, curse: { p: 'snow', n: 30 }, solo: { p: 'ember', n: 34 }, elf: { p: 'petal', n: 14 }, ninja: { p: 'leaf', n: 18 },
   city: { p: 'ember', n: 16, w: [0, 1, .86, .97] }, volcano: { p: 'ember', n: 46, from: [.5, .4] }, synth: { p: 'star', n: 30, sky: .4, grid: .655 }, toxic: { p: 'fly', n: 40 }, storm: { p: 'rain', n: 90, bolt: 1 }, orbit: { p: 'star', n: 60, sky: .7 }, own: { p: 'dust', n: 24 }
 };
-let liveW = null, liveCv = null, liveKey = '';
-function liveStop() { if (liveW) { liveW.terminate(); liveW = null; } liveCv?.remove(); liveCv = null; liveKey = ''; }
+let liveW = null, liveCv = null, liveKey = '', liveV = null;
+let liveS = null, liveSlow = false; // liveS: дорисовка кадров, liveSlow: видеокарта не успевает, до перезапуска играет обычное видео
+function liveStop() { if (liveS) { liveS.off(); liveS = null; } if (liveV) { liveV.onerror = liveV.onplaying = null; liveV.pause(); liveV.removeAttribute('src'); liveV.load(); liveV = null; } if (liveW) { liveW.terminate(); liveW = null; } liveCv?.remove(); liveCv = null; liveKey = ''; }
 function fx() {
   const home = cur()?.url === '', on = S.fx && S.anim !== 'off' && home && !splashOn, hero = game() ? document.querySelector('.hero') : $('fx');
   if (!on || !hero) { liveStop(); return; }
-  const id = picId(), W = hero.clientWidth || innerWidth, H = hero.clientHeight || innerHeight, key = [id, W, H, game(), palette().c[0]].join();
+  const id = picId(), W = hero.clientWidth || innerWidth, H = hero.clientHeight || innerHeight, key = [id, W, H, game(), palette().c[0], LIVE[id] && S.liveSmooth].join();
   if (key !== liveKey || !liveCv?.isConnected) {
-    liveStop(); liveKey = key; const q = Math.min(1, 1600 / W); liveCv = h('canvas', { class: 'live', width: Math.round(W * q), height: Math.round(H * q) }); hero.prepend(liveCv); liveW = new Worker('livew.js' + location.search); liveW.onerror = e => { console.error(e.message); liveStop(); };
+    liveStop(); liveKey = key;
+    if (LIVE[id] && animePics.has(id)) {
+      const v = liveV = h('video', { muted: true, loop: true, playsInline: true, crossOrigin: 'anonymous', disablePictureInPicture: true, disableRemotePlayback: true }); liveCv = h('div', { class: 'vlive' }, v); v.muted = true; v.volume = 0; /* в ролике есть звук, он не нужен никогда */
+      v.onplaying = () => { liveCv?.classList.add('on'); }; v.onerror = () => { console.error('Видео темы не играет: ' + v.error?.message); liveCv?.remove(); };
+      v.src = picUrl(id).replace(/\.jpg$/, '.mp4'); hero.prepend(liveCv); if (S.liveSmooth && !liveSlow) smoothOn(v, liveCv, Math.max(W / 1920, H / 1080) * devicePixelRatio); return livePlay();
+    }
+    const q = Math.min(1, 1600 / W); liveCv = h('canvas', { class: 'live', width: Math.round(W * q), height: Math.round(H * q) }); hero.prepend(liveCv); liveW = new Worker('livew.js' + location.search); liveW.onerror = e => { console.error(e.message); liveStop(); };
     const off = liveCv.transferControlToOffscreen(); liveW.postMessage({ canvas: off, scene: animePics.has(id) ? { ...SCENES[id], w: null } : SCENES[id] || SCENES.own, wall: new URL(picUrl(id), location.href).href, c: palette().c, speed: S.speed / 100 }, [off]);
   }
-  liveW.postMessage({ run: focused && !document.hidden });
+  if (liveV) return livePlay(); liveW?.postMessage({ run: focused && !document.hidden });
+}
+function livePlay() { const on = focused && !document.hidden; if (on) liveV.play().catch(() => { }); else liveV.pause(); liveS?.run(on); }
+const pace = n => new Promise(ok => { const a = []; const f = t => { a.push(t); if (a.length > n) { a.sort((x, y) => x - y); ok(1000 * n / (a[n] - a[0])); } else requestAnimationFrame(f); }; requestAnimationFrame(f); });
+async function smoothOn(v, box, k) {
+  let sm = null, raf = 0, on = true, dead = false, off = null, turn = 0, was = -1, n = 0, since = 0, vf = 0, gap = 1 / 60;
+  const me = liveS = { hz: 0, fps: 0, run(x) { if (x === on) return; on = x; n = 0; cancelAnimationFrame(raf); if (on && sm) raf = requestAnimationFrame(show); }, off() { dead = true; cancelAnimationFrame(raf); v.cancelVideoFrameCallback?.(vf); sm?.free(); sm = null; } };
+  await new Promise(ok => v.addEventListener('playing', ok, { once: true })); me.hz = await pace(24); if (dead || me.hz < 75 || !v.videoWidth) return; // на обычном мониторе дорисовывать нечего
+  const cv = h('canvas'), q = Math.min(1, k); cv.width = Math.round(v.videoWidth * q); cv.height = Math.round(v.videoHeight * q);
+  const fail = e => { console.error('Плавность видео: ' + (e?.message || e)); cancelAnimationFrame(raf); cv.remove(); sm?.free(); sm = null; dead = true; liveSlow = true; };
+  try { sm = new Smooth(cv, v.videoWidth, v.videoHeight); } catch (e) { return fail(e); }
+  cv.addEventListener('webglcontextlost', () => { if (!dead) fail('видеокарта сброшена'); });
+  const got = (now, m) => { if (dead) return; if (m.mediaTime < was - 1) turn += v.duration; else if (was >= 0 && m.mediaTime > was) gap += (Math.min(.06, m.mediaTime - was) - gap) * .1; was = m.mediaTime; const at = was + turn, o = m.expectedDisplayTime / 1000 - at; off = off == null || Math.abs(o - off) > .1 ? o : off + (o - off) * .05; try { sm.push(v, at); } catch (e) { return fail(e); } vf = v.requestVideoFrameCallback(got); };
+  const show = now => { // показ отстаёт на два кадра ролика: следующий кадр уже должен быть известен
+    if (dead || !on) return; raf = requestAnimationFrame(show); if (off == null || !sm.draw(now / 1000 - off - Math.max(.036, gap * 1.6))) return; if (!cv.isConnected) box.append(cv);
+    if (!n) since = now; if (++n > 300) { me.fps = 1000 * (n - 1) / (now - since); n = 0; if (me.fps < me.hz * .7) fail('видеокарта не успевает, ' + Math.round(me.fps) + ' кадров'); }
+  };
+  vf = v.requestVideoFrameCallback(got); if (on) raf = requestAnimationFrame(show);
+}
+
+// Первый кадр видео становится картинкой темы: она видна в списках и пока видео не началось
+async function livePoster(m) {
+  const v = h('video', { muted: true, crossOrigin: 'anonymous', preload: 'auto' }), pic = (src, w, hh, q) => { const c = h('canvas', { width: w, height: hh }); c.getContext('2d').drawImage(src, 0, 0, w, hh); return q ? c.toDataURL('image/jpeg', q).split(',')[1] : c; };
+  v.muted = true; v.volume = 0;
+  try {
+    await new Promise((ok, no) => { v.onseeked = ok; v.onerror = () => no(v.error); setTimeout(no, 15000, new Error('долго')); v.onloadeddata = () => { v.currentTime = .001; }; v.src = `https://wall.tenseim.invalid/anime/${m.file}.mp4`; });
+    send('livePoster', { name: m.name, full: pic(v, v.videoWidth, v.videoHeight, .9), s: pic(v, 480, 270, .86), b: pic(pic(v, 32, 18), 320, 180, .9) });
+  } catch (e) { console.error('Кадр темы: ' + e?.message); send('livePoster', { name: m.name }); } finally { v.removeAttribute('src'); v.load(); }
 }
 
 // ---------- сообщения и разделы настроек ----------
@@ -218,10 +252,11 @@ Object.assign(ON, {
   palette() { palette_(); }, lookup(m) { palGot?.(m); }, dockKey: () => dockToggle(), splitKey: () => splitPick(),
   dock(m) { dockLive = m.live; if (!m.open && !dockBox.hidden && !dockMove) { dockBox.hidden = true; dockUrl = ''; bDock.classList.remove('lit'); document.body.classList.remove('dockpin'); sendLayout(); } if (m.open && m.ready && m.home === dockUrl && dockBody.firstChild) dockBody.replaceChildren(); if (!dockBox.hidden) dockHeadDraw(); },
   news(m) { news = m.list; newsFail = !!m.fail; fillCorner(); }, shot(m) { shotStart(m); }, notes(m) { notes = m.list; if (cur()?.url === 'tensei:notes') notesPage.fill?.(); },
+  liveReady: livePoster,
   async animePic(m) {
-    animeWait.delete(m.name); if (m.ok) animePics.set(m.name, m.file); else if (!animeWait.size) toast('Фон не скачался. Проверь интернет и выбери тему ещё раз.');
+    animeWait.delete(m.name); if (m.ok) animePics.set(m.name, m.file); else if (!animeWait.size) toast((LIVE[m.name] ? 'Видео' : 'Фон') + ' не скачал' + (LIVE[m.name] ? 'ось' : 'ся') + '. Проверь интернет и выбери тему ещё раз.');
     if (m.ok && picId() === m.name) { await preload(picUrl(m.name)); morph('ink', () => restyle()); }
-    if (cur()?.url === 'tensei:settings' && ['themes', 'walls'].includes(tab)) drawSettings(false);
+    if (cur()?.url === 'tensei:settings' && ['themes', 'walls', 'live'].includes(tab)) drawSettings(false);
   },
   gaming(m) { document.body.classList.toggle('gaming', m.on); if (m.on) liveStop(); else fx(); }
 });

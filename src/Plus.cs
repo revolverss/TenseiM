@@ -457,11 +457,40 @@ namespace TenseiM
         Dictionary<string, string> AnimePics()
         {
             foreach (string k in AnimeSrc.Keys) if (!AnimeSame.Contains(k) && File.Exists(Path.Combine(AnimeDir, AnimeName(k) + ".jpg"))) foreach (string end in new[] { "", "-s", "-b" }) try { File.Delete(Path.Combine(AnimeDir, k + end + ".jpg")); } catch { } // фоны версии 1.8
-            return AnimeSrc.Keys.Where(k => AnimeFile(k) != null).ToDictionary(k => k, k => AnimeFile(k));
+            return AnimeSrc.Keys.Where(k => AnimeFile(k) != null).ToDictionary(k => k, k => AnimeFile(k)).Concat(LiveSrc.Keys.Where(k => LiveFile(k) != null).ToDictionary(k => k, k => LiveFile(k))).ToDictionary(x => x.Key, x => x.Value);
         }
 
-        async void AnimePic(string name)
+        // Темы с видео: ролик тоже принадлежит автору и скачивается со страницы TikTok по выбору темы
+        static readonly Dictionary<string, string> LiveSrc = new Dictionary<string, string> { { "unravel", "@rusazbs_1/video/7721854411630300438" } };
+        static string LiveName(string k) { return k + "-" + LiveSrc[k].Substring(LiveSrc[k].LastIndexOf('/') + 1); }
+        bool LiveHas(string k, string end) { return File.Exists(Path.Combine(AnimeDir, LiveName(k) + end)); }
+        string LiveFile(string k) { return LiveHas(k, ".mp4") && LiveHas(k, ".jpg") && LiveHas(k, "-s.jpg") && LiveHas(k, "-b.jpg") ? LiveName(k) : null; }
+        async void LivePic(string name, bool hevc)
         {
+            if (!animeBusy.Add(name)) return; bool ok = false;
+            try { if (!LiveHas(name, ".mp4")) { string to = AnimeDir; await Task.Run(() => News.Clip("https://www.tiktok.com/" + LiveSrc[name], Path.Combine(to, LiveName(name) + ".mp4"), hevc)); } ok = true; }
+            catch { }
+            animeBusy.Remove(name); if (IsDisposed) return;
+            if (ok && LiveFile(name) == null) Post(new { t = "liveReady", name = name, file = LiveName(name) }); else Post(new { t = "animePic", name = name, file = LiveFile(name), ok = ok });
+        }
+        void LivePoster(string name, string full, string s, string b)
+        {
+            if (!LiveSrc.ContainsKey(name)) return;
+            try
+            {
+                string[] text = { s, b, full }, end = { "-s", "-b", "" };
+                for (int i = 0; i < 3; i++)
+                {
+                    byte[] x = Convert.FromBase64String(text[i]); if (x.Length < 200 || x.Length > 8 << 20 || x[0] != 0xFF || x[1] != 0xD8) throw new Exception("не картинка");
+                    File.WriteAllBytes(Path.Combine(AnimeDir, LiveName(name) + end[i] + ".jpg"), x);
+                }
+            }
+            catch { try { File.Delete(Path.Combine(AnimeDir, LiveName(name) + ".mp4")); } catch { } } // ролик не открылся: в следующий раз скачается заново
+            Post(new { t = "animePic", name = name, file = LiveFile(name), ok = LiveFile(name) != null });
+        }
+        async void AnimePic(string name, bool hevc)
+        {
+            if (LiveSrc.ContainsKey(name)) { LivePic(name, hevc); return; }
             string src; if (!AnimeSrc.TryGetValue(name, out src) || !animeBusy.Add(name)) return;
             try
             {
@@ -604,6 +633,34 @@ namespace TenseiM
         }
 
         // Фон 2560x1440, карточка для настроек и размытая копия для панелей. Основной файл пишем последним: он и значит «готово».
+        // Ролик TikTok: адреса файлов лежат в данных страницы и живут недолго, поэтому каждый раз берутся заново. Нужны куки той же загрузки.
+        public static void Clip(string page, string to, bool hevc)
+        {
+            var jar = new CookieContainer(); string html = Encoding.UTF8.GetString(Pull(page, jar, 8 << 20));
+            int a = html.IndexOf("id=\"__UNIVERSAL_DATA_FOR_REHYDRATION__\""); if (a < 0) throw new Exception("нет данных ролика"); a = html.IndexOf('>', a) + 1;
+            object d = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.DeserializeObject(html.Substring(a, html.IndexOf("</script>", a) - a));
+            foreach (string k in new[] { "__DEFAULT_SCOPE__", "webapp.video-detail", "itemInfo", "itemStruct", "video", "bitrateInfo" }) d = ((Dictionary<string, object>)d)[k];
+            var all = ((object[])d).Cast<Dictionary<string, object>>().Select(x => new { h265 = Convert.ToString(x["CodecType"]).Contains("265"), play = (Dictionary<string, object>)x["PlayAddr"], rate = Convert.ToInt64(x["Bitrate"]) }).Where(x => hevc || !x.h265).OrderByDescending(x => Convert.ToInt32(x.play["Width"])).ThenByDescending(x => x.rate);
+            foreach (var x in all) foreach (object u in (object[])x.play["UrlList"])
+            {
+                try
+                {
+                    Uri at = new Uri(Convert.ToString(u)); if (at.Scheme != "https" || !at.Host.EndsWith(".tiktok.com") && !at.Host.EndsWith(".tiktokcdn.com")) continue;
+                    byte[] b = Pull(at.AbsoluteUri, jar, 60 << 20); if (b.Length < 100000 || Encoding.ASCII.GetString(b, 4, 4) != "ftyp") continue;
+                    Directory.CreateDirectory(Path.GetDirectoryName(to)); File.WriteAllBytes(to + ".tmp", b); File.Delete(to); File.Move(to + ".tmp", to); return;
+                }
+                catch (WebException) { }
+            }
+            throw new Exception("ролик не отдался");
+        }
+        static byte[] Pull(string url, CookieContainer jar, int max)
+        {
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            HttpWebRequest q = (HttpWebRequest)WebRequest.Create(url); q.CookieContainer = jar; q.Referer = "https://www.tiktok.com/"; q.Timeout = 20000; q.ReadWriteTimeout = 20000; q.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
+            q.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
+            using (WebResponse r = q.GetResponse()) using (Stream s = r.GetResponseStream()) using (MemoryStream m = new MemoryStream()) { byte[] b = new byte[65536]; int n; while ((n = s.Read(b, 0, b.Length)) > 0) { m.Write(b, 0, n); if (m.Length > max) throw new Exception("слишком большой ответ"); } return m.ToArray(); }
+        }
+
         public static void Wall(string url, string folder, string name)
         {
             Directory.CreateDirectory(folder);

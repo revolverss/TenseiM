@@ -1,5 +1,5 @@
 /* Возможности 1.6 */
-#fx { z-index: 0; } canvas.live { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .hero > canvas.live { position: sticky; top: 0; flex: none; align-self: flex-start; width: 100%; height: 100%; margin-right: -100%; z-index: 0; } .game .hero { padding-inline: 0; } .game .hero > .card { margin-inline: clamp(1rem, 5vw, 5rem); z-index: 1; }
+#fx { z-index: 0; } canvas.live { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .vlive { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .35s; } .vlive.on { opacity: 1; } .vlive :is(video, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; } .vlive::after { content: ""; position: absolute; inset: 0; background: #000; opacity: var(--dim); } .hero > :is(canvas.live, .vlive) { position: sticky; top: 0; flex: none; align-self: flex-start; width: 100%; height: 100%; margin-right: -100%; z-index: 0; } .game .hero { padding-inline: 0; } .game .hero > .card { margin-inline: clamp(1rem, 5vw, 5rem); z-index: 1; }
 
 /* поиск по всему и выбор второго сайта */
 .pal { padding: .6rem; } .pal .finder { margin: 0 0 .45rem; } .plist { height: 24rem; max-height: 62vh; overflow: hidden auto; scrollbar-width: thin; } .plist.short { height: auto; max-height: 50vh; }
@@ -93,8 +93,9 @@ body.pale .card.bare .logo { --ink: var(--ci); filter: drop-shadow(0 0 5px rgba(
 /* рамка меню в Game идёт и вокруг картинки */
 .mhead .seg { flex: none; flex-wrap: nowrap; } .game .menu .mhead { margin: 1.5px 1.5px 0; padding: 0 calc(1rem - 1.5px); clip-path: polygon(11px 0, 100% 0, 100% 100%, 0 100%, 0 11px); }
 /* разделы настроек по группам */
-.ngroup { flex: none; padding: clamp(.3rem, .95vh, .8rem) .8rem .1rem; font-size: .74rem; font-weight: 600; color: var(--ink2); opacity: .85; } .ngroup:last-of-type { padding: 0; margin: clamp(.2rem, .8vh, .5rem) .8rem; border-top: 1px solid var(--line); }
+.ngroup { flex: none; padding: clamp(.25rem, .8vh, .8rem) .8rem .05rem; font-size: .74rem; font-weight: 600; color: var(--ink2); opacity: .85; } .ngroup:last-of-type { padding: 0; margin: clamp(.2rem, .8vh, .5rem) .8rem; border-top: 1px solid var(--line); }
 .set .body > h2 + h3 { margin-top: 1.1rem; }
 @media (max-width: 860px) { .ngroup { padding: 0 !important; margin: .3rem .55rem !important; border-top: 1px solid var(--line); } .set nav > .ngroup:first-of-type { display: none; } }
 #omni input { text-overflow: ellipsis; }
 body.ptop:not(.compact) .tab.on:not(.pin) { min-width: 7.6rem; } /* в тесноте у открытой вкладки видно имя */
+.game .hero > .vlive { margin-block: -1.5rem; height: calc(100% + 3rem); } /* у страницы есть отступ сверху и снизу, видео идёт под ним */

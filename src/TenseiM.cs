@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("2.15.0.0")]
+[assembly: AssemblyVersion("2.16.0.0")]
 
 namespace TenseiM
 {
@@ -119,7 +119,23 @@ namespace TenseiM
             catch { }
         }
 
+        // Windows хранит значки в своём кэше и после обновления показывает на панели задач прежний. Один раз на каждую новую сборку просим перечитать.
+        public static void Fresh(string mark)
+        {
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    string now = Exe + "|" + File.GetLastWriteTimeUtc(Exe).Ticks; if (File.Exists(mark) && File.ReadAllText(mark) == now) return;
+                    foreach (string p in new[] { Exe, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "TenseiM.lnk"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "TenseiM.lnk") }) if (File.Exists(p)) SHChangeNotify(0x2000, 0x1005, p, IntPtr.Zero);
+                    SHChangeNotify(0x08000000, 0x1000, IntPtr.Zero, IntPtr.Zero); File.WriteAllText(mark, now);
+                }
+                catch { }
+            });
+        }
+
         [DllImport("shell32.dll")] static extern void SHChangeNotify(int ev, uint flags, IntPtr a, IntPtr b);
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern void SHChangeNotify(int ev, uint flags, string a, IntPtr b);
         [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)] static extern int AssocQueryString(int flags, int str, string assoc, string extra, StringBuilder res, ref uint n);
     }
 
@@ -375,7 +391,7 @@ namespace TenseiM
                 }
             }
             tabsDirty = true; SendWho(); PostAcc(); PostSync(); syncSoon();
-            WinLink.Repair();
+            WinLink.Repair(); WinLink.Fresh(Path.Combine(dir, "icon.txt"));
             SendSys();
             if (shieldReady) Post(new { t = "shield", id = ShieldId });
             if (startUrl != null) NewTab(startUrl, false, true);
@@ -987,7 +1003,8 @@ namespace TenseiM
                     case "pip": Pip(t, false); break;
                     case "news": SendNews(Bool(m, "force", false)); break;
                     case "shot": await Shot(); break;
-                    case "animePic": AnimePic(Str(m, "name", "")); break;
+                    case "animePic": AnimePic(Str(m, "name", ""), Bool(m, "hevc", false)); break;
+                    case "livePoster": LivePoster(Str(m, "name", ""), Str(m, "full", ""), Str(m, "s", ""), Str(m, "b", "")); break;
                     case "note": NoteCommand(m); break;
                     case "lookup":
                         string lq = Str(m, "q", "").Trim().ToLowerInvariant();
