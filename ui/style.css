@@ -151,8 +151,8 @@ h1 { font: 600 1.9rem/1.1 var(--display); margin-bottom: 1.2rem; } h2 { font: 60
 
 /* настройки */
 .set { display: grid; grid-template-columns: max(13rem, calc((100% - 37rem) / 2)) minmax(0,1fr); overflow: hidden; } /* на широком экране разделы и настройки стоят рядом по центру */
-.set nav { padding: min(1.8rem, 3vh) .8rem min(1.8rem, 3vh) calc(100% - 12.2rem); display: flex; flex-direction: column; gap: .15rem; overflow: auto; } .set nav h1 { font-size: 1.5rem; padding: 0 .8rem; }
-.set nav button { display: flex; gap: .7rem; align-items: center; padding: clamp(.28rem, .85vh, .55rem) .8rem; flex: none; border-radius: .7rem; text-align: left; color: var(--ink2); }
+.set nav { padding: min(1.8rem, 2.6vh) .8rem min(1.8rem, 1.6vh) calc(100% - 12.2rem); display: flex; flex-direction: column; gap: clamp(0rem, .12vh, .15rem); overflow: auto; } .set nav h1 { font-size: 1.5rem; padding: 0 .8rem; }
+.set nav button { display: flex; gap: .7rem; align-items: center; padding: clamp(.2rem, .55vh, .55rem) .8rem; flex: none; border-radius: .7rem; text-align: left; color: var(--ink2); }
 .set nav button.on { color: var(--on); background: var(--accent); } .set nav button:hover:not(.on) { color: var(--ink); } .set nav svg { width: 1.05rem; height: 1.05rem; flex: none; }
 .set .body { overflow: hidden auto; padding: 1.9rem 2rem 3rem; } .set .body > * { max-width: 46rem; }
 .opt { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: .85rem 0; border-bottom: 1px solid var(--line); }

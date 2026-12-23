@@ -5,7 +5,7 @@
 const goTo = (k, name) => { tab = k; goTo.want = name; shown = ''; if (cur()?.url === 'tensei:settings') { shown = 'tensei:settings'; drawSettings(true); } else send('open', { page: 'settings' }); };
 function goFlash() { // показываем найденную настройку
   const n = goTo.want; goTo.want = ''; if (!n) return;
-  const e = [...document.querySelectorAll('.set .body .opt')].find(o => o.firstChild.firstChild?.textContent === n); if (!e) return;
+  const e = [...document.querySelectorAll('.set .body .opt')].find(o => o.firstChild.firstChild?.textContent === n); if (!e) { if (!fineOpen.has(tab)) { fineOpen.add(tab); goTo.want = n; drawSettings(false); } return; }
   e.scrollIntoView({ block: 'center' }); e.animate([{ background: 'var(--fill2)' }, { background: 'transparent' }], { duration: 1600, easing: 'ease-in' });
 }
 const HINTS = { themes: 'тема цвет оформление', walls: 'фон картинка', forms: 'форма вкладок кнопок значков окон углы', line: 'рамка контур цвет линии', widget: 'часы календарь таймер заметка', import: 'chrome firefox закладки пароли', keys: 'горячие клавиши сочетания', about: 'обновление версия по умолчанию автозапуск', sound: 'щелчки громкость', tools: 'мессенджеры telegram discord видео рядом' };
@@ -14,7 +14,7 @@ function settingsList() {
   if (setIdx) return setIdx; setIdx = [];
   for (const [k, [ic, name, make]] of Object.entries(SECT)) {
     setIdx.push({ ic, t: name, s: 'раздел настроек', w: HINTS[k] || '', f: () => goTo(k) });
-    if (['widget', 'forms', 'import', 'line', 'keys', 'about'].includes(k)) continue; // там рисунки, а не строки
+    if (['widget', 'import', 'line', 'keys', 'about'].includes(k)) continue; // там рисунки, а не строки
     for (const e of make().filter(Boolean)) if (e.matches('.opt')) { const t = e.firstChild.firstChild?.textContent; if (t) setIdx.push({ ic, t, s: name, w: e.firstChild.lastChild?.textContent || '', f: () => goTo(k, t) }); }
   }
   return setIdx;
@@ -227,9 +227,8 @@ Object.assign(ON, {
 });
 Object.assign(HINTS, { speed: 'память оперативная гб игра' });
 SECT.tools = ['split', 'Окна и видео', () => [
-  opt('Два сайта рядом', 'Меню → «Рядом» или правая кнопка на вкладке. Ширину меняет полоска между сайтами, правая кнопка на ней меняет сайты местами.', h('kbd', {}, 'Ctrl+Shift+E')),
-  sw('pipAuto', 'Видео само уходит в окошко', 'Когда уходишь с вкладки, где играет видео, оно остаётся поверх всех окон. Кнопка появляется вверху, когда на сайте есть звук.'),
-  sw('btnDock', 'Кнопка бокового окна вверху', 'Telegram, Discord и музыка сбоку, без отдельной вкладки. Клавиши Ctrl+Shift+M.'), sw('dockPin', 'Боковое окно двигает страницу', 'Выключено: окно ложится поверх сайта.'), rng('dockW', 'Ширина бокового окна', '', 320, 800, 10, px),
-  opt('Снимки и заметки', 'Ctrl+Shift+S: выдели часть страницы, нарисуй стрелку, подпиши и сохрани.', btn('Открыть заметки', () => send('open', { page: 'notes' })))]];
+  sub('Сайты и видео'), opt('Два сайта рядом', 'Меню → «Рядом» или правая кнопка на вкладке. Ширину меняет полоска между сайтами, правая кнопка на ней меняет сайты местами.', h('kbd', {}, 'Ctrl+Shift+E')),
+  sw('pipAuto', 'Видео само уходит в окошко', 'Когда уходишь с вкладки, где играет видео, оно остаётся поверх всех окон. Кнопка появляется вверху, когда на сайте есть звук.'), opt('Снимки и заметки', 'Ctrl+Shift+S: выдели часть страницы, нарисуй стрелку, подпиши и сохрани.', btn('Открыть заметки', () => send('open', { page: 'notes' }))),
+  sub('Боковое окно'), sw('btnDock', 'Кнопка бокового окна вверху', 'Telegram, Discord и музыка сбоку, без отдельной вкладки. Клавиши Ctrl+Shift+M.'), sw('dockPin', 'Боковое окно двигает страницу', 'Выключено: окно ложится поверх сайта.'), rng('dockW', 'Ширина бокового окна', '', 320, 800, 10, px)]];
 SECT.sound = ['sound', 'Звуки', () => [sw('snd', 'Звуки интерфейса', 'Тихие щелчки кнопок и вкладок. У каждой темы свой голос.'), rng('sndVol', 'Громкость', '', 5, 100, 5, pc), opt('Послушать', 'Как звучит текущая тема.', h('div', { class: 'btns' }, btn('Открытие', () => setTimeout(() => snd('open'), 90)), btn('Закрытие', () => setTimeout(() => snd('close'), 90)), btn('Уведомление', () => setTimeout(() => snd('ding'), 90))))]];
 for (const k of ['priv', 'import', 'keys', 'about']) { const s = SECT[k]; delete SECT[k]; SECT[k] = s; } // новые разделы стоят перед служебными
