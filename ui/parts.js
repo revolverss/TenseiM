@@ -150,10 +150,10 @@ function slideRail() {
   const done = () => { if (run !== slideRun) return; b.classList.remove('sliding'); if (open) set('rail', true, true); apply(); sendLayout(); };
   for (const e of [...over, inner, $('rail')]) e.getAnimations().forEach(a => a.id === 'slide' && a.cancel());
   if (S.anim === 'off') { set('rail', open); return; }
-  b.classList.add('sliding'); if (!open) set('rail', false); else b.classList.add('railon'); // закрываем: сразу широкая страница; открываем: широкая до конца движения
+  layoutHold = true; b.classList.add('sliding'); if (!open) set('rail', false); else b.classList.add('railon'); // закрываем: сразу широкая страница; открываем: широкая до конца движения
   const o = { duration: slideMs(), easing: 'cubic-bezier(.45,0,.15,1)', id: 'slide', fill: 'both' }, a = { transform: 'none' }, z = { transform: `translateX(${w}px)` }, l = { transform: `translateX(${-w}px)` };
-  over.forEach(e => e.animate(open ? [a, z] : [z, a], o)); const last = inner.animate(open ? [l, a] : [a, l], o), shut = { clipPath: 'inset(0 100% 0 0)' }, full = { clipPath: 'inset(0)' }; $('rail').animate(open ? [shut, full] : [full, shut], o);
-  if (web) { const step = () => { if (run !== slideRun || last.playState !== 'running') return; sendLayout(new DOMMatrix(getComputedStyle($('stage')).transform).m41); requestAnimationFrame(step); }; requestAnimationFrame(step); }
+  over.forEach(e => e.animate(open ? [a, z] : [z, a], o)); const last = inner.animate(open ? [l, a] : [a, l], o), shut = { clipPath: 'inset(0 100% 0 0)' }, full = { clipPath: 'inset(0)' }; $('rail').animate(open ? [shut, full] : [full, shut], o); layoutHold = false;
+  if (web) { const step = () => { if (run !== slideRun) return; sendLayout(); if (last.playState === 'running') requestAnimationFrame(step); }; step(); } // сайт едет целиком, ширина у него постоянная
   last.finished.then(() => { if (run !== slideRun) return; done(); for (const e of [...over, inner, $('rail')]) e.getAnimations().forEach(x => x.id === 'slide' && x.cancel()); sendLayout(); }).catch(() => { });
 }
 // Вкладки сбоку: ширина меняется через сетку страницы, поэтому остальные стили не пересчитываются.

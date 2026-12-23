@@ -24,7 +24,7 @@ body.mono svg .a, :is(.on, .notch, #wins button:last-child:hover) > svg .a { str
 #wins button { transition: width calc(.28s / var(--t)) var(--out), background .2s, color .2s; }
 #wins.capsule { background: var(--fill); border-radius: 1.06rem; padding: .15rem; }
 #wins.capsule button { width: 2.2rem; height: 100%; border-radius: 1rem; } #wins.capsule .glide { border-radius: 1rem; }
-#wins.capsule button:hover { width: 2.9rem; }
+
 #wins button:last-child:hover { background: #e0455c; color: #fff; }
 #wins.lights { gap: .1rem; } #wins.lights button { width: 1.6rem; height: 1.6rem; position: relative; background: none !important; }
 #wins.lights button::before { content: ""; position: absolute; inset: .32rem; border-radius: 50%; background: var(--b); transition: inset calc(.25s / var(--t)) var(--out); } #wins.lights button:hover::before { inset: .05rem; }

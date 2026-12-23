@@ -115,6 +115,8 @@ namespace TenseiM
         async Task FavLoad(Dictionary<string, object> m)
         {
             var urls = News.L(m.ContainsKey("urls") ? m["urls"] : null).OfType<string>().Where(u => Regex.IsMatch(Host(u), "^[a-z0-9.-]+$") && (!favHosts.Contains(Host(u)) || FavWide(Path.Combine(FavDir, "_" + Host(u) + ".png")) < 48)).GroupBy(u => Host(u)).Select(g => g.First()).Take(60).ToList();
+            bool auto = Bool(m, "auto", false); if (auto) urls = urls.Where(u => !favHosts.Contains(Host(u)) && favAuto.Add(Host(u))).ToList(); // сами просим каждый сайт один раз за запуск
+            if (urls.Count == 0 && auto) return;
             int ok = 0; string folder = FavDir; var gate = new SemaphoreSlim(6);
             await Task.WhenAll(urls.Select(async u =>
             {
@@ -127,7 +129,7 @@ namespace TenseiM
                 catch { }
                 finally { gate.Release(); }
             }));
-            Post(new { t = "favDone", n = ok, miss = urls.Count - ok });
+            if (!auto) Post(new { t = "favDone", n = ok, miss = urls.Count - ok });
         }
 
         static byte[] FindFav(string url, bool had)
@@ -158,15 +160,15 @@ namespace TenseiM
         }
         static byte[] BestFav(Uri home, List<KeyValuePair<int, string>> list)
         {
-            byte[] best = null; int wide = 0;
+            byte[] best = null; int wide = 0; var mute = new HashSet<string>();
             foreach (string href in list.OrderByDescending(x => x.Key).Select(x => x.Value).Distinct().Take(4).Concat(new[] { "/favicon.ico" }))
                 try
                 {
-                    Uri to, end; if (!Uri.TryCreate(home, href, out to) || to.Scheme != "https" && (to.Scheme != "http" || home.Scheme == "https")) continue;
+                    Uri to, end; if (!Uri.TryCreate(home, href, out to) || to.Scheme != "https" && (to.Scheme != "http" || home.Scheme == "https") || mute.Contains(to.Host)) continue;
                     byte[] b = Fetch(to, 300000, false, out end); if (IsSvg(b)) return b; if (!Picture(b)) continue;
                     int w = Wide(b); if (w >= 48) return b; if (w > wide) { best = b; wide = w; }
                 }
-                catch (WebException e) { if (e.Status == WebExceptionStatus.Timeout) return best; } // сайт молчит: остальные адреса не ждём
+                catch (WebException e) { Uri bad; if (e.Status == WebExceptionStatus.Timeout && Uri.TryCreate(home, href, out bad)) mute.Add(bad.Host); } // этот сервер молчит: больше его не ждём, остальные спросим
                 catch { }
             return best;
         }
@@ -180,7 +182,7 @@ namespace TenseiM
         }
         static int FavWide(string file) { try { byte[] b = new byte[262]; using (FileStream f = File.OpenRead(file)) Array.Resize(ref b, f.Read(b, 0, b.Length)); return Wide(b); } catch { return 0; } }
 
-        readonly HashSet<string> favTried = new HashSet<string>(), favAsked = new HashSet<string>();
+        readonly HashSet<string> favTried = new HashSet<string>(), favAuto = new HashSet<string>(), favAsked = new HashSet<string>();
         string[] FavSmall() { return bookmarks.Select(b => Host(Str(b, "u", ""))).Distinct().Where(h => favHosts.Contains(h)).Take(300).Where(h => FavWide(Path.Combine(FavDir, "_" + h + ".png")) < 48).ToArray(); }
 
         // Движок отдаёт значок в 16 точек. Открытая страница сама называет крупные: берём такой один раз за запуск и обновляем раз в месяц.

@@ -36,3 +36,4 @@
 .card.bare .tile.plus { opacity: 1; } .card.bare .tiles.v-icon .tile.plus .fav { background: rgba(10,14,22,.62); color: #fff; }
 /* список закладок: кнопки не занимают место названия, булавка видна у сайтов со стартовой */
 .bcard { position: relative; } .bcard > .ib { display: none; } .bcard:is(:hover, :focus-within) > .ib, .bcard > .ib.on { display: grid; opacity: 1; } .bcard { gap: .5rem; } .bcard > .fav { margin-right: .4rem; } .bcard > .ib.on { color: var(--accent); }
+#sites .site .fav b.two { font-size: .62rem; letter-spacing: -.02em; background: hsl(var(--hue) 45% 38%); color: #fff; }

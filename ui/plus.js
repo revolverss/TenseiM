@@ -78,8 +78,10 @@ function dockHeadDraw() {
   dockHead.replaceChildren(h('div', { class: 'apps gb' }, S.dockApps.map(a => h('button', { type: 'button', class: 'ib g' + (a.u === dockUrl ? ' on' : '') + (dockLive.includes(a.u) ? ' live' : ''), title: a.t, 'aria-label': a.t, onclick: () => dockOpen(a.u), oncontextmenu: m => openPop('app' + a.u, { x: m.clientX, y: m.clientY }, 220, [item('x', 'Убрать «' + a.t + '»', () => { set('dockApps', S.dockApps.filter(x => x !== a), true); send('dockDrop', { url: a.u }); if (a.u === dockUrl) dockHide(); else dockHeadDraw(); })]) }, appIcon(a))), add),
     h('div', { class: 'group gb' }, ib('reload', 'Обновить', () => send('dockAct', { act: 'reload' })), ib('open', 'Открыть во вкладке', () => { send('dockAct', { act: 'tab' }); dockHide(); }), ib('pin', S.dockPin ? 'Поверх страницы' : 'Закрепить рядом со страницей', () => { set('dockPin', !S.dockPin, true); dockPlace(); dockHeadDraw(); }, { class: 'ib g' + (S.dockPin ? ' on' : '') }), ib('x', 'Закрыть (Ctrl+Shift+M)', () => dockHide())));
 }
+// Свои страницы браузера боковое окно не закрывает, а сдвигает: иначе от них остаётся один заголовок
+function dockPin() { const was = document.body.classList.contains('dockpin'), on = !dockBox.hidden && !!dockUrl && (S.dockPin || internal(cur())); if (was === on) return; document.body.classList.toggle('dockpin', on); requestAnimationFrame(() => { sendLayout(); fitWid(); }); }
 function dockPlace() {
-  const open = !dockBox.hidden && dockUrl, w = Math.min(S.dockW, innerWidth * .6); document.body.classList.toggle('dockpin', !!open && S.dockPin); document.body.style.setProperty('--dockw', w + 'px');
+  const open = !dockBox.hidden && dockUrl, w = Math.min(S.dockW, innerWidth * .6); document.body.style.setProperty('--dockw', w + 'px'); dockPin();
   if (open) { dockBox.style.width = w + 'px'; sendLayout(); if (T.pair?.on) splitDraw(); }
 }
 const dockSide = () => S.tabsPos === 'right' ? -1 : 1;

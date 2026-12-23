@@ -150,8 +150,8 @@ h1 { font: 600 1.9rem/1.1 var(--display); margin-bottom: 1.2rem; } h2 { font: 60
 .prog { height: 4px; border-radius: 4px; background: var(--fill2); margin-top: .3rem; } .prog i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transform-origin: left; transition: transform .3s; }
 
 /* настройки */
-.set { display: grid; grid-template-columns: 13rem minmax(0,1fr); overflow: hidden; }
-.set nav { padding: min(1.8rem, 3vh) .8rem; display: flex; flex-direction: column; gap: .15rem; overflow: auto; } .set nav h1 { font-size: 1.5rem; padding: 0 .8rem; }
+.set { display: grid; grid-template-columns: max(13rem, calc((100% - 50rem) / 2)) minmax(0,1fr); overflow: hidden; } /* на широком экране разделы и настройки стоят рядом по центру */
+.set nav { padding: min(1.8rem, 3vh) .8rem min(1.8rem, 3vh) calc(100% - 12.2rem); display: flex; flex-direction: column; gap: .15rem; overflow: auto; } .set nav h1 { font-size: 1.5rem; padding: 0 .8rem; }
 .set nav button { display: flex; gap: .7rem; align-items: center; padding: clamp(.28rem, .85vh, .55rem) .8rem; flex: none; border-radius: .7rem; text-align: left; color: var(--ink2); }
 .set nav button.on { color: var(--on); background: var(--accent); } .set nav button:hover:not(.on) { color: var(--ink); } .set nav svg { width: 1.05rem; height: 1.05rem; flex: none; }
 .set .body { overflow: hidden auto; padding: 1.9rem 2rem 3rem; } .set .body > * { max-width: 46rem; }
@@ -175,8 +175,10 @@ kbd { font: 600 .72rem var(--display); padding: .2rem .5rem; border-radius: .4re
 
 /* ---------- всплывающие ---------- */
 .float { position: fixed; z-index: 10; background: var(--base); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; padding: .4rem; }
-.float > :not(.glide) { animation: drop calc(.3s / var(--t)) var(--out) backwards; animation-delay: calc(var(--i, 0) * 13ms / var(--t)); }
-@keyframes drop { from { opacity: 0; clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+/* содержимое видно с первого кадра, иначе мелькает пустая плашка */
+.float > :not(.glide) { animation: drop calc(.18s / var(--t)) var(--out); }
+@keyframes drop { from { opacity: .45; transform: translateY(-.4rem); } }
+.float.bye { pointer-events: none; opacity: 0; transition: opacity .11s linear; }
 .mi { display: flex; align-items: center; gap: .75rem; width: 100%; height: 2.1rem; padding: 0 .7rem; border-radius: .6rem; text-align: left; white-space: nowrap; }
 .mi svg { width: 1.05rem; height: 1.05rem; color: var(--ink2); flex: none; } .mi span { flex: 1; overflow: hidden; text-overflow: ellipsis; } .mi .fav { flex: none; } .mi small { color: var(--ink2); overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
 .mi.on { background: var(--fill2); } .sep { height: 1px; background: var(--line); margin: .35rem .6rem; }

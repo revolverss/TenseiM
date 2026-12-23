@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("2.11.0.0")]
+[assembly: AssemblyVersion("2.12.0.0")]
 
 namespace TenseiM
 {
@@ -128,7 +128,7 @@ namespace TenseiM
         public int Id;
         public string Url = "", Title = "", Fav = "";
         public bool Loading, Pinned, Private, Muted, Audio, Ready, Asleep, Closed, Typed, Dock, Pip, Popup, Slim, Blocked; public string Home = "", Guard; // Typed: на странице есть недописанный текст, её не выгружаем
-        public double Scroll;
+        public double Scroll; public int Paint;
         public WebView2 View;
         public DateTime Last = DateTime.UtcNow;
         public bool Internal { get { return Url == "" || Url.StartsWith("tensei:"); } }
@@ -580,16 +580,12 @@ namespace TenseiM
             c.NavigationStarting += (s, a) => { t.Loading = true; if (t.Private && privBlock != null) { var set = PrivBlocks(t, c, Bool(settings, "shield", true) && !Spared(Host(a.Uri))); } Dirty(); };
             // Пока сайт не нарисовался, вместо белого листа виден цвет темы. Страницам без своего фона белый вернём, когда они загрузятся.
             v.DefaultBackgroundColor = BackColor;
-            c.ContentLoading += (s, a) => { v.DefaultBackgroundColor = BackColor; Reveal(t); };
-            c.DOMContentLoaded += async (s, a) =>
-            {
-                try { if (await c.ExecuteScriptAsync("(()=>{const b=document.body,o=e=>/rgba\\(0, 0, 0, 0\\)/.test(getComputedStyle(e).backgroundColor);return !!b&&o(b)&&o(document.documentElement)&&b.innerText.trim().length>40})()") == "true") v.DefaultBackgroundColor = Color.White; }
-                catch { }
-            };
+            c.ContentLoading += (s, a) => { v.DefaultBackgroundColor = BackColor; t.Paint++; if (!t.Dock) Reveal(t); };
+            c.DOMContentLoaded += (s, a) => Painted(t, c);
             c.SourceChanged += (s, a) => { if (c.Source != "about:blank" || t.Url == "" || t.Popup) t.Url = c.Source; t.Fav = FavFor(t.Url); Dirty(); };
             c.HistoryChanged += (s, a) => Dirty();
             c.DocumentTitleChanged += (s, a) => { t.Title = c.DocumentTitle; if (t.Dock) PostDock(); else Record(t); Dirty(); };
-            c.NavigationCompleted += (s, a) => { t.Loading = false; v.DefaultBackgroundColor = Color.White; Reveal(t); if (a.IsSuccess && !t.Dock) Record(t); Dirty(); if (t.Scroll > 0) { double y = t.Scroll; t.Scroll = 0; var go = c.ExecuteScriptAsync("setTimeout(()=>scrollTo(0," + (int)y + "),60)"); } };
+            c.NavigationCompleted += (s, a) => { t.Loading = false; if (!a.IsSuccess) { v.DefaultBackgroundColor = Color.White; Reveal(t); } else { if (!t.Dock) Reveal(t); Painted(t, c); } if (a.IsSuccess && !t.Dock) Record(t); Dirty(); if (t.Scroll > 0) { double y = t.Scroll; t.Scroll = 0; var go = c.ExecuteScriptAsync("setTimeout(()=>scrollTo(0," + (int)y + "),60)"); } };
             c.IsDocumentPlayingAudioChanged += (s, a) => { t.Audio = c.IsDocumentPlayingAudio; Dirty(); };
             c.FaviconChanged += async (s, a) =>
             {
@@ -662,6 +658,29 @@ namespace TenseiM
             Close();
         }
 
+        // Что сейчас видно на странице: пусто, рисунок без своего фона или цвет фона.
+        const string LookCode = "(()=>{const d=document,b=d.body,g=e=>getComputedStyle(e).backgroundColor,n=c=>c==='transparent'||/rgba\\(.*, 0\\)/.test(c);if(!b)return '';for(let e=d.elementFromPoint(innerWidth/2,innerHeight/2);e;e=e.parentElement){const r=e.getBoundingClientRect();if(!n(g(e))&&(r.width>=innerWidth*.9&&r.height>=innerHeight*.9||e===b||e===d.documentElement))return n(g(d.documentElement))?n(g(b))?g(e):g(b):g(d.documentElement)}if(!n(g(b)))return g(b);if(!n(g(d.documentElement)))return g(d.documentElement);const w=b.innerText.trim().length;return w>40?'plain':w||[...b.querySelectorAll('img,svg,canvas,video,input,embed,object')].slice(0,60).some(e=>{const r=e.getBoundingClientRect();return r.width>2&&r.height>2})?'few':''})()";
+        // Белый лист кладём только под страницу без своего фона, на которой уже что-то есть. Боковое окно до этого показывает кружок.
+        async void Painted(Tab t, CoreWebView2 c)
+        {
+            int run = ++t.Paint;
+            for (int i = 0; i < 60; i++)
+            {
+                string look = "";
+                try { look = js.Deserialize<string>(await c.ExecuteScriptAsync(LookCode)) ?? ""; } catch { }
+                if (run != t.Paint || t.Closed || t.View == null) return;
+                if (look != "" && !(look == "few" && t.Loading) || i == 59) // «Загрузка…» ещё не страница
+                {
+                    Match m = Regex.Match(look, @"^rgb\((\d+), (\d+), (\d+)\)$");
+                    Color own = m.Success ? Color.FromArgb(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value)) : Color.White;
+                    try { t.View.DefaultBackgroundColor = own; t.View.BackColor = own; } catch { }
+                    Reveal(t); return;
+                }
+                await Task.Delay(i < 20 ? 100 : 200);
+                if (run != t.Paint || t.Closed || t.View == null) return;
+            }
+        }
+
         void Reveal(Tab t)
         {
             if (t.Ready) return;
@@ -674,7 +693,7 @@ namespace TenseiM
 
         void Activate(Tab t)
         {
-            if (full) SetFull(false); ExtShut(true);
+            if (full) SetFull(false); ExtShut(true); staying = false;
             Tab old = active;
             active = t;
             t.Last = DateTime.UtcNow; Thin(t, false);
@@ -690,12 +709,23 @@ namespace TenseiM
                 if (swap) t.View.SendToBack();
                 t.View.Visible = true;
             }
+            if (t.Internal && old != null && old != t && old.View != null && old.View.Visible && old.Ready && pairA == null && WindowState != FormWindowState.Minimized) { StayTillShown(t, turn); return; }
             ShowOther();
             Dirty(); Flush(); // отклик на щелчок сразу, без очереди
             if (swap) SwapWhenDrawn(t, turn, old != null && old.View != null && old.View.Visible && old.Ready); else FinishSwitch(t);
         }
 
-        int switchTurn; bool waiting;
+        int switchTurn; bool waiting, staying; TaskCompletionSource<bool> shownPage;
+        // С сайта на страницу браузера: сайт остаётся на экране, пока интерфейс её не нарисует. Иначе мелькает пустой лист.
+        async void StayTillShown(Tab t, int turn)
+        {
+            staying = true; var done = shownPage = new TaskCompletionSource<bool>();
+            Dirty(); Flush(); if (ui != null) Focus(ui);
+            await Task.WhenAny(done.Task, Task.Delay(250));
+            if (turn != switchTurn) return;
+            staying = false; if (t != active || t.Closed) { LayoutAll(); return; }
+            FinishSwitch(t);
+        }
         // Прежняя вкладка остаётся на экране, пока новая не покажет первый кадр: иначе между ними мелькает пустой лист.
         async void SwapWhenDrawn(Tab t, int turn, bool overSite)
         {
@@ -926,6 +956,7 @@ namespace TenseiM
                     case "defBrowser": WinLink.Register(); Process.Start("ms-settings:defaultapps?registeredAppUser=TenseiM"); break;
                     case "autorun": WinLink.SetAutoRun(Bool(m, "on", false)); SendSys(); break;
                     case "layout": ReadLayout(m); break;
+                    case "shown": if (shownPage != null && active != null && active.Id == (int)Num(m, "id", -1)) shownPage.TrySetResult(true); break;
                     case "split": SplitCommand(m, t); break;
                     case "dock": if (Str(m, "url", "") != "") OpenDock(Str(m, "url", "")); else HideDock(); break;
                     case "dockAct": if (dock != null && dock.Core != null) { if (Str(m, "act", "") == "reload") dock.Core.Reload(); else if (Str(m, "act", "") == "home") dock.Core.Navigate(dock.Home); else if (Str(m, "act", "") == "tab") { string du = dock.Url; HideDock(); NewTab(du, false, true); } } break;
@@ -1294,7 +1325,7 @@ namespace TenseiM
         }
         void LayoutAll()
         {
-            if (ui == null || WindowState == FormWindowState.Minimized) return;
+            if (ui == null || staying || WindowState == FormWindowState.Minimized) return;
             Rectangle page = PageRect(), hole = Inset(holeL, holeR);
             Tab o = Other;
             bool web = Drawn(active) && !waiting, mate = Drawn(o) && !waiting, side = dockOpen && Drawn(dock) && dockHole.Width > 40, small = extView != null && extDrawn && extHole.Width > 20;

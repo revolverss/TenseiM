@@ -59,7 +59,8 @@ body.barart:not(.game) #omni { border-color: color-mix(in srgb, var(--bar1) 45%,
 body { --bad: #ff8b98; } body.pale { --bad: #b3263a; } #vpnBox .err { color: var(--bad) !important; }
 .vpn-pop { max-height: calc(100vh - 5rem); overflow: hidden auto; }
 /* Светлая тема: на тёмных плитках синяя линия значка терялась */
-body.pale:not(.game) .card.bare :is(.tile.plus, .search, form) svg .a { stroke: currentColor; }
+.card.bare :is(.tile.plus, .search, form) svg .a { stroke: currentColor; }
+.game .card.bare :is(.tile.plus, .search, form) svg .a { stroke: var(--c1); }
 /* Маленькое окно: меню прокручивается, выбранный раздел и вкладка не обрезаны */
 @media (max-height: 760px) { .float:not(#toast) { max-height: calc(100vh - 1rem); overflow: hidden auto; } .game .float:not(#toast)::before { content: none; } .game .float:not(#toast) { background: var(--base); clip-path: none; border: 1.5px solid var(--c1); } }
 @media (max-width: 860px) { .set nav { padding-inline: .5rem; } .set nav button { padding-inline: 0; justify-content: center; } }

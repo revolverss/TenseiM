@@ -42,8 +42,9 @@ function set(k, v, silent) {
 
 // ---------- раскладка и всплывающие окна ----------
 let lastLayout = '';
+let layoutHold = false; // раскладка меняется, но движение ещё не началось: промежуточное место сайту не сообщаем
 function sendLayout(extra = 0) { // extra: на сколько панель шире своего узкого вида. Ширина сайта при движении не меняется, он едет вместе с панелью
-  if (!booted) return; holeDraw();
+  if (!booted || layoutHold) return; holeDraw();
   const r = $('stage').getBoundingClientRect();
   const e = S.edge, o = { l: r.left + e, top: r.top + e, r: innerWidth - r.right + e, b: innerHeight - r.bottom + e, hl: r.left + e, hr: innerWidth - r.right + e, radius: panelRadius(), dpr: devicePixelRatio, cut: panelKind(), pr: panelPop(),
     pops: [...document.querySelectorAll('.float')].map(e => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight })) };
@@ -64,10 +65,15 @@ function popKeys(e) {
   const step = { ArrowDown: 1, ArrowUp: -1 }[e.key], edge = { Home: 0, End: l.length - 1 }[e.key]; if (typing || step === undefined && edge === undefined) return;
   e.preventDefault(); l[edge ?? (at < 0 ? step > 0 ? 0 : l.length - 1 : (at + step + l.length) % l.length)].focus();
 }
-function closePop() { if (!pop) return; if (popKey === 'ext') extGone(); pop.remove(); pop = null; popKey = ''; clearInterval(perfT); document.querySelectorAll('.ib.on').forEach(e => e.classList.remove('on')); sendLayout(); }
+function popGone(e) { // окошко гаснет, а не обрывается; пока оно видно, место под ним не отдаём сайту
+  if (S.anim === 'off' || ['ext', 'sug'].includes(popKey)) return e.remove();
+  e.classList.add('bye'); setTimeout(() => { if (e.isConnected) { e.remove(); sendLayout(); } }, 120);
+}
+function closePop() { if (!pop) return; if (popKey === 'ext') extGone(); popGone(pop); pop = null; popKey = ''; clearInterval(perfT); document.querySelectorAll('.ib.on').forEach(e => e.classList.remove('on')); sendLayout(); }
 function openPop(key, at, width, kids, cls = '') {
   const same = popKey === key; closePop();
   if (same) return null;
+  document.querySelectorAll('.float.bye').forEach(e => e.remove());
   kids.forEach((k, i) => k.style.setProperty('--i', i));
   pop = h('div', { class: 'float gb ' + cls }, kids); popKey = key;
   if (width) pop.style.width = width + 'px';
@@ -282,15 +288,19 @@ tabsBox.addEventListener('wheel', e => { if (S.tabsPos === 'top') tabsBox.scroll
 
 // ---------- страницы ----------
 let shown = '', clockT;
+const homeSeen = new Set(), calmDraw = e => e.getAnimations({ subtree: true }).forEach(a => { if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish(); });
 function drawStage() {
-  const t = cur(); if (!t) return;
+  const t = cur(); if (!t) return; dockPin();
   const inn = internal(t), key = inn ? t.url + (t.priv ? '!' : '') + (t.url === '' ? t.id : '') : T.pair?.on ? 'pair' : t.ready ? 'web' : 'wait' + host(t.url);
   document.body.classList.toggle('home', ['', 'tensei:account'].includes(t.url));
   fx(); holeDraw();
   if (key === shown) return;
   shown = key; shotEnd(); clearTimeout(clockT); ticks = []; sugHome = null;
   const st = $('stage');
-  if (t.url === '') { st.replaceChildren(...[homePage(t), widget(1), widget(2)].filter(Boolean)); runTicks(); fitWid(); send('top'); fx(); }
+  if (t.url === '') {
+    st.replaceChildren(...[homePage(t), widget(1), widget(2)].filter(Boolean)); fillTiles(); if ($('corner')) fillCorner(); runTicks(); fitWid(); send('top'); fx(); // плитки и игры сразу: карточка не дорастает на глазах
+    if (homeSeen.has(t.id)) { calmDraw(st); requestAnimationFrame(() => calmDraw(st)); } homeSeen.add(t.id); // вернулись на вкладку: логотип и часы уже на месте
+  }
   else if (t.url === 'tensei:settings') drawSettings(true);
   else if (t.url === 'tensei:history') { st.replaceChildren(historyPage()); send('history', { q: '' }); }
   else if (t.url === 'tensei:bookmarks') drawBookmarks();
@@ -311,7 +321,7 @@ const ON = {
     S.custom = [...S.custom]; if (!FONTS[S.font]) S.font = DEF.font;
     marks = m.bookmarks || []; if ((old.v || 1) < 7) pickTiles(); favs = new Set(m.favs); favSmall = new Set(m.favSmall); animePics = new Map(Object.entries(m.anime)); version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 8) send('settings', { data: S }); animeAsk(picId()); greetStart(m.hello);
   },
-  tabs(m) { if (m.active !== T.active && document.activeElement === addr) addr.blur(); /* вкладка сменилась: недописанный адрес к ней не относится */ T = m; drawTabs(); drawAddr(); drawStage(); hereSites(); drawShield(); splitDraw(); bPip.hidden = !cur()?.audio; }, shield(m) { shieldId = m.id; if (m.fresh) { again = '?1'; apply(); } if (S.shieldOff.length || m.fresh) shieldSend(); },
+  tabs(m) { if (m.active !== T.active && document.activeElement === addr) addr.blur(); /* вкладка сменилась: недописанный адрес к ней не относится */ const moved = m.active !== T.active; T = m; drawTabs(); drawAddr(); drawStage(); if (moved && internal(cur())) { let n = 5; const step = () => --n ? requestAnimationFrame(step) : send('shown', { id: m.active }); step(); } /* два кадра рисуем, ещё два они идут до экрана */ hereSites(); drawShield(); splitDraw(); bPip.hidden = !cur()?.audio; }, shield(m) { shieldId = m.id; if (m.fresh) { again = '?1'; apply(); } if (S.shieldOff.length || m.fresh) shieldSend(); },
   bookmarks(m) { marks = m.list; drawAddr(); drawSites(); fillTiles(); if (cur()?.url === 'tensei:bookmarks') drawBookmarks(); },
   suggest(m) { sugMain(m); sugHome?.(m); },
   history(m) { fillHistory(m.list); },

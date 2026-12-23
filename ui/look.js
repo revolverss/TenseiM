@@ -121,7 +121,7 @@ let gBox = null;
 document.addEventListener('pointerover', e => {
   if (S.hover !== 'glide' || S.anim === 'off') return;
   const it = e.target.closest?.('.g'), box = it?.closest('.gb');
-  if (gBox && gBox !== box) { gBox.style.opacity = 0; gBox = null; }
+  if (gBox && gBox.parentNode !== box) { gBox.style.opacity = 0; gBox = null; }
   if (!box || it.classList.contains('on') && it.matches('.tab') || it.disabled) { const l = box?.querySelector(':scope > .glide'); if (l) l.style.opacity = 0; return; }
   let l = box.querySelector(':scope > .glide'); const fresh = !l || l.style.opacity === '0';
   if (!l) { l = document.createElement('i'); l.className = 'glide'; box.prepend(l); }
