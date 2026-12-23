@@ -5,7 +5,7 @@ const DEF = {
   v: 8, mode: 'normal', nTheme: 'forest', gTheme: 'neon', custom: ['#8ff0d0', '#2b6cff', '#141a4a'], customDark: true, accent: '',
   pic: '', own: '', dim: 0, veil: 62, glass: 46, edge: 2, tabsPos: 'left', sideW: 232, tabH: 36, compact: false, tabIcons: false, gap: 8, radius: 16, scale: 100, font: 'bahn',
   btnMode: true, btnDl: true, btnPerf: true, hud: true,
-  anim: 'full', speed: 100, hover: 'glide', redraw: true, fx: true, liveSmooth: true, barArt: true, snd: true, sndVol: 30, pipAuto: true, gameGuard: true, corner: true, cornerTab: 'free', btnDock: true, dockPin: false, dockW: 420, dockLast: '', dockApps: [{ u: 'https://web.telegram.org/a/', t: 'Telegram' }, { u: 'https://discord.com/app', t: 'Discord' }, { u: 'https://music.yandex.ru/', t: 'Яндекс Музыка' }],
+  anim: 'full', speed: 100, hover: 'glide', redraw: true, fx: true, liveSmooth: true, liveSnd: false, liveVol: 40, barArt: true, snd: true, sndVol: 30, pipAuto: true, gameGuard: true, corner: true, cornerTab: 'free', btnDock: true, dockPin: false, dockW: 420, dockLast: '', dockApps: [{ u: 'https://web.telegram.org/a/', t: 'Telegram' }, { u: 'https://discord.com/app', t: 'Discord' }, { u: 'https://music.yandex.ru/', t: 'Яндекс Музыка' }],
   card: true, cardPos: 'center', cardW: 560, clock: 'none', greet: '', logo: 'line', wins: 'capsule', duo: true, rail: true, sites: [], railMarks: true, shieldOff: [],
   wid: 'slab', widPos: 'bl', wid2: 'none', wid2Pos: 'tr', widSize: 100, widSkin: 'plain', widColor: 'theme', widOwn: '#ffd36e', widFont: 'theme', widFx: 'roll', widLive: true, widSec: true, widDate: true, note: '', focusMin: 25, tiles: true, tileSize: 100, tileView: 'icon', tileName: 'site', tileLines: 1, tileTint: 'theme', tileOwn: '#3f86e0', tileHover: 'ring', tileIcon: 48, tileGap: 0, tileCols: 0, tileMax: 12, tileOften: false, tileAdd: true, tileHide: [], engine: 'google', startup: 'restore',
   saver: 'max', memLimit: 512, warm: true, shield: true, vpnBtn: true, httpsOnly: true, tracking: 'balanced', popups: true, popOk: [], savePw: false, autofill: true, scheme: 'dark', base: '#0d2031',
@@ -25,9 +25,19 @@ const THEMES = {
   titan: ['Атака титанов', '#ff9a68', '#b0432c', '#2c120c', '#1a0d09', 1, 0, 'fly'], demon: ['Клинок, рассекающий демонов', '#ffb0dc', '#b070d4', '#38224f', '#231636', 1, 0, 'petal'],
   curse: ['Магическая битва', '#86e2f2', '#4884a0', '#14303a', '#0c1b22', 1, 0, 'snow'], solo: ['Поднятие уровня в одиночку', '#b3a4ff', '#5c5ae0', '#161a40', '#0e1130', 1, 0, 'fly'],
   elf: ['Фрирен', '#a4ecc8', '#2f94c8', '#0e3344', '#0a2632', 1, 0, 'petal'], ninja: ['Наруто', '#ff9a62', '#c8322c', '#2c0a0c', '#180608', 1, 0, 'leaf'],
-  unravel: ['Канеки: 1000 − 7', '#ff6b78', '#c4202e', '#22080e', '#12060a', 1, 0, 'ember']
+  unravel: ['Канеки: 1000 − 7', '#ff6b78', '#c4202e', '#22080e', '#12060a', 1, 0, 'ember'], gojo: ['Годжо: Сибуя', '#8fc4ff', '#3a62d8', '#0e1838', '#0a1024', 1, 0, 'snow'],
+  sukuna: ['Сукуна: храм', '#ff7a6e', '#b8262a', '#24090b', '#130608', 1, 0, 'ember'], skylove: ['Твоё имя: небо', '#9ed6ff', '#3f86dc', '#10315c', '#0c2344', 1, 0, 'petal'],
+  dabi: ['Даби', '#7fe2f4', '#3a7fc8', '#0e2438', '#0a1826', 1, 0, 'ember'],
+  himeno: ['Человек-бензопила: Химено', '#ffb0b8', '#a8627c', '#2c1826', '#1c1019', 1, 0, 'petal'], denji: ['Человек-бензопила: Дэндзи', '#ff9a5c', '#d4482c', '#2c120a', '#1a0b07', 1, 0, 'ember'],
+  kira: ['Тетрадь смерти', '#f0cf9a', '#a8793c', '#251a0e', '#151009', 1, 0, 'ember'],
+  arima: ['Арима: Белый жнец', '#d2defa', '#7286b4', '#1a2030', '#10141e', 1, 0, 'snow'], clover: ['Чёрный клевер', '#d49cff', '#8a3cc8', '#221036', '#150a22', 1, 0, 'leaf'],
+  genos: ['Ванпанчмен: Генос', '#ffe070', '#c89028', '#2a210c', '#191408', 1, 0, 'ember'], sekiro: ['Секиро', '#f0b48c', '#a8582e', '#26170f', '#16100a', 1, 0, 'leaf'],
+  kaiju: ['Кайдзю № 8', '#8ff0d0', '#6a4cc0', '#1c1338', '#110c22', 1, 0, 'fly'], rasengan: ['Наруто: Расенган', '#ffb870', '#3f8fd0', '#2a180c', '#170e08', 1, 0, 'leaf']
 };
-const LIVE = { unravel: ['@rusazbs_1', 'https://www.tiktok.com/@rusazbs_1/video/7721854411630300438'] }; // темы с видео вместо картинки: автор и страница ролика
+// Темы с видео вместо картинки: страница ролика и секунда, кадр с которой стоит в списках. Номера те же, что в LiveSrc в Plus.cs
+const LIVE = Object.fromEntries(Object.entries({ unravel: ['7721854411630300438', 0], gojo: ['7721337441491143939', 5.5], sukuna: ['7722302597960338710', 1.2], skylove: ['7719561261054315798', 17], himeno: ['7700628119924919555', 21.7], dabi: ['7721645126296128790', 14.1], denji: ['7721424374888189206', 3.3], kira: ['7721029599840259350', 22.5],
+  arima: ['7713281470768401686', 12.4], clover: ['7718550559980014870', 16.8], genos: ['7711358447505165590', 4.1], sekiro: ['7716663158152203542', 16.6], kaiju: ['7710736723839438102', 0.8], rasengan: ['7711668072955874582', 0] })
+  .map(([id, [n, sec]]) => [id, ['@rusazbs_1', 'https://www.tiktok.com/@rusazbs_1/video/' + n, sec]]));
 const ANIME = ['ghoul', 'mage', 'blades', 'aegis', 'slime', 'frost', 'titan', 'demon', 'curse', 'solo', 'elf', 'ninja'], CALM = Object.keys(THEMES).filter(id => !ANIME.includes(id) && !LIVE[id]);
 const DRAWN = new Set(ANIME.slice(0, 6)); let animePics = new Map(); const animeWait = new Set(); // у первых шести есть рисованная замена, пока фон не скачан
 const GAMES = {
@@ -157,7 +167,7 @@ function themeTile(id, small) {
 const modeSeg = () => h('div', { class: 'seg gb' }, [['normal', 'Обычный'], ['game', 'Game']].map(([m, n]) => h('button', { type: 'button', class: 'g' + (S.mode === m ? ' on' : ''), 'aria-pressed': String(S.mode === m), onclick: e => setMode(m, e) }, n)));
 function quick(btn) {
   const r = btn.getBoundingClientRect();
-  openPop('quick', { x: r.right - 440, y: r.bottom + 8 }, 440, [h('div', { class: 'qh' }, h('b', {}, 'Оформление'), modeSeg()), h('div', { class: 'themes q' }, Object.keys(game() ? GAMES : THEMES).map(id => themeTile(id))), item('gear', 'Все настройки оформления', () => { tab = 'themes'; send('open', { page: 'settings' }); shown = ''; })], 'quick');
+  openPop('quick', { x: r.right - 440, y: r.bottom + 8 }, 440, [h('div', { class: 'qh' }, h('b', {}, 'Оформление'), modeSeg()), h('div', { class: 'themes q' }, Object.keys(game() ? GAMES : THEMES).map(id => themeTile(id))), LIVE[themeId()] ? item('sound', S.liveSnd ? 'Выключить звук видео' : 'Включить звук видео', () => { set('liveSnd', !S.liveSnd); }) : null, item('gear', 'Все настройки оформления', () => { tab = 'themes'; send('open', { page: 'settings' }); shown = ''; })], 'quick');
 }
 
 // ---------- стартовая страница ----------
@@ -195,6 +205,13 @@ const btn = (t, fn) => h('button', { class: 'btn', type: 'button', onclick: fn }
 const px = v => v + ' px', pc = v => v + '%';
 const wallCard = id => { const on = picId() === id, b = h('button', { type: 'button', class: 'theme win' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: e => pickWall(id, e) }, h('i'), h('span', {}, picName(id))); b.firstChild.style.backgroundImage = `url("${picUrl(id, '-s')}")`; return b; };
 const animeAsk = id => { if ((ANIME.includes(id) || LIVE[id]) && !animePics.has(id) && !animeWait.has(id)) { animeWait.add(id); send('animePic', { name: id, hevc: !!document.createElement('video').canPlayType('video/mp4; codecs="hvc1.1.6.L123.B0"') }); return true; } };
+// Ролики качаются по одному: так сеть и TikTok не перегружены, а оборвать можно в любой момент
+let liveQueue = [];
+const liveNext = () => { while (liveQueue.length) if (animeAsk(liveQueue.shift())) return; };
+function liveLoad() {
+  const all = Object.keys(LIVE), left = all.filter(id => !animePics.has(id)); if (!left.length) return null;
+  return opt('Скачано ' + (all.length - left.length) + ' из ' + all.length, liveQueue.length || left.some(id => animeWait.has(id)) ? 'Скачиваю…' : 'Остальные скачаются, когда выберешь тему. Можно взять все сразу, это около ' + left.length * 5 + ' МБ.', liveQueue.length ? btn('Остановить', () => { liveQueue = []; drawSettings(false); }) : btn('Скачать все', () => { liveQueue = left; liveNext(); drawSettings(false); }));
+}
 function animeLoad() {
   const left = ANIME.filter(id => !animePics.has(id)); if (!left.length) return opt('Фоны аниме-тем', 'Все скачаны и лежат на этом компьютере. Источник: wallhaven.cc, права у авторов картинок.');
   return opt('Фоны аниме-тем', animeWait.size ? `Скачиваю, осталось: ${animeWait.size}` : `Фон скачивается с wallhaven.cc, когда выбираешь тему. Ещё не скачано: ${left.length}.`, animeWait.size ? null : btn('Скачать все', () => { left.forEach(animeAsk); drawSettings(false); }));
@@ -209,9 +226,10 @@ const SECT = {
     opt('Акцентный цвет', S.accent ? 'Задан вручную.' : 'Сейчас берётся из темы.', h('div', { class: 'cols' }, h('input', { type: 'color', value: S.accent || palette().accent, 'aria-label': 'Акцентный цвет', oninput: e => set('accent', e.target.value, true), onchange: () => drawSettings(false) }), S.accent ? btn('Как в теме', () => set('accent', '')) : null)),
     seg('scheme', 'Тема сайтов', 'Для сайтов, у которых есть тёмный вариант.', { dark: 'Тёмная', light: 'Светлая', auto: 'Как в Windows' })]],
   live: ['play', 'Анимированные темы', () => [
-    h('p', { class: 'sub' }, 'Вместо картинки играет видео. Оно без звука, идёт только на новой вкладке и замирает, когда окно не активно или запущена игра.'),
+    h('p', { class: 'sub' }, 'Вместо картинки играет видео. Оно идёт только на новой вкладке и замирает, когда окно не активно или запущена игра. В роликах бывают яркие вспышки, их смягчает затемнение обоев.'),
     h('div', { class: 'themes' }, Object.keys(LIVE).map(id => themeTile(id))),
-    ...Object.keys(LIVE).map(id => opt(THEMES[id][0], `Видео: ${LIVE[id][0]}, TikTok. ` + (animePics.has(id) ? 'Скачано и лежит на этом компьютере.' : animeWait.has(id) ? 'Скачиваю…' : 'Скачается с TikTok, когда выберешь тему.'), btn('Открыть у автора', () => send('newTab', { url: LIVE[id][1] })))),
+    liveLoad(), (([id, l]) => opt(LIVE[themeId()] ? THEMES[id][0] : 'Автор роликов', LIVE[themeId()] ? `Видео: ${l[0]}, TikTok. ` + (animePics.has(id) ? 'Скачано и лежит на этом компьютере.' : animeWait.has(id) ? 'Скачиваю…' : 'Ещё не скачано.') : `${l[0]}, TikTok. Ролик скачивается, когда выбираешь тему.`, btn('Открыть у автора', () => send('newTab', { url: LIVE[themeId()] ? l[1] : l[1].split('/video/')[0] }))))(LIVE[themeId()] ? [themeId(), LIVE[themeId()]] : Object.entries(LIVE)[0]),
+    sw('liveSnd', 'Звук видео', 'Музыка из ролика. Она играет только вместе с видео и молчит, если звук идёт в другой вкладке.'), rng('liveVol', 'Громкость видео', '', 5, 100, 5, pc),
     S.anim === 'off' ? opt('Анимации выключены', 'Поэтому вместо видео стоит кадр из него.', btn('К анимациям', () => { tab = 'motion'; drawSettings(true); })) : sw('fx', 'Живые обои', 'Выключи, чтобы вместо видео стоял кадр из него.'), sw('liveSmooth', 'Плавность до частоты монитора', 'В ролике 60 кадров в секунду. На быстром мониторе видеокарта дорисовывает промежуточные, например до 144. Если она не успевает, играет обычное видео.'), rng('dim', 'Затемнение обоев', '', 0, 70, 5, pc)]],
   walls: ['image', 'Обои', () => [
     opt('Своя картинка', S.pic === 'own' ? 'Сейчас стоит твоя картинка.' : 'JPG, PNG, WEBP или GIF.', h('div', { class: 'btns' }, btn('Выбрать файл', () => send('wall')), S.pic === 'own' ? btn('Вернуть обои темы', e => pickWall(picOf(themeId()), e)) : S.own ? btn('Вернуть мою', e => pickWall('own', e)) : null)), rng('dim', 'Затемнение обоев', '', 0, 70, 5, pc),

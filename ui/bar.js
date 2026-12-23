@@ -36,7 +36,7 @@ const ART = {
   spiral: () => rows(3, i => at(i * 80 + 40, i % 2 ? 68 : 30, 0, 1, line('M0 0C4 -5 10 0 7 6C2 14 -12 9 -11 -3C-10 -17 11 -20 18 -5C25 14 4 28 -12 21', 3, i % 2 ? 'B' : 'A') + line('M-12 21C-24 16 -28 2 -22 -9', 3, i % 2 ? 'B' : 'A')))
 };
 const ART_OF = { forest: 'pine', lake: 'wave', sunset: 'sun', fuji: 'petal', moon: 'star', autumn: 'leaf', winter: 'snow', dunes: 'sun', bamboo: 'stalk', lighthouse: 'wave', neon: 'skyline', inferno: 'spark', synth: 'grid', toxic: 'drip', storm: 'bolt', orbit: 'orbit', custom: 'star',
-  ghoul: 'claw', mage: 'rune', blades: 'hud', aegis: 'shield', slime: 'bubble', frost: 'clock', titan: 'brick', demon: 'check', curse: 'swirl', solo: 'shade', elf: 'bloom', ninja: 'spiral', unravel: 'claw' };
+  ghoul: 'claw', mage: 'rune', blades: 'hud', aegis: 'shield', slime: 'bubble', frost: 'clock', titan: 'brick', demon: 'check', curse: 'swirl', solo: 'shade', elf: 'bloom', ninja: 'spiral', unravel: 'claw', gojo: 'swirl', sukuna: 'shade', skylove: 'bubble', himeno: 'bloom', denji: 'claw', kira: 'clock', dabi: 'brick', arima: 'hud', clover: 'rune', genos: 'check', sekiro: 'bloom', kaiju: 'shade', rasengan: 'spiral' };
 let artKey = '';
 function barArt(p) {
   const id = themeId(), b = document.body, g = game(); b.classList.toggle('barart', !!S.barArt); if (!S.barArt) return;

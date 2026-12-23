@@ -461,7 +461,8 @@ namespace TenseiM
         }
 
         // Темы с видео: ролик тоже принадлежит автору и скачивается со страницы TikTok по выбору темы
-        static readonly Dictionary<string, string> LiveSrc = new Dictionary<string, string> { { "unravel", "@rusazbs_1/video/7721854411630300438" } };
+        static readonly Dictionary<string, string> LiveSrc = ("unravel 7721854411630300438 gojo 7721337441491143939 sukuna 7722302597960338710 skylove 7719561261054315798 himeno 7700628119924919555 denji 7721424374888189206 kira 7721029599840259350 dabi 7721645126296128790 arima 7713281470768401686 clover 7718550559980014870 genos 7711358447505165590 sekiro 7716663158152203542 kaiju 7710736723839438102 rasengan 7711668072955874582"
+            ).Split(' ').Select((x, i) => new { x, i }).GroupBy(p => p.i / 2, p => p.x).ToDictionary(g => g.First(), g => "@rusazbs_1/video/" + g.Last());
         static string LiveName(string k) { return k + "-" + LiveSrc[k].Substring(LiveSrc[k].LastIndexOf('/') + 1); }
         bool LiveHas(string k, string end) { return File.Exists(Path.Combine(AnimeDir, LiveName(k) + end)); }
         string LiveFile(string k) { return LiveHas(k, ".mp4") && LiveHas(k, ".jpg") && LiveHas(k, "-s.jpg") && LiveHas(k, "-b.jpg") ? LiveName(k) : null; }

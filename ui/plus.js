@@ -182,7 +182,7 @@ function twiceIcon(ic, name, fn) { let armed = 0; const b = ib(ic, name, () => {
 // ---------- звуки: рисуются на лету, файлов нет ----------
 // форма волны, основной тон, шаг второго тона, длительность, приглушение
 const VOICES = { forest: ['sine', 392, 1.5, .16, 1800], lake: ['sine', 523, 1.335, .22, 2400], sunset: ['triangle', 330, 1.5, .2, 1500], fuji: ['sine', 659, 1.2, .26, 3200], moon: ['sine', 294, 1.5, .28, 1200], autumn: ['triangle', 349, 1.25, .13, 1400], winter: ['sine', 880, 1.5, .24, 4200], dunes: ['triangle', 262, 1.335, .18, 1300], bamboo: ['triangle', 587, 1.125, .09, 2600], lighthouse: ['sine', 440, 1.5, .3, 1700],
-  ghoul: ['triangle', 208, 1.2, .3, 1100], unravel: ['triangle', 196, 1.2, .32, 1000], mage: ['sine', 587, 1.5, .24, 3000], blades: ['triangle', 494, 1.5, .18, 2800], aegis: ['triangle', 294, 1.335, .22, 1500], slime: ['sine', 370, 1.68, .12, 2200], frost: ['sine', 698, 1.2, .34, 3600], titan: ['triangle', 165, 1.5, .26, 900], demon: ['triangle', 554, 1.335, .16, 2600], curse: ['sine', 233, 1.06, .3, 1500], solo: ['triangle', 247, 1.5, .22, 1300], elf: ['sine', 784, 1.25, .3, 3800], ninja: ['triangle', 392, 1.125, .11, 2000],
+  ghoul: ['triangle', 208, 1.2, .3, 1100], unravel: ['triangle', 196, 1.2, .32, 1000], gojo: ['sine', 622, 1.5, .26, 3000], sukuna: ['triangle', 156, 1.06, .3, 900], skylove: ['sine', 740, 1.25, .28, 3600], himeno: ['triangle', 370, 1.2, .22, 1700], denji: ['triangle', 185, 1.335, .16, 1100], kira: ['sine', 277, 1.2, .3, 1300], dabi: ['triangle', 466, 1.2, .2, 2200], arima: ['sine', 831, 1.2, .24, 3400], clover: ['triangle', 220, 1.5, .24, 1200], genos: ['triangle', 523, 1.5, .1, 2600], sekiro: ['triangle', 262, 1.125, .26, 1300], kaiju: ['sine', 175, 1.5, .24, 1400], rasengan: ['triangle', 415, 1.5, .14, 2100], mage: ['sine', 587, 1.5, .24, 3000], blades: ['triangle', 494, 1.5, .18, 2800], aegis: ['triangle', 294, 1.335, .22, 1500], slime: ['sine', 370, 1.68, .12, 2200], frost: ['sine', 698, 1.2, .34, 3600], titan: ['triangle', 165, 1.5, .26, 900], demon: ['triangle', 554, 1.335, .16, 2600], curse: ['sine', 233, 1.06, .3, 1500], solo: ['triangle', 247, 1.5, .22, 1300], elf: ['sine', 784, 1.25, .3, 3800], ninja: ['triangle', 392, 1.125, .11, 2000],
   neon: ['square', 440, 1.5, .07, 1900], inferno: ['sawtooth', 147, 1.5, .1, 900], synth: ['sawtooth', 330, 2, .12, 1500], toxic: ['square', 220, 1.2, .1, 1000], storm: ['sawtooth', 196, 1.335, .09, 1200], orbit: ['sine', 494, 2, .2, 2200], custom: ['sine', 440, 1.5, .16, 2000] };
 let audio = null, audioT = 0, lastSnd = 0;
 function snd(kind) {
@@ -206,11 +206,11 @@ function liveStop() { if (liveS) { liveS.off(); liveS = null; } if (liveV) { liv
 function fx() {
   const home = cur()?.url === '', on = S.fx && S.anim !== 'off' && home && !splashOn, hero = game() ? document.querySelector('.hero') : $('fx');
   if (!on || !hero) { liveStop(); return; }
-  const id = picId(), W = hero.clientWidth || innerWidth, H = hero.clientHeight || innerHeight, key = [id, W, H, game(), palette().c[0], LIVE[id] && S.liveSmooth].join();
+  const id = picId(), W = hero.clientWidth || innerWidth, H = hero.clientHeight || innerHeight, key = [id, W, H, game(), palette().c[0], LIVE[id] && S.liveSmooth, animePics.get(id)].join(); // файл скачался: картинку сменяет видео
   if (key !== liveKey || !liveCv?.isConnected) {
     liveStop(); liveKey = key;
     if (LIVE[id] && animePics.has(id)) {
-      const v = liveV = h('video', { muted: true, loop: true, playsInline: true, crossOrigin: 'anonymous', disablePictureInPicture: true, disableRemotePlayback: true }); liveCv = h('div', { class: 'vlive' }, v); v.muted = true; v.volume = 0; /* в ролике есть звук, он не нужен никогда */
+      const v = liveV = h('video', { muted: true, loop: true, playsInline: true, crossOrigin: 'anonymous', disablePictureInPicture: true, disableRemotePlayback: true }); liveCv = h('div', { class: 'vlive' }, v); v.muted = true; v.volume = 0; /* звук включает только liveSound */
       v.onplaying = () => { liveCv?.classList.add('on'); }; v.onerror = () => { console.error('Видео темы не играет: ' + v.error?.message); liveCv?.remove(); };
       v.src = picUrl(id).replace(/\.jpg$/, '.mp4'); hero.prepend(liveCv); if (S.liveSmooth && !liveSlow) smoothOn(v, liveCv, Math.max(W / 1920, H / 1080) * devicePixelRatio); return livePlay();
     }
@@ -219,7 +219,10 @@ function fx() {
   }
   if (liveV) return livePlay(); liveW?.postMessage({ run: focused && !document.hidden });
 }
-function livePlay() { const on = focused && !document.hidden; if (on) liveV.play().catch(() => { }); else liveV.pause(); liveS?.run(on); }
+function livePlay() { const on = focused && !document.hidden, v = liveV; liveSound(); if (on) v.play().catch(e => { if (e.name === 'NotAllowedError' && v === liveV) { v.muted = true; v.play().catch(() => { }); } }); else v.pause(); liveS?.run(on); }
+// Звук ролика: по выбору пользователя, после первого нажатия в окне (раньше движок не даёт) и только если не играет другая вкладка
+function liveSound() { if (!liveV) return; const on = S.liveSnd && navigator.userActivation.hasBeenActive && !T.list.some(t => t.audio && !t.muted); liveV.volume = on ? S.liveVol / 100 : 0; liveV.muted = !on; }
+for (const e of ['pointerup', 'keyup']) addEventListener(e, () => { if (liveV?.muted && S.liveSnd) liveSound(); }, true);
 const pace = n => new Promise(ok => { const a = []; const f = t => { a.push(t); if (a.length > n) { a.sort((x, y) => x - y); ok(1000 * n / (a[n] - a[0])); } else requestAnimationFrame(f); }; requestAnimationFrame(f); });
 async function smoothOn(v, box, k) {
   let sm = null, raf = 0, on = true, dead = false, off = null, turn = 0, was = -1, n = 0, since = 0, vf = 0, gap = 1 / 60;
@@ -242,7 +245,7 @@ async function livePoster(m) {
   const v = h('video', { muted: true, crossOrigin: 'anonymous', preload: 'auto' }), pic = (src, w, hh, q) => { const c = h('canvas', { width: w, height: hh }); c.getContext('2d').drawImage(src, 0, 0, w, hh); return q ? c.toDataURL('image/jpeg', q).split(',')[1] : c; };
   v.muted = true; v.volume = 0;
   try {
-    await new Promise((ok, no) => { v.onseeked = ok; v.onerror = () => no(v.error); setTimeout(no, 15000, new Error('долго')); v.onloadeddata = () => { v.currentTime = .001; }; v.src = `https://wall.tenseim.invalid/anime/${m.file}.mp4`; });
+    await new Promise((ok, no) => { v.onseeked = ok; v.onerror = () => no(v.error); setTimeout(no, 15000, new Error('долго')); v.onloadeddata = () => { v.currentTime = LIVE[m.name]?.[2] || .001; }; v.src = `https://wall.tenseim.invalid/anime/${m.file}.mp4`; });
     send('livePoster', { name: m.name, full: pic(v, v.videoWidth, v.videoHeight, .9), s: pic(v, 480, 270, .86), b: pic(pic(v, 32, 18), 320, 180, .9) });
   } catch (e) { console.error('Кадр темы: ' + e?.message); send('livePoster', { name: m.name }); } finally { v.removeAttribute('src'); v.load(); }
 }
@@ -256,7 +259,7 @@ Object.assign(ON, {
   async animePic(m) {
     animeWait.delete(m.name); if (m.ok) animePics.set(m.name, m.file); else if (!animeWait.size) toast((LIVE[m.name] ? 'Видео' : 'Фон') + ' не скачал' + (LIVE[m.name] ? 'ось' : 'ся') + '. Проверь интернет и выбери тему ещё раз.');
     if (m.ok && picId() === m.name) { await preload(picUrl(m.name)); morph('ink', () => restyle()); }
-    if (cur()?.url === 'tensei:settings' && ['themes', 'walls', 'live'].includes(tab)) drawSettings(false);
+    if (LIVE[m.name]) liveNext(); if (cur()?.url === 'tensei:settings' && ['themes', 'walls', 'live'].includes(tab)) drawSettings(false);
   },
   gaming(m) { document.body.classList.toggle('gaming', m.on); if (m.on) liveStop(); else fx(); }
 });

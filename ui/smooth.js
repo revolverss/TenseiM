@@ -29,7 +29,7 @@ class Smooth {
     this.ring = Array.from({ length: 5 }, () => ({ at: -1, tex: this.tex(w, hh), pyr: this.sizes.map(([x, y]) => this.tex(x, y, true)) })); this.pair = null;
   }
   tex(w, hh, half) {
-    const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, half ? gl.RGBA16F : gl.RGBA8, w, hh);
+    const gl = this.gl, t = gl.createTexture(); (this.all ||= []).push(t); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, half ? gl.RGBA16F : gl.RGBA8, w, hh);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t;
   }
   pass(prog, to, w, hh, list, nums) {
@@ -53,5 +53,5 @@ class Smooth {
     let b = all.find(f => f.at > at), a = all.filter(f => f.at <= at).pop(); a ||= b; b ||= a; const gap = b.at - a.at, t = gap > 0 ? Math.min(1, (at - a.at) / gap) : 0, gl = this.gl, [x, y] = this.sizes[0];
     if (gap > 0) this.flow(a, b); this.pass(this.pShow, null, gl.drawingBufferWidth, gl.drawingBufferHeight, [a.tex, b.tex, this.flows[0][1]], { s: gap > 0 ? [1 / x, 1 / y] : [0, 0], t }); return true;
   }
-  free() { this.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+  free() { const gl = this.gl; for (const t of this.all) gl.deleteTexture(t); this.all = this.ring = this.flows = this.tmp = []; this.pair = null; gl.canvas.width = gl.canvas.height = 1; gl.getExtension('WEBGL_lose_context')?.loseContext(); } // память видеокарты отдаём сразу, не дожидаясь уборки
 }
