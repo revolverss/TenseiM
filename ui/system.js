@@ -10,7 +10,8 @@ Object.assign(ON, {
     if (m.state === 'found' && m.quiet && !(cur()?.url === 'tensei:settings' && tab === 'about')) newsToast();
   },
   imports(m) { imports = m.list; if (!impSel) impSel = new Set(imports.length === 1 ? [imports[0].id] : []); redrawTab("import"); },
-  imported(m) { if (!m.id) { impBusy = false; impSel = new Set(); } else impNote[m.id] = m.error ? m.error : (m.who ? `Создан профиль «${m.name}». ` : "") + (m.marks || m.hist ? `Перенесено: ${plural(m.marks, "закладка", "закладки", "закладок")}, ${plural(m.hist, "запись", "записи", "записей")} истории.` : "Всё уже перенесено, нового нет."); redrawTab("import"); }
+  imported(m) { if (!m.id) { impBusy = false; impSel = new Set(); } else impNote[m.id] = m.error ? m.error : (m.who ? `Создан профиль «${m.name}». ` : "") + (m.marks || m.hist ? `Перенесено: ${plural(m.marks, "закладка", "закладки", "закладок")}, ${plural(m.hist, "запись", "записи", "записей")} истории.` : m.full ? "" : "Всё уже перенесено, нового нет.") + (m.full ? " История заполнена (5000 записей), остальное не поместилось." : ""); redrawTab("import"); },
+  copies(m) { copies = m.list; redrawTab('import'); }
 });
 const updText = () => ({ check: 'Проверяю…', latest: `У тебя последняя версия — ${sys.ver}.`, found: `Вышла версия ${upd.ver}. Архив ${sizeOf(upd.size)}, закладки и настройки останутся.`, load: `Скачиваю версию ${upd.ver}: ${upd.p || 0}%`, ready: `Версия ${upd.ver} установлена. Она включится после перезапуска, вкладки вернутся.`, error: 'Не получилось: ' + upd.text }[upd.state] || 'TenseiM сам проверяет обновления на GitHub при запуске.');
 const updBtn = () => upd.state === 'found' ? btn('Обновить', () => send('updGo')) : upd.state === 'ready' ? btn('Перезапустить', () => send('updRestart')) : ['check', 'load'].includes(upd.state) ? null : btn('Проверить обновления', () => send('updCheck'));
@@ -32,6 +33,8 @@ const aboutSect = reset => [
   h('h3', { class: 'corph' }, brand('aethron'), 'AETHRON Corporation'),
   product('tenseim', 'TenseiM', 'Браузер для Windows с темами и Game-режимом'), product('crowtone', 'Crowtone', 'Музыкальный плеер с медиатекой и плейлистами', 'https://electrontweaks.shop/crowtone'), product('fora', 'FORA Tweaks', 'Настройка Windows и игровые профили', 'https://electrontweaks.shop/electron-tweaks'),
   h('p', { class: 'sub gap' }, 'Браузер бесплатный. Профиль Crowtone и лицензия FORA PRO для него не нужны.')];
+let copies = null;
+const copySect = () => { if (!copies) { copies = []; send('copies'); } return copies.length ? [h('h3', {}, 'Запасные копии закладок'), h('p', { class: 'sub' }, 'TenseiM сохраняет закладки раз в день и перед каждой синхронизацией. Кнопка добавит недостающие, а нынешние не тронет.'), ...copies.map(c => opt(c.day, plural(c.n, 'закладка', 'закладки', 'закладок'), twice('Вернуть', () => send('copyTake', { copy: c.id }))))] : []; };
 let impM = true, impH = true, impSel = null, impBusy = false, impApart = false;
 function importSect() {
   if (!imports) { send('imports'); return [h('p', { class: 'sub' }, 'Ищу другие браузеры…')]; }
@@ -42,6 +45,6 @@ function importSect() {
   return [h('p', { class: 'sub' }, 'Отметь профили, которые нужны. Данные копируются, в другом браузере ничего не меняется, повторный перенос не создаёт двойников.'),
     ...kinds.flatMap(k => [h('h4', {}, imports.find(x => x.kind === k).browser), h('div', { class: 'imp' }, imports.filter(x => x.kind === k).map(pick))]), none.length ? h('p', { class: 'sub' }, 'Не найдены на этом компьютере: ' + none.join(', ') + '.') : null,
     ...(imports.length ? [tog('Закладки', () => impM, () => { impM = !impM; }), tog('История', () => impH, () => { impH = !impH; }),
-      opt('Куда', impApart ? 'Для каждого выбранного профиля появится свой профиль TenseiM.' : 'Всё добавится к закладкам и истории этого окна.', h('div', { class: 'seg gb' }, [[false, 'В этот профиль'], [true, 'В новые профили']].map(([v, t]) => h('button', { type: 'button', class: 'g' + (impApart === v ? ' on' : ''), 'aria-pressed': String(impApart === v), onclick: () => { impApart = v; redrawTab('import'); } }, t)))), h('div', { class: 'btns synbtn' }, go)] : []), 
+      opt('Куда', impApart ? 'Для каждого выбранного профиля появится свой профиль TenseiM.' : 'Всё добавится к закладкам и истории этого окна.', h('div', { class: 'seg gb' }, [[false, 'В этот профиль'], [true, 'В новые профили']].map(([v, t]) => h('button', { type: 'button', class: 'g' + (impApart === v ? ' on' : ''), 'aria-pressed': String(impApart === v), onclick: () => { impApart = v; redrawTab('import'); } }, t)))), h('div', { class: 'btns synbtn' }, go)] : []), ...copySect(),
     h('p', { class: 'sub gap' }, 'Пароли и входы на сайты перенести нельзя: другие браузеры хранят их зашифрованными, а движок не принимает пароли извне. Войди на сайт один раз, и TenseiM предложит сохранить пароль, если это включено в «Приватности».')];
 }

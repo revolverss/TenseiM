@@ -231,7 +231,7 @@ const SECT = {
     sw('warm', 'Быстрое открытие вкладок', 'Одна пустая вкладка ждёт наготове. Занимает немного памяти.'),
     opt('Перед игрой', 'Сразу выгружает все вкладки в фоне, кроме тех, где играет звук.', btn('Освободить память', () => send('sleepAll')))]],
   priv: ['shield', 'Приватность', () => [
-    sw('shield', 'Блокировать рекламу и счётчики', 'Свой блокировщик: рекламные сети, баннеры, реклама в видео YouTube, записи с пометкой «Реклама». Отключить для одного сайта можно щитом в адресной строке.'), shieldList(), seg('tracking', 'Защита от слежки', 'Строгая может ломать некоторые сайты.', { basic: 'Базовая', balanced: 'Обычная', strict: 'Строгая' }),
+    sw('shield', 'Блокировать рекламу и счётчики', 'Свой блокировщик и uBlock Origin Lite: рекламные сети, баннеры, реклама в видео YouTube, записи с пометкой «Реклама». Отключить для одного сайта можно щитом в адресной строке.'), shieldList(), seg('tracking', 'Защита от слежки', 'Строгая может ломать некоторые сайты.', { basic: 'Базовая', balanced: 'Обычная', strict: 'Строгая' }),
     sw('httpsOnly', 'Только защищённое соединение', 'Если сайт не умеет шифровать, TenseiM спросит, прежде чем открыть. Домашняя сеть и роутер работают как обычно.'),
     sw('vpnBtn', 'Кнопка VPN', 'Свой бесплатный VPN через сеть Tor: одна кнопка и выбор страны. Защищает все вкладки браузера, другие программы работают как обычно.'),
     sw('popups', 'Блокировать всплывающие окна', ''), sw('savePw', 'Предлагать сохранять пароли', 'Применится к страницам после обновления.'), sw('autofill', 'Запоминать данные форм', 'Имена, адреса и подобное.'),
@@ -239,9 +239,15 @@ const SECT = {
   ext: ['puzzle', 'Расширения', () => extSect()],
   import: ['copy', 'Перенос данных', () => importSect()],
   keys: ['keys', 'Клавиши', () => [['Ctrl+T', 'Новая вкладка'], ['Ctrl+Shift+N', 'Приватная вкладка'], ['Ctrl+W', 'Закрыть вкладку'], ['Ctrl+Shift+T', 'Возродить закрытую вкладку'], ['Ctrl+Tab', 'Следующая вкладка'], ['Ctrl+1 … 9', 'Вкладка по номеру'], ['Ctrl+L', 'Адресная строка'], ['Ctrl+K', 'Поиск по всему'], ['Ctrl+Shift+E', 'Два сайта рядом'], ['Ctrl+Shift+M', 'Боковое окно'], ['Ctrl+Shift+S', 'Снимок части страницы'], ['Ctrl+D', 'Добавить в закладки'], ['Ctrl+F', 'Найти на странице'], ['Ctrl+H', 'История'], ['Ctrl+J', 'Загрузки'], ['Ctrl+Shift+B', 'Свернуть панель вкладок'], ['F11', 'На весь экран'], ['Ctrl+,', 'Настройки']].map(([k, n]) => opt(n, '', h('kbd', {}, k)))],
-  about: ['info', 'О браузере', () => aboutSect(opt('Сбросить настройки', 'Закладки и история останутся.', h('div', {}, twice('Сбросить', () => { S = { ...DEF, custom: [...DEF.custom], own: S.own, lives: S.lives, seen: S.seen }; restyle(); }))))]
+  about: ['info', 'О браузере', () => aboutSect(opt('Сбросить настройки', 'Темы и вид станут как в начале. Закладки, история, свои сайты, заметка и боковые приложения останутся.', h('div', {}, twice('Сбросить', () => { const keep = {}; for (const k of ['own', 'lives', 'seen', 'sites', 'note', 'dockApps', 'dockLast', 'shieldOff', 'hello']) if (k in S) keep[k] = S[k]; S = { ...DEF, custom: [...DEF.custom], ...keep }; restyle(); }))))]
 };
-function twice(t, fn) { let armed = 0; const b = btn(t, () => { if (armed) { clearTimeout(armed); armed = 0; b.textContent = t; fn(); } else { b.textContent = 'Точно?'; armed = setTimeout(() => { armed = 0; b.textContent = t; }, 3000); } }); return b; }
+function twice(t, fn) { let armed = 0; const b = btn(t, () => { if (armed) { clearTimeout(armed); armed = 0; delete b.dataset.armed; b.textContent = t; fn(); } else { b.textContent = 'Точно?'; b.dataset.armed = 1; armed = setTimeout(() => { armed = 0; delete b.dataset.armed; b.textContent = t; }, 3000); } }); return b; }
+// Раздел рисуется заново, а клавиатура остаётся на том же месте
+const FOCUSABLE = 'button,input,select,textarea,[tabindex]';
+function keepFocus(box, draw) {
+  const a = document.activeElement, inside = a && a !== box && box.contains(a), all = inside ? [...box.querySelectorAll(FOCUSABLE)] : [], i = all.indexOf(a), name = e => e.id || e.getAttribute('aria-label') || e.textContent; draw(); if (!inside) return;
+  const now = [...box.querySelectorAll(FOCUSABLE)], want = name(a), same = now.map((e, n) => [e, Math.abs(n - i)]).filter(([e]) => e.tagName === a.tagName && name(e) === want).sort((x, y) => x[1] - y[1])[0]; (same ? same[0] : now[Math.min(i, now.length - 1)])?.focus({ preventScroll: true });
+}
 function wipe(t, o) { return twice(t, () => { send('clear', o); if (o.history) { top8 = []; wipeFavs(); } }); }
 // Страница и меню разделов остаются на месте, меняется только содержимое. Иначе сквозь новую страницу мелькают обои.
 function drawSettings(fresh) {
@@ -251,6 +257,6 @@ function drawSettings(fresh) {
     $('stage').replaceChildren(page);
   }
   page.querySelectorAll('nav button').forEach(b => { const on = b.dataset.k === tab; b.classList.toggle('on', on); if (on && fresh !== undefined) b.scrollIntoView({ block: 'nearest' }); });
-  const body = page.lastChild, y = body.scrollTop; body.replaceChildren(h('h2', {}, name), ...kids); body.scrollTop = fresh ? 0 : y; goFlash();
+  const body = page.lastChild, y = body.scrollTop; keepFocus(body, () => body.replaceChildren(h('h2', {}, name), ...kids)); body.scrollTop = fresh ? 0 : y; goFlash();
   if (fresh && S.anim === 'full') kids.slice(0, 9).forEach((k, i) => k.animate([{ transform: 'translateY(8px)' }, { transform: 'none' }], { duration: 220, delay: i * 10, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
 }

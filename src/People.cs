@@ -49,9 +49,15 @@ namespace TenseiM
         static string Tidy(string s, string def) { s = Regex.Replace(s ?? "", @"[\p{C}\s]+", " ").Trim(); if (s.Length > 30) s = s.Substring(0, 30).Trim(); return s == "" ? def : s; }
         static Dictionary<string, object> Raw(string main)
         {
-            try { string f = Path.Combine(main, File1); if (File.Exists(f)) return new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(f)) ?? new Dictionary<string, object>(); } catch { }
+            string f = Path.Combine(main, File1);
+            foreach (string x in new[] { f, f + ".bak" }) // испортился сам список: имена и значки берём из прежнего
+                for (int i = 0; i < 10; i++)
+                    try { if (!File.Exists(x)) break; var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(x)); if (d != null && d.ContainsKey("list")) return d; break; }
+                    catch (IOException) { Thread.Sleep(80); }
+                    catch { break; }
             return new Dictionary<string, object>();
         }
+        static bool Good(string f) { try { var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(f)); return d != null && d.ContainsKey("list"); } catch { return false; } }
         static string S(Dictionary<string, object> d, string k) { object o; return d.TryGetValue(k, out o) ? o as string : null; }
 
         public static List<One> List(string main) { return List(main, Raw(main)); }
@@ -81,7 +87,7 @@ namespace TenseiM
                     var raw = Raw(main); var list = List(main, raw); act(list, raw);
                     raw["list"] = list.Select(x => new { id = x.Id, name = x.Name, hue = x.Hue, pic = x.Pic }).ToArray();
                     string f = Path.Combine(main, File1), tmp = f + ".tmp"; File.WriteAllText(tmp, new JavaScriptSerializer().Serialize(raw), new UTF8Encoding(false));
-                    if (File.Exists(f)) File.Replace(tmp, f, null); else File.Move(tmp, f);
+                    if (File.Exists(f)) File.Replace(tmp, f, Good(f) ? f + ".bak" : null); else File.Move(tmp, f);
                 }
                 finally { if (mine) m.ReleaseMutex(); }
             }

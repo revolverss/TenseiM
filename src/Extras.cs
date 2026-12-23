@@ -11,6 +11,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Web.Script.Serialization;
 
 namespace TenseiM
@@ -239,25 +240,39 @@ namespace TenseiM
 
             // Работающие файлы нельзя перезаписать, но можно переименовать. Если что-то сорвётся, вернём всё как было.
             var moved = new List<string>(); var added = new List<string>();
-            try
+            // Сама программа меняется последней: прерванная замена оставит прежний номер, и обновление предложат ещё раз
+            files = files.OrderBy(x => x == "TenseiM.exe" ? 1 : 0).ToList();
+            using (Mutex one = new Mutex(false, Gate(root)))
             {
-                foreach (string rel in files)
+                bool mine = false; try { mine = one.WaitOne(0); } catch (AbandonedMutexException) { mine = true; }
+                if (!mine) throw new Exception("обновление уже ставит другой профиль");
+                Swapping = true;
+                try
                 {
-                    string to = Path.Combine(root, rel); Directory.CreateDirectory(Path.GetDirectoryName(to));
-                    if (File.Exists(to)) { if (File.Exists(to + Tail)) File.Delete(to + Tail); File.Move(to, to + Tail); moved.Add(to); } else added.Add(to);
-                    File.Copy(Path.Combine(fresh, rel), to);
+                    foreach (string rel in files)
+                    {
+                        string to = Path.Combine(root, rel); Directory.CreateDirectory(Path.GetDirectoryName(to));
+                        if (File.Exists(to)) { if (File.Exists(to + Tail)) File.Delete(to + Tail); File.Move(to, to + Tail); moved.Add(to); } else added.Add(to);
+                        File.Move(Path.Combine(fresh, rel), to);
+                    }
                 }
-            }
-            catch
-            {
-                foreach (string x in added) try { File.Delete(x); } catch { }
-                foreach (string x in moved) try { if (File.Exists(x)) File.Delete(x); File.Move(x + Tail, x); } catch { }
-                throw;
+                catch
+                {
+                    foreach (string x in added) try { File.Delete(x); } catch { }
+                    foreach (string x in moved) try { if (File.Exists(x)) File.Delete(x); File.Move(x + Tail, x); } catch { }
+                    throw;
+                }
+                finally { Swapping = false; one.ReleaseMutex(); }
             }
             foreach (string x in moved) try { File.Delete(x + Tail); } catch { }
             try { Directory.Delete(work, true); } catch { }
         }
+        public static volatile bool Swapping; // идёт замена файлов: окно не закрываем
+        static string Gate(string root) { return "TenseiM-update-" + root.TrimEnd('\\').ToLowerInvariant().GetHashCode().ToString("x"); }
 
-        public static void Clean(string root) { try { foreach (string x in new[] { root, Path.Combine(root, "tor", "bin") }.Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d, "*" + Tail))) try { File.Delete(x); } catch { } } catch { } }
+        public static void Clean(string root)
+        {
+            Mutex busy; try { if (Mutex.TryOpenExisting(Gate(root), out busy)) { busy.Dispose(); return; } } catch { } // другой профиль сейчас обновляется, прежние файлы ему ещё нужны
+            try { foreach (string x in new[] { root, Path.Combine(root, "tor", "bin") }.Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d, "*" + Tail))) try { File.Delete(x); } catch { } } catch { } }
     }
 }

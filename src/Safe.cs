@@ -172,7 +172,7 @@ namespace TenseiM
         async Task OnlyOurs()
         {
             foreach (var x in await (await Keep()).Profile.GetBrowserExtensionsAsync())
-                if (!exts.Any(y => y.Id == x.Id) && x.Id != VpnId && x.Id != ShieldId && !BuiltIn.Contains(x.Id)) { string n = x.Name; await x.RemoveAsync(); Toast(n.StartsWith("Proton VPN") ? "Вместо Proton VPN теперь свой VPN: кнопка наверху" : "Удалено постороннее расширение: " + n); }
+                if (!exts.Any(y => y.Id == x.Id) && !Own(x.Id) && !BuiltIn.Contains(x.Id)) { string n = x.Name; await x.RemoveAsync(); Toast(n.StartsWith("Proton VPN") ? "Вместо Proton VPN теперь свой VPN: кнопка наверху" : "Удалено постороннее расширение: " + n); }
         }
         // Просмотр PDF и служебные части самого движка
         static readonly HashSet<string> BuiltIn = new HashSet<string> { "mhjfbmdgcfjbbpaeojofohoefgiehjai", "dgiklkfkllikcanfonkcabmbdfmgleag", "ghbmnnjooekpmoecnnnilnnbdlolhkhi" };

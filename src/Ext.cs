@@ -15,7 +15,9 @@ namespace TenseiM
     partial class Shell
     {
         // Коды своих расширений заданы ключами в их manifest.json и не меняются от папки к папке
-        const string ShieldId = "cbponobhlppcbappopbempdcafmlhjho", VpnId = "ojagicgijihialjocbdnmcihoaboockp";
+        const string ShieldId = "cbponobhlppcbappopbempdcafmlhjho", VpnId = "ojagicgijihialjocbdnmcihoaboockp", AdId = "pdplnibpdnndhpjlapadbkgffhnbhdhf";
+
+        static bool Own(string id) { return id == ShieldId || id == VpnId || id == AdId; }
 
         // ---------- хранитель ----------
         // Интерфейс живёт в отдельном профиле, куда расширения не попадают: иначе чужое расширение могло бы нажимать кнопки самого браузера.
@@ -25,7 +27,7 @@ namespace TenseiM
         // Пока чужих расширений нет, держать страницу в памяти незачем: понадобится, откроется снова
         void RestKeeper()
         {
-            if (keeper == null || exts.Count > 0 || extBusy || extNew != null || (DateTime.UtcNow - kept).TotalSeconds < 25 || !keeping.IsCompleted || vpnSetup == null || !vpnSetup.IsCompleted || !shieldTask.IsCompleted || vpnState == "wait") return;
+            if (keeper == null || exts.Count > 0 || extBusy || extNew != null || (DateTime.UtcNow - kept).TotalSeconds < 25 || !keeping.IsCompleted || vpnSetup == null || !vpnSetup.IsCompleted || !shieldTask.IsCompleted || adTask != null && !adTask.IsCompleted || vpnState == "wait") return;
             WebView2 v = keeper; keeper = null; keeping = null; Controls.Remove(v); v.Dispose();
         }
         Task<CoreWebView2> Keep()
@@ -65,7 +67,12 @@ namespace TenseiM
 
         async void ShieldOff(string[] off)
         {
-            try { if (shieldTask != null) await shieldTask; if (vpnSetup != null) await vpnSetup; await OnKeep("chrome.runtime.sendMessage('" + ShieldId + "'," + js.Serialize(new { off = off }) + ")"); } catch { }
+            try
+            {
+                if (shieldTask != null) await shieldTask; if (vpnSetup != null) await vpnSetup; string m = js.Serialize(new { off = off });
+                await OnKeep("chrome.runtime.sendMessage('" + ShieldId + "'," + m + ")"); if (adTask != null) await adTask; if (adBlock != null) await OnKeep("chrome.runtime.sendMessage('" + AdId + "'," + m + ")");
+            }
+            catch { }
         }
 
         // ---------- список ----------
@@ -78,7 +85,7 @@ namespace TenseiM
             var l = Read<object[]>("ext.json"); if (l == null) return;
             foreach (var d in l.OfType<Dictionary<string, object>>())
             {
-                string id = Str(d, "id", ""), f = Str(d, "folder", ""); if (!Regex.IsMatch(id, "^[a-p]{32}$") || id == ShieldId || id == VpnId || !Regex.IsMatch(f, @"^[a-p]{32}-\d+$") || exts.Any(x => x.Id == id)) continue;
+                string id = Str(d, "id", ""), f = Str(d, "folder", ""); if (!Regex.IsMatch(id, "^[a-p]{32}$") || Own(id) || !Regex.IsMatch(f, @"^[a-p]{32}-\d+$") || exts.Any(x => x.Id == id)) continue;
                 exts.Add(new ExtItem { Id = id, Folder = f, At = Str(d, "at", ""), Name = Str(d, "name", id), Ver = Str(d, "ver", ""), About = Str(d, "about", ""), Popup = Str(d, "popup", ""), Options = Str(d, "options", ""), Warn = Str(d, "warn", ""), On = Bool(d, "on", true), All = Bool(d, "all", false), Sites = Strs(d, "sites"), Can = Strs(d, "can") });
             }
         }
@@ -129,7 +136,7 @@ namespace TenseiM
         {
             if (extBusy) return; string id = Crx.IdFrom(text);
             if (id == null) { ExtSay("Нужна ссылка на страницу расширения в магазине Chrome"); return; }
-            if (id == ShieldId || id == VpnId) return;
+            if (Own(id)) return;
             if (exts.Any(x => x.Id == id)) { ExtSay("Это расширение уже установлено"); return; }
             await ExtLoad(id);
         }

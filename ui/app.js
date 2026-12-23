@@ -74,7 +74,9 @@ addEventListener('blur', () => { if (popKey !== 'ext' && !whoAsk) closePop(); })
 let tabKey = 0;
 addEventListener('keydown', e => { if (e.key === 'Tab') tabKey = Date.now(); }, true);
 document.addEventListener('focusin', e => { if (e.target === bSide && Date.now() - tabKey > 200) bSide.blur(); });
-addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
+// Закрыли окошко клавишей: клавиатура возвращается сайту
+const toPage = () => { if (!internal(cur())) { document.activeElement?.blur?.(); send('toPage'); } };
+addEventListener('keydown', e => { if (e.key === 'Escape') { const had = !!pop; closePop(); if (had) toPage(); } });
 addEventListener('contextmenu', e => e.preventDefault());
 const item = (ic, text, fn, hint) => h('button', { class: 'mi g', type: 'button', onclick: () => { closePop(); fn(); } }, icon(ic), h('span', {}, text), hint ? h('small', {}, hint) : null);
 const sep = () => h('div', { class: 'sep' });
@@ -84,7 +86,7 @@ function toast(text, act, fn) {
   const t = h('div', { id: 'toast', class: 'float', role: 'status' }, h('div', {}, text), act ? h('button', { type: 'button', class: 'btn', onclick: () => { t.remove(); sendLayout(); fn(); } }, act) : null);
   document.body.append(t); decorate(t);
   t.style.left = Math.round((innerWidth - t.offsetWidth) / 2) + 'px'; t.style.top = Math.round(innerHeight - t.offsetHeight - 28) + 'px';
-  sendLayout(); clearTimeout(toastT); toastT = setTimeout(() => { t.remove(); sendLayout(); }, act ? 7000 : 2600);
+  sendLayout(); clearTimeout(toastT); toastT = setTimeout(() => { t.remove(); sendLayout(); }, act ? 7000 : Math.max(2600, text.length * 75));
 }
 
 // ---------- верхняя панель ----------
@@ -144,7 +146,7 @@ function suggestBox(input, anchor) {
   input.addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); const o = pick ? list[pick] : { k: 'go', u: input.value.trim() }; if (o.u) go(o); }
     else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && list.length) { e.preventDefault(); pick = (pick + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length; input.value = list[pick].u; document.querySelectorAll('.float .mi').forEach((m, i) => m.classList.toggle('on', i === pick)); }
-    else if (e.key === 'Escape') { list = []; input.blur(); }
+    else if (e.key === 'Escape') { e.stopPropagation(); list = []; input.blur(); if (popKey === 'sug') closePop(); toPage(); }
   });
   input.addEventListener('blur', () => { list = []; if (popKey === 'sug') closePop(); });
   return m => { if (m.seq === mine && typed) { list = [{ k: 'go', u: typed }, ...m.list]; pick = 0; draw(); } };
@@ -281,7 +283,8 @@ const ON = {
   init(m) {
     const old = m.settings;
     if (!old.v || old.v < 2) for (const k of ['theme', 'veil', 'gap', 'radius', 'anim', 'speed', 'flow', 'clock', 'wall', 'custom', 'customDark', 'angle']) delete old[k]; // оформление версии 1.0 начинаем заново
-    S = { ...DEF, ...old, v: 8 }; upgrade(old); if ((old.v || 1) < 8) { if (!S.memLimit || S.memLimit > 512) S.memLimit = 512; if (S.saver === 'off') S.saver = 'max'; } // один раз: с выключенной экономией браузер занимал больше 800 МБ if ((old.v || 1) < 6) { S.fx = true; S.memLimit = 512; } delete S.sleepMin; if ((old.v || 1) < 4) S.rail = true; if ((old.v || 1) < 3) { S.clock = 'none'; if (/^\s*tenseim\s*$/i.test(S.greet)) S.greet = ''; } // время теперь показывает виджет в углу
+    S = { ...DEF, ...old, v: 8 }; upgrade(old); if ((old.v || 1) < 8) { if (!S.memLimit || S.memLimit > 512) S.memLimit = 512; if (S.saver === 'off') S.saver = 'max'; } // один раз: с выключенной экономией браузер занимал больше 800 МБ
+    if ((old.v || 1) < 6) { S.fx = true; S.memLimit = 512; } delete S.sleepMin; if ((old.v || 1) < 4) S.rail = true; if ((old.v || 1) < 3) { S.clock = 'none'; if (/^\s*tenseim\s*$/i.test(S.greet)) S.greet = ''; } // время теперь показывает виджет в углу
     S.custom = [...S.custom]; if (!FONTS[S.font]) S.font = DEF.font;
     marks = m.bookmarks || []; if ((old.v || 1) < 7) pickTiles(); favs = new Set(m.favs); animePics = new Map(Object.entries(m.anime)); version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 8) send('settings', { data: S }); animeAsk(picId()); greetStart(m.hello);
   },
@@ -297,7 +300,7 @@ const ON = {
   toast(m) { toast(m.text); snd('ding'); },
   max(m) { document.body.classList.toggle('max', m.on); setIcon(bMax, m.on ? 'unmax' : 'max'); bMax.title = m.on ? 'Свернуть в окно' : 'Развернуть'; },
   focus(m) { focused = m.on; document.body.classList.toggle('idle', !m.on); if (m.on && sys.known) send('sys'); hudRun(); fx(); if (m.on) runTicks(); else clearTimeout(clockT); },
-  full() { sendLayout(); }, omni() { addr.focus(); }, star, sidebar: toggleSide
+  full() { sendLayout(); }, omni(m) { if (m.back && document.activeElement === addr) toPage(); else addr.focus(); }, star, sidebar: toggleSide
 };
 chrome.webview.addEventListener('message', e => ON[e.data.t]?.(e.data));
 $('hudNap').textContent = 'Освободить'; $('hudNap').onclick = () => send('sleepAll');

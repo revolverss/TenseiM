@@ -225,11 +225,13 @@ namespace TenseiSetup
         public static void Uninstall(string root, bool data, Action<int> step)
         {
             string exe = Path.Combine(root, "TenseiM.exe");
-            if (!File.Exists(exe) && !File.Exists(Path.Combine(root, "ui", "index.html"))) throw new Halt("В этой папке нет TenseiM.");
+            // После прерванного удаления программы уже может не быть, но запись в Windows осталась: тогда доделываем начатое
+            if (!File.Exists(exe) && !File.Exists(Path.Combine(root, "ui", "index.html")) && !Same((Get(Entry, "InstallLocation") as string ?? "").TrimEnd('\\'), root)) throw new Halt("В этой папке нет TenseiM.");
             var jobs = new List<Action>();
-            foreach (string f in Files) { string x = Path.Combine(root, f); jobs.Add(() => { if (File.Exists(x)) File.Delete(x); }); }
+            // Личные данные первыми: их чаще всего держат другие программы, и тогда браузер остаётся целым, а повтор продолжит с этого места
+            foreach (string d in data ? new[] { "profile" }.Concat(Directory.GetDirectories(root, "profile-old-*").Select(Path.GetFileName)).Concat(Dirs) : Dirs) { string x = Path.Combine(root, d); jobs.Add(() => { if (Directory.Exists(x)) Directory.Delete(x, true); }); }
             foreach (string f in Directory.GetFiles(root, "*" + Tail).Concat(Directory.GetFiles(root, "TenseiM.old*.exe"))) { string x = f; jobs.Add(() => File.Delete(x)); }
-            foreach (string d in data ? Dirs.Concat(new[] { "profile" }).Concat(Directory.GetDirectories(root, "profile-old-*").Select(Path.GetFileName)) : Dirs) { string x = Path.Combine(root, d); jobs.Add(() => { if (Directory.Exists(x)) Directory.Delete(x, true); }); }
+            foreach (string f in Files.Reverse()) { string x = Path.Combine(root, f); jobs.Add(() => { if (File.Exists(x)) File.Delete(x); }); }
             for (int i = 0; i < jobs.Count; i++) { Retry(jobs[i]); step((i + 1) * 90 / jobs.Count); }
 
             Unlink(Desk, exe); Unlink(Menu, exe);

@@ -8,3 +8,5 @@ profile/
 /setup/out/
 # Tor скачивает tor\get.ps1
 /tor/bin/
+# uBlock Origin Lite скачивает shield\get.ps1
+/shield/ublock/

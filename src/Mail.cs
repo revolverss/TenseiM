@@ -98,11 +98,18 @@ namespace TenseiM
                 else if (cmd == "accLater" && accStep == "folder") accStep = "in";
                 else if (cmd == "accFolder" && accStep == "in") { accStep = "folder"; SyncCommand("sync", m); }
                 else if (cmd == "accCancel" && accStep == "code") { accRun++; accStep = "form"; accBusy = false; accSecret = accTicket = null; }
-                else if (cmd == "accOut" && accMail != "") { SyncOff(false); accRun++; accMail = ""; accPhrase = null; accStep = "form"; saver = saver.ContinueWith(_ => { try { File.Delete(Path.Combine(dir, "account.json")); } catch { } }); PostSync(); }
+                else if (cmd == "accOut" && accMail != "") { if (AccSync) SyncOff(false); if (Bool(m, "wipe", false)) WipeMine(); accRun++; accMail = ""; accPhrase = null; accStep = "form"; saver = saver.ContinueWith(_ => { try { File.Delete(Path.Combine(dir, "account.json")); } catch { } }); PostSync(); }
             }
             catch (Exception ex) { if (run == accRun) accErr = ex.Message.TrimEnd('.') + "."; }
             finally { if (run == accRun) accBusy = false; }
             PostAcc();
+        }
+        // «Выйти и стереть»: синхронизация уже выключена, поэтому на других компьютерах всё остаётся
+        void WipeMine()
+        {
+            bookmarks = new List<Dictionary<string, object>>(); Save("bookmarks.json", bookmarks.ToArray()); Post(new { t = "bookmarks", list = bookmarks });
+            history.Clear(); topCache = null; closed.Clear(); saveHistory = false; Save("history.json", history.ToArray()); DropTwin("bookmarks.json", "history.json", "session.json");
+            saver = saver.ContinueWith(_ => { try { if (Directory.Exists(CopyDir)) Directory.Delete(CopyDir, true); File.Delete(Path.Combine(dir, "bookmarks-before-sync.json")); } catch { } }, TaskScheduler.Default);
         }
         void Sent(string ticket) { accTicket = ticket; accStep = "code"; accDead = false; accUntil = Ms() + 600000; accAgain = Ms() + 60000; }
         void SaveAcc() { Save("account.json", new { mail = accMail, key = Vault.Hide(accPhrase), reg = accReg }); }

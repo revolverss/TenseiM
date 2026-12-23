@@ -140,10 +140,16 @@ namespace TenseiM
             return d;
         }
 
-        public bool Merge(Ledger o, double at)
+        // Своё, принесённое при подключении, получает обычное время: дальше его правки и удаления работают как у всех
+        public bool Settle(double at)
+        {
+            bool ch = false; foreach (var m in Marks.Values) if (m.M == 1 && m.V != null) { m.M = Tick(at); ch = true; }
+            return ch;
+        }
+        public bool Merge(Ledger o, double at, bool marks = true)
         {
             bool ch = false; Max = Math.Max(Max, o.Max);
-            foreach (var p in o.Marks)
+            if (marks) foreach (var p in o.Marks)
             {
                 Mark m; if (Marks.TryGetValue(p.Key, out m))
                 {
@@ -152,7 +158,7 @@ namespace TenseiM
                 }
                 Marks[p.Key] = p.Value; ch = true;
             }
-            if (o.OrderM > 0 && Later(o.OrderM, string.Join("\n", o.Order), OrderM, string.Join("\n", Order))) { Order = o.Order.ToList(); OrderM = o.OrderM; ch = true; }
+            if (marks && o.OrderM > 0 && Later(o.OrderM, string.Join("\n", o.Order), OrderM, string.Join("\n", Order))) { Order = o.Order.ToList(); OrderM = o.OrderM; ch = true; }
             foreach (var p in o.Set) { Reg r; if (Set.TryGetValue(p.Key, out r)) { if (Later(p.Value.M, p.Value.C, r.M, r.C)) { r.M = p.Value.M; r.V = p.Value.V; r.C = p.Value.C; ch = true; } } else { Set[p.Key] = new Reg { M = p.Value.M, V = p.Value.V, C = p.Value.C }; ch = true; } }
             foreach (var p in o.Gone) { double was; if (!Gone.TryGetValue(p.Key, out was) || was < p.Value) { Gone[p.Key] = p.Value; ch = true; } }
             if (o.Cleared > Cleared) { Cleared = o.Cleared; ch = true; }
@@ -259,7 +265,7 @@ namespace TenseiM
     {
         Ledger book; bool syncOn, syncBusy, syncDirty, syncJoin, syncFresh, histDirty; string syncId = "", syncName = "", syncDir = "", syncPhrase, syncErr = "", syncHash = ""; byte[] syncSalt, syncKey; int syncRounds; double syncAt, syncWrote, syncHistAt;
         bool syMarks = true, syHist = true, sySet = true, syTabs = true, syExt = true;
-        readonly Dictionary<string, SyncBook.Doc> docs = new Dictionary<string, SyncBook.Doc>(); readonly Dictionary<string, string> docStamp = new Dictionary<string, string>(); readonly HashSet<string> syncSent = new HashSet<string>();
+        readonly Dictionary<string, SyncBook.Doc> docs = new Dictionary<string, SyncBook.Doc>(); readonly Dictionary<string, string> docStamp = new Dictionary<string, string>(); readonly Dictionary<string, double> syncSent = new Dictionary<string, double>();
         List<KeyValuePair<string, string>> clouds = new List<KeyValuePair<string, string>>();
         static double Ms() { return Math.Floor((DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds); }
         static JavaScriptSerializer BigJs() { return new JavaScriptSerializer { MaxJsonLength = int.MaxValue, RecursionLimit = 60 }; }
@@ -273,18 +279,19 @@ namespace TenseiM
             if (!Bool(d, "on", false)) return;
             syncPhrase = Vault.Show(Str(d, "phrase", "")); try { syncSalt = Convert.FromBase64String(Str(d, "salt", "")); } catch { }
             if (syncPhrase == null || syncSalt == null || syncSalt.Length != 16 || syncId == "" || syncRounds < 100000) { syncId = ""; syncPhrase = null; syncErr = "профиль перенесён с другого компьютера. Подключи синхронизацию заново"; return; } // Windows не отдаёт фразу чужому компьютеру
-            syncJoin = Bool(d, "join", false); syncOn = true;
+            syncJoin = Bool(d, "join", false); syncMine = Bool(d, "mine", false); marksJoin = Bool(d, "marksJoin", false); syncOn = true;
             var s = Read<Dictionary<string, object>>("sync-state.json"); book = s == null ? new Ledger() : Ledger.In(s, x => x); if (s == null) syncJoin = syncFresh = true;
             // Закладки не прочитались: берём общие, а не рассылаем всем удаление
-            if (!File.Exists(Path.Combine(dir, "bookmarks.json")) && book.Marks.Any(x => x.Value.V != null) || marksLost) { book = new Ledger(); syncJoin = syncFresh = true; }
+            if (!File.Exists(Path.Combine(dir, "bookmarks.json")) && book.Marks.Any(x => x.Value.V != null) || marksLost || lost.Contains("settings.json") || !File.Exists(Path.Combine(dir, "settings.json"))) { book = new Ledger(); syncJoin = syncFresh = true; syncMine = false; }
             syncDirty = true;
         }
         bool marksLost;
         static string CleanName(string s) { s = Regex.Replace(s ?? "", @"[\p{C}\s]+", " ").Trim(); return s == "" ? "Компьютер" : Cut(s, 40); }
         void SaveSync()
         {
-            Save("sync.json", new { on = syncOn, id = syncId, name = syncName, folder = syncDir, phrase = syncOn ? Vault.Hide(syncPhrase) : "", salt = syncOn ? Convert.ToBase64String(syncSalt) : "", rounds = syncRounds, join = syncJoin, marks = syMarks, hist = syHist, set = sySet, tabs = syTabs, ext = syExt });
+            Save("sync.json", new { on = syncOn, id = syncId, name = syncName, folder = syncDir, phrase = syncOn ? Vault.Hide(syncPhrase) : "", salt = syncOn ? Convert.ToBase64String(syncSalt) : "", rounds = syncRounds, join = syncJoin, mine = syncMine, marksJoin = marksJoin, marks = syMarks, hist = syHist, set = sySet, tabs = syTabs, ext = syExt });
         }
+        bool syncMine, marksJoin; // оформление оставить своё; закладки снова включили, их надо объединить
         void SaveBook() { if (book != null) Save("sync-state.json", book.Out(true, true, true, true)); }
 
         Dictionary<string, object> CleanMark(Dictionary<string, object> x)
@@ -302,6 +309,12 @@ namespace TenseiM
             {
                 if (syncKey == null) { string p = syncPhrase; byte[] s = syncSalt; int r = syncRounds; byte[] k = await Task.Run(() => Vault.Key(p, s, r)); if (run != syncRun) return; syncKey = k; }
                 var fresh = await Task.Run(() => ReadDocs(syncDir, syncKey, syncSalt)); if (run != syncRun || !uiReady) return;
+                if (swapSalt != null)
+                {
+                    // Второй компьютер с тем же паролем начал свою копию раньше, чем облако принесло нашу. Сводим обе в одну.
+                    syncSalt = swapSalt; syncKey = swapKey; syncRounds = swapRounds; swapSalt = null; lock (docs) { docs.Clear(); docStamp.Clear(); } syncHash = ""; SaveSync(); syncDirty = true;
+                    fresh = await Task.Run(() => ReadDocs(syncDir, syncKey, syncSalt)); if (run != syncRun || !uiReady) return;
+                }
                 SyncMerge(fresh);
                 if (force || syncDirty || histDirty && Ms() - syncHistAt > 120000 || Ms() - syncWrote > 1200000) { var body = SyncBody(); syncDirty = false; if (histDirty) { histDirty = false; syncHistAt = Ms(); } string mine = SyncBook.FileOf(syncDir, syncId); bool wrote = await Task.Run(() => SyncWrite(body)); if (run != syncRun) { if (mine == syncGone) File.Delete(mine); return; } if (wrote) syncWrote = Ms(); }
                 syncAt = Ms(); syncErr = "";
@@ -309,7 +322,13 @@ namespace TenseiM
             catch (Exception ex) { if (run == syncRun) { syncDirty = true; syncErr = ex is UnauthorizedAccessException ? "нет прав на запись в эту папку" : ex.Message.TrimEnd('.'); } }
             finally { if (run == syncRun) syncBusy = false; PostSync(); }
         }
-        int syncRun; string syncGone;
+        int syncRun; string syncGone; byte[] swapSalt, swapKey; int swapRounds; readonly HashSet<string> saltSeen = new HashSet<string>();
+        // Чужая соль, но фраза та же: побеждает меньшая соль, поэтому оба компьютера без сговора выберут одну
+        void TrySwap(byte[] raw, byte[] s, int r, byte[] mine)
+        {
+            string p = syncPhrase, id = r + Convert.ToBase64String(s); if (p == null || saltSeen.Count >= 12 || string.CompareOrdinal(BitConverter.ToString(s), BitConverter.ToString(mine)) >= 0 || !saltSeen.Add(id)) return;
+            byte[] k = Vault.Key(p, s, r); if (Vault.Open(raw, k) != null) { swapKey = k; swapRounds = r; swapSalt = s; }
+        }
 
         // Читаем только изменившиеся файлы. Чужую соль пропускаем: это другой набор устройств в той же папке.
         List<SyncBook.Doc> ReadDocs(string folder, byte[] key, byte[] salt)
@@ -320,7 +339,7 @@ namespace TenseiM
                 string id = Path.GetFileNameWithoutExtension(f); seen.Add(id); if (id == syncId && !syncFresh) continue;
                 var i = new FileInfo(f); string stamp = i.Length + ":" + i.LastWriteTimeUtc.Ticks, was; lock (docs) if (docStamp.TryGetValue(id, out was) && was == stamp) continue;
                 byte[] raw, s; int r; try { raw = SyncBook.Bytes(f); } catch (IOException) { continue; } // облако ещё докачивает файл
-                if (!Vault.Peek(raw, out s, out r) || !s.SequenceEqual(salt)) { lock (docs) { docStamp[id] = stamp; docs.Remove(id); } continue; }
+                if (!Vault.Peek(raw, out s, out r) || !s.SequenceEqual(salt)) { if (s != null && s.Length == 16 && id != syncId) TrySwap(raw, s, r, salt); lock (docs) { docStamp[id] = stamp; docs.Remove(id); } continue; }
                 string text = Vault.Open(raw, key); if (text == null) { broken = id; continue; }
                 var d = BigJs().Deserialize<Dictionary<string, object>>(text); if (Str(d, "dev", "") != id) { broken = id; continue; } // файл подложили под чужим именем
                 var doc = new SyncBook.Doc { Id = id, Name = CleanName(Str(d, "name", "")), At = Num(d, "at", 0), Book = Ledger.In(d, CleanMark), Hist = Rows3(d, "hist"), Pics = new Dictionary<string, string>() };
@@ -340,9 +359,12 @@ namespace TenseiM
         void SyncMerge(List<SyncBook.Doc> fresh)
         {
             double now = Ms(); bool ch = false;
-            if (syMarks) ch |= book.ReadMarks(bookmarks.Where(b => CleanMark(b) != null).ToList(), now, syncJoin);
-            if (sySet) ch |= book.ReadSet(settings, now, syncJoin);
-            bool other = false; foreach (var d in fresh) other |= book.Merge(d.Book, now);
+            bool join = syncJoin || marksJoin; if (!join) ch |= book.Settle(now);
+            foreach (var d in fresh) book.Max = Math.Max(book.Max, d.Book.Max); // своё новое всегда позже чужого старого, даже если часы на компьютерах расходятся
+            if (syMarks) ch |= book.ReadMarks(bookmarks.Where(b => CleanMark(b) != null).ToList(), now, join);
+            if (sySet) ch |= book.ReadSet(settings, now, syncJoin && !syncMine);
+            bool other = false; foreach (var d in fresh) other |= book.Merge(d.Book, now, syMarks);
+            if (join) ch |= book.Settle(now);
             if (syMarks && other)
             {
                 foreach (var d in fresh) foreach (var p in d.Pics) try { string f = Path.Combine(FavDir, p.Key); if (File.Exists(f) || p.Value.Length > 600000) continue; byte[] b = Convert.FromBase64String(p.Value); if (b.Length > 8 && b[0] == 0x89 && b[1] == 0x50) File.WriteAllBytes(f, b); } catch { }
@@ -366,10 +388,11 @@ namespace TenseiM
                 if (hist) { topCache = null; saveHistory = true; }
             }
             foreach (var d in fresh) { d.Book = null; d.Hist = null; d.Pics = null; }
-            if (syncJoin) { syncJoin = false; ch = true; SaveSync(); } syncFresh = false;
+            if (syncJoin || marksJoin && syMarks) { syncJoin = syncMine = marksJoin = false; ch = true; SaveSync(); } syncFresh = false;
             if (sySet)
             {
-                var want = book.Pending(settings).Where(p => syncSent.Add(p.Key + "=" + Ledger.Canon(p.Value))).ToDictionary(p => p.Key, p => p.Value);
+                var want = new Dictionary<string, object>(); double sent;
+                foreach (var p in book.Pending(settings)) { double at = book.Set[p.Key].M; if (syncSent.TryGetValue(p.Key, out sent) && sent == at) continue; syncSent[p.Key] = at; want[p.Key] = p.Value; }
                 if (want.Count > 0) Post(new { t = "syncSet", set = want });
             }
             if (ch) syncDirty = true;
@@ -398,7 +421,7 @@ namespace TenseiM
 
         void SyncClosing()
         {
-            if (!syncOn || syncKey == null || book == null || syncJoin || syncBusy || !(syncDirty || histDirty)) return;
+            if (!syncOn || syncKey == null || book == null || syncJoin || marksJoin || syncBusy || !(syncDirty || histDirty)) return;
             try { SyncMerge(new List<SyncBook.Doc>()); var body = SyncBody(); Task.Run(() => SyncWrite(body)).Wait(4000); } catch { }
         }
 
@@ -413,7 +436,7 @@ namespace TenseiM
                 devs = docs.Values.OrderByDescending(d => d.At).Select(d => (object)new { id = d.Id, name = d.Name, at = d.At, tabs = syTabs ? d.Tabs : new List<object>() }).ToArray(); var mine = new HashSet<string>(exts.Select(x => x.Id));
                 other = syExt ? docs.Values.SelectMany(d => d.Exts).Cast<Dictionary<string, object>>().Where(x => !mine.Contains(Str(x, "id", ""))).GroupBy(x => Str(x, "id", "")).Select(g => (object)g.First()).ToArray() : new object[0];
             }
-            Post(new { t = "sync", on = syncOn, busy = syncBusy, at = syncAt, error = syncErr, name = syncName, folder = syncDir, devs = devs, exts = other, marks = syMarks, hist = syHist, set = sySet, tabs = syTabs, ext = syExt, clouds = clouds.Select(c => new { name = c.Key, path = c.Value }).ToArray(), mail = accMail, mailOn = Mail.Ready });
+            Post(new { t = "sync", on = syncOn, busy = syncBusy, at = syncAt, error = syncErr, name = syncName, folder = syncDir, devs = devs, exts = other, marks = syMarks, hist = syHist, set = sySet, tabs = syTabs, ext = syExt, acc = AccSync, had = syncId != "", clouds = clouds.Select(c => new { name = c.Key, path = c.Value }).ToArray(), mail = accMail, mailOn = Mail.Ready });
         }
 
         async void SyncCommand(string cmd, Dictionary<string, object> m)
@@ -428,42 +451,59 @@ namespace TenseiM
                     PostSync();
                 }
                 else if (cmd == "syncPhrase") Post(new { t = "syncPhrase", text = syncOn && !syncPhrase.StartsWith("acc:") ? syncPhrase : syncOn ? "" : Vault.NewPhrase(), mine = syncOn });
-                else if (cmd == "syncStart") { bool acc = Bool(m, "acc", false); if (acc && accPhrase == null) return; await SyncStart((int)Num(m, "cloud", -1), acc ? accPhrase : Str(m, "phrase", "").Replace("acc:", ""), acc ? !accReg : Bool(m, "join", false)); if (acc && syncOn) { accStep = "in"; PostAcc(); } }
+                else if (cmd == "syncStart")
+                {
+                    bool acc = Bool(m, "acc", false); if (acc && accPhrase == null) return;
+                    await SyncStart((int)Num(m, "cloud", -1), acc ? accPhrase : Str(m, "phrase", "").Replace("acc:", ""), acc ? !accReg : Bool(m, "join", false), Bool(m, "anew", false), Bool(m, "mine", false), acc);
+                    if (acc && AccSync) { accStep = "in"; PostAcc(); }
+                }
                 else if (cmd == "syncNow") SyncNow(true);
                 else if (cmd == "syncOff") SyncOff(Bool(m, "wipe", false));
                 else if (cmd == "syncName") { syncName = CleanName(Str(m, "name", "")); if (syncOn) { SaveSync(); syncDirty = true; } PostSync(); }
-                else if (cmd == "syncOpt") { bool on = Bool(m, "on", true); switch (Str(m, "k", "")) { case "marks": syMarks = on; break; case "hist": syHist = on; break; case "set": sySet = on; break; case "tabs": syTabs = on; break; case "ext": syExt = on; break; } SaveSync(); syncDirty = true; PostSync(); }
+                else if (cmd == "syncOpt") { bool on = Bool(m, "on", true); switch (Str(m, "k", "")) { case "marks": if (on && !syMarks && syncOn && book != null) { book.Marks.Clear(); book.Order.Clear(); book.OrderM = 0; marksJoin = true; lock (docs) docStamp.Clear(); KeepCopy(true); } syMarks = on; break; case "hist": syHist = on; break; case "set": sySet = on; break; case "tabs": syTabs = on; break; case "ext": syExt = on; break; } SaveSync(); syncDirty = true; PostSync(); }
                 else if (cmd == "syncDrop") { string id = Str(m, "dev", ""); if (syncOn && SyncBook.IsDev(id) && id != syncId) { string f = SyncBook.FileOf(syncDir, id); await Task.Run(() => File.Delete(f)); lock (docs) { docs.Remove(id); docStamp.Remove(id); } } PostSync(); }
             }
-            catch (Exception ex) { syncErr = ex.Message.TrimEnd('.'); syncBusy = false; PostSync(); Post(new { t = "syncFail", text = syncErr }); }
+            catch (Exception ex) { string say = ex.Message.TrimEnd('.'); if (!syncOn) { syncErr = say; syncBusy = false; } PostSync(); Post(new { t = "syncFail", text = say, anew = ex is OtherSync }); }
         }
+        class OtherSync : Exception { public OtherSync(string s) : base(s) { } } // в папке пусто или чужое: можно начать здесь заново
+        // Ключ синхронизации действительно от аккаунта, а не от секретной фразы
+        bool AccSync { get { return syncOn && syncPhrase != null && syncPhrase.StartsWith("acc:"); } }
 
         // Подключение: новая копия или присоединение к той, что уже лежит в папке
-        async Task SyncStart(int cloud, string phrase, bool join)
+        async Task SyncStart(int cloud, string phrase, bool join, bool anew, bool mine, bool move)
         {
-            if (syncOn || syncBusy) return; syncGone = null; if (cloud < 0 || cloud >= clouds.Count) throw new Exception("выбери папку");
+            for (int i = 0; move && syncOn && syncBusy && i < 100; i++) await Task.Delay(100); // переходим с фразы на аккаунт: дать закончить текущую запись
+            if (syncOn && (!move || syncPhrase == phrase) || syncBusy) return; syncGone = null; if (cloud < 0 || cloud >= clouds.Count) throw new Exception("выбери папку");
             if (!phrase.StartsWith("acc:") && Vault.Norm(phrase).Length < 12) throw new Exception(join ? "фраза слишком короткая. Проверь, всё ли скопировано" : "нужна фраза хотя бы из 12 букв и цифр");
             string folder = clouds[cloud].Value; syncBusy = true; syncErr = ""; PostSync(); byte[] key = null, salt = null; int rounds = Vault.Rounds;
             try
             {
                 await Task.Run(() =>
                 {
-                    var keys = new Dictionary<string, byte[]>(); bool any = false;
+                    var keys = new Dictionary<string, byte[]>(); bool any = false, wait = false;
                     foreach (string f in SyncBook.Files(folder))
                     {
-                        byte[] raw, s; int r; try { raw = SyncBook.Bytes(f); } catch (IOException) { continue; }
-                        if (!Vault.Peek(raw, out s, out r)) continue; any = true; string sk = r + Convert.ToBase64String(s); byte[] k;
+                        if (syncOn && Path.GetFileNameWithoutExtension(f) == syncId) continue; // свой файл под прежней фразой
+                        byte[] raw, s; int r; try { raw = SyncBook.Bytes(f); } catch (IOException) { wait = true; continue; }
+                        if (!Vault.Peek(raw, out s, out r) || syncOn && s.SequenceEqual(syncSalt)) continue; any = true; string sk = r + Convert.ToBase64String(s); byte[] k;
                         if (!keys.TryGetValue(sk, out k)) { if (keys.Count >= 12) continue; keys[sk] = k = Vault.Key(phrase, s, r); }
                         if (Vault.Open(raw, k) == null) continue; key = k; salt = s; rounds = r; break;
                     }
-                    if (key == null && join) throw new Exception(any ? (phrase.StartsWith("acc:") ? "почта или пароль не подошли к данным в этой папке" : "фраза не подошла. Проверь её и папку") : "в этой папке ещё нет данных TenseiM. Подожди, пока облако скачает файлы, или проверь папку");
+                    if (key == null && !anew)
+                    {
+                        if (wait) throw new OtherSync("облако ещё скачивает сюда данные TenseiM. Подожди минуту и нажми ещё раз");
+                        if (join && any) throw new Exception(phrase.StartsWith("acc:") ? "почта или пароль не подошли к данным в этой папке" : "фраза не подошла. Проверь её и папку");
+                        if (join) throw new OtherSync("в этой папке нет данных TenseiM. Если на другом компьютере они есть, подожди, пока облако их скачает. Если это первый компьютер, начни отсюда");
+                        if (any) throw new OtherSync("в этой папке уже есть синхронизация TenseiM с другим паролем или фразой. Если это твой второй компьютер, введи те же, что на первом");
+                    }
                     if (key == null) { salt = Vault.Rnd(16); rounds = Vault.Rounds; key = Vault.Key(phrase, salt, rounds); }
-                    try { string b = Path.Combine(dir, "bookmarks.json"); if (File.Exists(b)) File.Copy(b, Path.Combine(dir, "bookmarks-before-sync.json"), true); } catch { }
                 });
+                KeepCopy(true); if (syncOn) { string was = SyncBook.FileOf(syncDir, syncId); SyncOff(false); if (was != SyncBook.FileOf(folder, syncId)) try { File.Delete(was); } catch { } }
                 if (syncId == "") syncId = BitConverter.ToString(Vault.Rnd(6)).Replace("-", "").ToLowerInvariant();
-                syncRun++; syncDir = folder; syncPhrase = phrase; syncSalt = salt; syncKey = key; syncRounds = rounds; book = new Ledger(); lock (docs) { docs.Clear(); docStamp.Clear(); } syncSent.Clear(); syncHash = ""; syncWrote = 0;
-                syncJoin = syncFresh = SyncBook.Files(folder).Any(f => { byte[] s; int r; try { return Vault.Peek(SyncBook.Bytes(f), out s, out r) && s.SequenceEqual(salt); } catch { return false; } });
-                syncOn = true; SaveSync();
+                syncRun++; syncDir = folder; syncPhrase = phrase; syncSalt = salt; syncKey = key; syncRounds = rounds; book = new Ledger(); lock (docs) { docs.Clear(); docStamp.Clear(); } syncSent.Clear(); saltSeen.Clear(); swapSalt = null; syncHash = ""; syncWrote = 0;
+                // Лежит только свой прежний файл: здесь данные новее, поэтому главные они, а не старая копия
+                syncJoin = SyncBook.Files(folder).Any(f => { byte[] s; int r; try { return Path.GetFileNameWithoutExtension(f) != syncId && Vault.Peek(SyncBook.Bytes(f), out s, out r) && s.SequenceEqual(salt); } catch { return false; } });
+                syncFresh = false; syncMine = syncJoin && mine; marksJoin = false; syncOn = true; SaveSync();
             }
             finally { syncBusy = false; }
             Post(new { t = "syncDone", join = syncJoin }); SyncNow(true);

@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("2.9.2.0")]
+[assembly: AssemblyVersion("2.10.0.0")]
 
 namespace TenseiM
 {
@@ -184,7 +184,7 @@ namespace TenseiM
             Directory.CreateDirectory(Path.Combine(dir, "wall"));
             settings = Read<Dictionary<string, object>>("settings.json") ?? settings;
             bookmarks = Read<List<Dictionary<string, object>>>("bookmarks.json") ?? bookmarks;
-            marksLost = bookmarks.Count == 0 && File.Exists(Path.Combine(dir, "bookmarks.json")) && Read<List<Dictionary<string, object>>>("bookmarks.json") == null;
+            marksLost = lost.Contains("bookmarks.json"); if (lost.Contains("settings.json") && settings.Count == 0) settings["v"] = 8;
             history = Read<List<Dictionary<string, object>>>("history.json") ?? history;
             LoadFavs(); ReadMe(); ReadAcc(); ReadSync();
             foreach (var d in Read<List<Dictionary<string, object>>>("downloads.json") ?? new List<Dictionary<string, object>>())
@@ -274,9 +274,25 @@ namespace TenseiM
                 if (shield == null) { shield = await prof.AddBrowserExtensionAsync(from); File.WriteAllText(stampFile, stamp); }
                 await ApplyShield();
                 shieldReady = true;
-                Post(new { t = "shield", id = ShieldId, fresh = fresh });
+                Post(new { t = "shield", id = ShieldId, fresh = fresh }); adTask = SetupAd();
             }
             catch (Exception ex) { Toast("Блокировка рекламы не запустилась: " + ex.Message); }
+        }
+
+        // Второй слой: uBlock Origin Lite с большими списками. Свой блокировщик уже работает, поэтому вкладки его не ждут.
+        CoreWebView2BrowserExtension adBlock; Task adTask;
+        async Task SetupAd()
+        {
+            try
+            {
+                string from = Path.Combine(root, "shield", "ublock"), about = Path.Combine(from, "tenseim.txt"), stampFile = Path.Combine(dir, "ublock.txt"); if (!File.Exists(about)) return;
+                string stamp = from + "|" + File.ReadAllText(about); var prof = (await Keep()).Profile;
+                var had = (await prof.GetBrowserExtensionsAsync()).FirstOrDefault(x => x.Id == AdId); bool fresh = had == null || !File.Exists(stampFile) || File.ReadAllText(stampFile) != stamp;
+                if (fresh) { if (had != null) await had.RemoveAsync(); had = await prof.AddBrowserExtensionAsync(from); File.WriteAllText(stampFile, stamp); }
+                bool want = Bool(settings, "shield", true); if (had.IsEnabled != want) await had.EnableAsync(want); adBlock = had;
+                if (fresh) ShieldOff(Strs(settings, "shieldOff"));
+            }
+            catch (Exception ex) { Fault("uBlock: " + ex.Message); }
         }
 
         bool shieldReady; bool? shieldOn;
@@ -309,6 +325,7 @@ namespace TenseiM
         {
             bool want = Bool(settings, "shield", true); if (shield == null || shieldOn == want) return;
             shieldOn = want; var x = await ExtGet(ShieldId); if (x != null && x.IsEnabled != want) await x.EnableAsync(want);
+            if (adBlock != null) { x = await ExtGet(AdId); if (x != null && x.IsEnabled != want) await x.EnableAsync(want); }
         }
 
         void ApplyProfile(CoreWebView2Profile p)
@@ -349,10 +366,17 @@ namespace TenseiM
             if (startUrl != null) NewTab(startUrl, false, true);
             else if (tabs.Count == 0 || Str(settings, "startup", "restore") != "restore") NewTab("", false, true);
             else Activate(tabs[Math.Max(0, Math.Min(tabs.Count - 1, (int)Num(ses, "active", 0)))]);
-            AutoUpdate();
+            AutoUpdate(); KeepCopy(false);
+            foreach (string u in early) NewTab(u, false, true); early.Clear();
+            bool b0, h0; lock (lost) { b0 = lost.Contains("bookmarks.json"); h0 = lost.Contains("history.json"); }
+            string[] what = new[] { "settings.json", "bookmarks.json", "history.json", "notes.json" }, names = { "настройки", "закладки", "история", "заметки" }; string bad; lock (lost) bad = string.Join(", ", names.Where((x, i) => lost.Contains(what[i])));
+            if (bad != "") LostToast(bad);
+            if (b0) Save("bookmarks.json", bookmarks.ToArray()); if (h0) Save("history.json", history.ToArray()); // спасённое сразу кладём на место
             Unhold(4000);
         }
 
+        readonly List<string> early = new List<string>(); // ссылки из других программ, пришедшие во время запуска
+        async void LostToast(string what) { await Task.WhenAny(greetedTask.Task, Task.Delay(8000)); await Task.Delay(600); if (!IsDisposed) Toast("Файл испортился (" + what + "). TenseiM взял запасную копию, если она была, а сам файл отложил рядом"); }
         bool held; Tab waitOpen;
         async void Unhold(int ms)
         {
@@ -410,8 +434,8 @@ namespace TenseiM
 
         void RestartNew()
         {
-            FormClosed += delegate { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--wait=" + Process.GetCurrentProcess().Id + " \"--profile=" + dir + "\"") { UseShellExecute = false }); };
-            Close();
+            FormClosedEventHandler again = delegate { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--wait=" + Process.GetCurrentProcess().Id + " \"--profile=" + dir + "\"") { UseShellExecute = false }); };
+            FormClosed += again; Close(); FormClosed -= again; // передумал закрывать из-за загрузок: само потом не откроется
         }
 
         async void SendImports() { var l = await Task.Run(() => Importer.Find()); Post(new { t = "imports", list = l.Select(x => new { id = x.Id, kind = x.Kind, browser = x.Browser, name = x.Name, at = x.At }).ToArray() }); }
@@ -434,28 +458,29 @@ namespace TenseiM
             var seen = new HashSet<string>(); r.Marks = r.Marks.Where(b => seen.Add(b.U)).ToList();
             var o = People.Create(peopleHome, s.Name, Math.Abs(s.Id.GetHashCode() % 8), ""); string to = People.DirOf(peopleHome, o.Id); var j = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
             File.WriteAllText(Path.Combine(to, "bookmarks.json"), j.Serialize(r.Marks.Select(b => new { u = b.U, t = string.IsNullOrEmpty(b.T) ? b.U : b.T }).ToArray()), new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(to, "settings.json"), "{\"v\":8,\"tileOften\":false}", new UTF8Encoding(false)); // без этого закладки сами встали бы на стартовую
             File.WriteAllText(Path.Combine(to, "history.json"), j.Serialize(r.History.OrderBy(x => x.D).Select(x => new { u = x.U, t = x.T, d = x.D }).ToArray()), new UTF8Encoding(false));
             return o;
         }
 
         void Import(string id, Importer.Result r)
         {
-            int nm = 0, nh = 0;
+            int nm = 0, nh = 0; bool full = false;
             if (r.Error == null)
             {
                 var have = new HashSet<string>(bookmarks.Select(x => Str(x, "u", "")));
                 foreach (var b in r.Marks) if (have.Add(b.U)) { bookmarks.Add(new Dictionary<string, object> { { "u", b.U }, { "t", string.IsNullOrEmpty(b.T) ? b.U : b.T } }); nm++; }
                 if (nm > 0) { Save("bookmarks.json", bookmarks.ToArray()); Post(new { t = "bookmarks", list = bookmarks }); }
                 var seen = new HashSet<string>(history.Select(x => Str(x, "u", "") + "|" + (long)Num(x, "d", 0)));
-                var add = r.History.Where(x => seen.Add(x.U + "|" + (long)x.D)).Take(Math.Max(0, 5000 - history.Count)).ToList(); // своя история важнее, чужая занимает остаток места
-                nh = add.Count;
+                var all1 = r.History.Where(x => seen.Add(x.U + "|" + (long)x.D)).ToList(); var add = all1.Take(Math.Max(0, 5000 - history.Count)).ToList(); // своя история важнее, чужая занимает остаток места
+                nh = add.Count; full = all1.Count > nh;
                 if (nh > 0)
                 {
                     var all = history.Concat(add.Select(x => new Dictionary<string, object> { { "u", x.U }, { "t", x.T }, { "d", x.D } })).OrderBy(x => Num(x, "d", 0)).ToList();
                     history.Clear(); history.AddRange(all); saveHistory = true; SaveAll();
                 }
             }
-            Post(new { t = "imported", id = id, marks = nm, hist = nh, error = r.Error });
+            Post(new { t = "imported", id = id, marks = nm, hist = nh, full = full, error = r.Error });
         }
 
         void SendSys() { Post(new { t = "sys", known = true, ver = Updater.Mine.Build > 0 ? Updater.Mine.ToString(3) : Updater.Mine.ToString(2), def = WinLink.IsDefault(), auto = WinLink.AutoRun() }); }
@@ -889,6 +914,9 @@ namespace TenseiM
                     case "report": Report(); break;
                     case "uiErr": Fault("Интерфейс: " + Str(m, "text", "")); break;
                     case "shieldOff": ShieldOff(Strs(m, "off")); break;
+                    case "copies": SendCopies(); break;
+                    case "copyTake": TakeCopy(Str(m, "copy", "")); break;
+                    case "toPage": if (Drawn(active)) Focus(active.View); break;
                     case "extFind": ExtFind(Str(m, "text", "")); break;
                     case "extNo": ExtNo(); ExtSay(""); break;
                     case "extYes": ExtYes(Str(m, "ext", "")); break;
@@ -945,6 +973,7 @@ namespace TenseiM
                     case "zoom":
                         if (t.View != null && t.Core != null)
                         {
+                            if (Str(m, "d", "") == "get") { Post(new { t = "zoom", v = Math.Round(t.View.ZoomFactor * 100) }); break; } // меню только спрашивает
                             double d = Num(m, "d", 0);
                             t.View.ZoomFactor = d == 0 ? 1 : Math.Max(0.3, Math.Min(4, Math.Round(t.View.ZoomFactor + d, 2)));
                             Post(new { t = "zoom", v = Math.Round(t.View.ZoomFactor * 100) });
@@ -982,7 +1011,7 @@ namespace TenseiM
                         break;
                     case "historyDel":
                         double when = Num(m, "d", 0); string hu = Str(m, "url", "");
-                        history.RemoveAll(h => Num(h, "d", 0) == when && Str(h, "u", "") == hu); saveHistory = true; SyncForget(hu, when); break;
+                        history.RemoveAll(h => Num(h, "d", 0) == when && Str(h, "u", "") == hu); saveHistory = false; Save("history.json", history.ToArray()); DropTwin("history.json"); SyncForget(hu, when); break;
                     case "top": object[] tops = TopSites(); Post(new { t = "top", list = tops }); break;
                     case "tints": Tints(L2(m)); break;
                     case "clear":
@@ -1017,7 +1046,7 @@ namespace TenseiM
         async Task ClearData(Dictionary<string, object> m)
         {
             CoreWebView2BrowsingDataKinds k = 0;
-            if (Bool(m, "history", false)) { SyncWipe(); history.Clear(); topCache = null; WipeFavs(); closed.Clear(); saveHistory = true; k |= CoreWebView2BrowsingDataKinds.BrowsingHistory; }
+            if (Bool(m, "history", false)) { SyncWipe(); history.Clear(); topCache = null; WipeFavs(); closed.Clear(); saveHistory = false; Save("history.json", history.ToArray()); DropTwin("history.json", "session.json"); k |= CoreWebView2BrowsingDataKinds.BrowsingHistory; }
             if (Bool(m, "cache", false)) k |= CoreWebView2BrowsingDataKinds.DiskCache | CoreWebView2BrowsingDataKinds.CacheStorage;
             if (Bool(m, "cookies", false)) k |= CoreWebView2BrowsingDataKinds.Cookies | CoreWebView2BrowsingDataKinds.AllDomStorage;
             if (k != 0) await (await Keep()).Profile.ClearBrowsingDataAsync(k);
@@ -1095,7 +1124,7 @@ namespace TenseiM
             else if (c && sh && k == Keys.E) act = () => { if (pairA != null && Split) Unpair(); else { Focus(ui); Post(new { t = "splitKey" }); } };
             else if (c && !sh && k == Keys.T) act = () => NewTab("", false, true);
             else if (c && !sh && (k == Keys.W || k == Keys.F4)) act = () => CloseTab(active);
-            else if ((c && !sh && k == Keys.L) || k == Keys.F6 || (a && k == Keys.D)) act = FocusOmni;
+            else if ((c && !sh && k == Keys.L) || k == Keys.F6 || (a && k == Keys.D)) act = () => FocusOmni(k == Keys.F6 && s == ui);
             else if (c && !sh && k == Keys.H) act = () => Internal("history");
             else if (c && !sh && k == Keys.J) act = () => Internal("downloads");
             else if (c && !sh && k == Keys.D) act = () => Post(new { t = "star" });
@@ -1121,7 +1150,7 @@ namespace TenseiM
         }
 
         void Step(int d) { int i = tabs.IndexOf(active); Activate(tabs[(i + d + tabs.Count) % tabs.Count]); }
-        void FocusOmni() { if (full) SetFull(false); Focus(ui); Post(new { t = "omni" }); }
+        void FocusOmni(bool back) { if (full) SetFull(false); Focus(ui); Post(new { t = "omni", back = back }); }
 
         async void Find()
         {
@@ -1352,7 +1381,7 @@ namespace TenseiM
                 string u = Safe.Outside(d.Size > 0 && d.Size < 65536 ? Marshal.PtrToStringUni(d.Data, d.Size / 2) : "");
                 if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
                 Native.SetForegroundWindow(Handle);
-                if (uiReady) BeginInvoke((Action)(() => NewTab(u, false, true)));
+                if (uiReady) BeginInvoke((Action)(() => NewTab(u, false, true))); else if (u != "") early.Add(u);
                 m.Result = new IntPtr(1);
                 return;
             }
@@ -1364,6 +1393,7 @@ namespace TenseiM
             int busy = downloads.Count(d => d.Running);
             if (!restarting && busy > 0 && e.CloseReason == CloseReason.UserClosing &&
                 MessageBox.Show(this, "Ещё идут загрузки: " + busy + ". Закрыть браузер и прервать их?", "TenseiM", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.No) { e.Cancel = true; return; }
+            for (int i = 0; Updater.Swapping && i < 600; i++) Thread.Sleep(100); // меняются файлы программы: дождёмся, это пара секунд
             slow.Stop(); flush.Stop(); guard.Stop();
             if (full) SetFull(false);
             if (uiReady) saveSession = true;
@@ -1548,11 +1578,26 @@ namespace TenseiM
             if (saveHistory && (all || slowTicks % 3 == 0)) { saveHistory = false; Save("history.json", history.ToArray()); }
         }
 
+        // Самое ценное хранится вместе с прежней версией рядом: если файл испортился, берём её
+        static readonly HashSet<string> Twin = new HashSet<string> { "settings.json", "bookmarks.json", "history.json", "notes.json", "session.json" };
+        readonly HashSet<string> lost = new HashSet<string>(); // не прочитались в этом запуске
         T Read<T>(string name) where T : class
         {
-            try { string f = Path.Combine(dir, name); return File.Exists(f) ? js.Deserialize<T>(File.ReadAllText(f)) : null; }
-            catch { return null; }
+            string f = Path.Combine(dir, name); if (!File.Exists(f) && !(Twin.Contains(name) && File.Exists(f + ".bak"))) return null;
+            T d = Take<T>(f); if (d != null) return d;
+            lock (lost) lost.Add(name); Fault("Не прочитался " + name); return Twin.Contains(name) ? Take<T>(f + ".bak") : null;
         }
+        T Take<T>(string f) where T : class
+        {
+            for (int i = 0; ; i++)
+                try { return File.Exists(f) ? js.Deserialize<T>(File.ReadAllText(f)) : null; }
+                catch (IOException) { if (i >= 12) return null; Thread.Sleep(120); } // файл на миг занят другой программой
+                catch (UnauthorizedAccessException) { if (i >= 12) return null; Thread.Sleep(120); }
+                catch { return null; }
+        }
+        static string Stamp { get { return DateTime.Now.ToString("yyyyMMdd-HHmmss"); } }
+        // После очистки истории прежняя версия на диске не нужна
+        void DropTwin(params string[] names) { saver = saver.ContinueWith(_ => { foreach (string n in names) try { File.Delete(Path.Combine(dir, n + ".bak")); } catch { } }, TaskScheduler.Default); }
 
         Task saver = Task.FromResult(0);
         void Save(string name, object o)
@@ -1561,14 +1606,60 @@ namespace TenseiM
             // Объекты сюда передаются готовыми снимками: после вызова их никто не меняет.
             saver = saver.ContinueWith(_ =>
             {
-                try
-                {
-                    string f = Path.Combine(dir, name), tmp = f + ".tmp";
-                    File.WriteAllText(tmp, new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(o), new UTF8Encoding(false));
-                    if (File.Exists(f)) File.Replace(tmp, f, null); else File.Move(tmp, f);
-                }
-                catch (Exception ex) { try { BeginInvoke((Action)(() => Toast("Не удалось сохранить " + name + ": " + ex.Message))); } catch { } }
+                string f = Path.Combine(dir, name), tmp = f + ".tmp"; bool twin = Twin.Contains(name);
+                for (int i = 0; ; i++)
+                    try
+                    {
+                        byte[] b = new UTF8Encoding(false).GetBytes(new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(o));
+                        using (var s = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None)) { s.Write(b, 0, b.Length); s.Flush(true); } // на диск сразу, чтобы обрыв питания не оставил пустой файл
+                        bool bad; lock (lost) bad = lost.Contains(name);
+                        if (bad && File.Exists(f)) { File.Move(f, f + ".bad-" + Stamp); Tidy(name + ".bad-*", 3); } // непрочитанный файл не затираем, а откладываем
+                        if (File.Exists(f)) File.Replace(tmp, f, twin ? f + ".bak" : null); else File.Move(tmp, f);
+                        lock (lost) lost.Remove(name); return;
+                    }
+                    catch (Exception ex)
+                    {
+                        if (i < 6 && (ex is IOException || ex is UnauthorizedAccessException)) { Thread.Sleep(250); continue; }
+                        try { BeginInvoke((Action)(() => Toast("Не удалось сохранить " + name + ": " + ex.Message))); } catch { } return;
+                    }
             }, TaskScheduler.Default);
+        }
+        void Tidy(string mask, int keep, string sub = "") { try { foreach (string x in Directory.GetFiles(Path.Combine(dir, sub), mask).OrderByDescending(x => x, StringComparer.Ordinal).Skip(keep)) File.Delete(x); } catch { } }
+
+        // ---------- запасные копии ----------
+        string CopyDir { get { return Path.Combine(dir, "copies"); } }
+        // Раз в день и перед каждой синхронизацией. Восстановление только добавляет недостающее, ничего не удаляя.
+        void KeepCopy(bool now)
+        {
+            try
+            {
+                string f = Path.Combine(dir, "bookmarks.json"); if (bookmarks.Count == 0 || !File.Exists(f)) return; Directory.CreateDirectory(CopyDir);
+                string last = Directory.GetFiles(CopyDir, "bookmarks-*.json").OrderBy(x => x, StringComparer.Ordinal).LastOrDefault();
+                if (last != null && (!now && Path.GetFileName(last).StartsWith("bookmarks-" + DateTime.Now.ToString("yyyyMMdd")) || File.ReadAllBytes(last).SequenceEqual(File.ReadAllBytes(f)))) return;
+                string st = Stamp; File.Copy(f, Path.Combine(CopyDir, "bookmarks-" + st + ".json"), true); string set = Path.Combine(dir, "settings.json"); if (File.Exists(set)) File.Copy(set, Path.Combine(CopyDir, "settings-" + st + ".json"), true);
+                Tidy("bookmarks-*.json", 10, "copies"); Tidy("settings-*.json", 10, "copies");
+            }
+            catch (Exception ex) { Fault("Копия закладок: " + ex.Message); }
+        }
+        async void SendCopies()
+        {
+            var l = await Task.Run(() =>
+            {
+                var res = new List<object>(); var files = new List<string>(); try { if (Directory.Exists(CopyDir)) files.AddRange(Directory.GetFiles(CopyDir, "bookmarks-*.json").OrderByDescending(x => x, StringComparer.Ordinal)); } catch { }
+                string old = Path.Combine(dir, "bookmarks-before-sync.json"); if (File.Exists(old)) files.Add(old);
+                foreach (string f in files) { var d = Take<List<Dictionary<string, object>>>(f); if (d == null || d.Count == 0) continue; res.Add(new { id = Path.GetFileName(f), n = d.Count, day = CopyAt(f) }); }
+                return res;
+            });
+            Post(new { t = "copies", list = l });
+        }
+        static string CopyAt(string f) { Match m = Regex.Match(f, @"-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)\d\d\.json$"); return m.Success ? m.Groups[3].Value + "." + m.Groups[2].Value + "." + m.Groups[1].Value + ", " + m.Groups[4].Value + ":" + m.Groups[5].Value : File.GetLastWriteTime(f).ToString("dd.MM.yyyy, HH:mm"); }
+        void TakeCopy(string id)
+        {
+            if (!Regex.IsMatch(id, @"^bookmarks-(\d{8}-\d{6}|before-sync)\.json$")) return; string f = id.Contains("before") ? Path.Combine(dir, id) : Path.Combine(CopyDir, id);
+            var d = Take<List<Dictionary<string, object>>>(f); if (d == null) { Toast("Копия не прочиталась"); return; }
+            var have = new HashSet<string>(bookmarks.Select(x => Str(x, "u", ""))); int n = 0; foreach (var b in d) { string u = Str(b, "u", ""); if (u != "" && have.Add(u)) { bookmarks.Add(b); n++; } }
+            if (n > 0) { Save("bookmarks.json", bookmarks.ToArray()); Post(new { t = "bookmarks", list = bookmarks }); }
+            Toast(n > 0 ? "Вернулось закладок: " + n : "Все закладки из этой копии уже на месте");
         }
 
         static string Str(Dictionary<string, object> d, string k, string def) { object o; return d != null && d.TryGetValue(k, out o) && o is string ? (string)o : def; }
