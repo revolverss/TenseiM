@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("2.14.0.0")]
+[assembly: AssemblyVersion("2.15.0.0")]
 
 namespace TenseiM
 {

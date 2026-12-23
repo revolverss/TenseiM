@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
@@ -84,11 +86,24 @@ namespace TenseiSetup
         }
     }
 
-    // Кольцо-логотип: дуга с тем же разрывом, что на значке. Оно же показывает ход установки.
+    // Знак TenseiM: берётся из значка самой программы, поэтому всегда совпадает с ним
+    static class Mark
+    {
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string n);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr LoadImage(IntPtr m, IntPtr id, uint kind, int w, int h, uint how);
+        [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr i);
+        public static BitmapSource Load()
+        {
+            IntPtr i = LoadImage(GetModuleHandle(null), new IntPtr(32512), 1, 256, 256, 0); if (i == IntPtr.Zero) return null;
+            try { BitmapSource b = Imaging.CreateBitmapSourceFromHIcon(i, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions()); b.Freeze(); return b; } finally { DestroyIcon(i); }
+        }
+    }
+
+    // Кольцо хода установки
     class Ring : FrameworkElement
     {
         static DependencyProperty P(string n, double v) { return DependencyProperty.Register(n, typeof(double), typeof(Ring), new FrameworkPropertyMetadata(v, FrameworkPropertyMetadataOptions.AffectsRender)); }
-        public static readonly DependencyProperty FromProperty = P("From", -50), SweepProperty = P("Sweep", 0), TrackProperty = P("Track", 0);
+        public static readonly DependencyProperty FromProperty = P("From", -90), SweepProperty = P("Sweep", 0), TrackProperty = P("Track", 0);
         public double Sweep { get { return (double)GetValue(SweepProperty); } set { SetValue(SweepProperty, value); } }
         public double Thick = 20;
         protected override void OnRender(DrawingContext d)

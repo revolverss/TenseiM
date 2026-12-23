@@ -29,7 +29,8 @@ namespace TenseiSetup
         readonly Grid room = new Grid { Width = W, Height = H, ClipToBounds = true }, scene = new Grid(), foot = new Grid { Height = 150 };
         readonly Image[] pics = new Image[2]; int top;
         readonly Canvas dust = new Canvas { IsHitTestVisible = false };
-        readonly Ring ring = new Ring { Width = 164, Height = 164 };
+        readonly Ring ring = new Ring { Width = 164, Height = 164, Opacity = 0 };
+        readonly Image mark = new Image { Width = 164, Height = 164, Opacity = 0, Source = Mark.Load(), RenderTransformOrigin = new Point(.5, .5), RenderTransform = new ScaleTransform(.86, .86) };
         readonly Ellipse wave = new Ellipse { Width = 164, Height = 164, StrokeThickness = 3, Opacity = 0 };
         readonly TextBlock pct = Look.Txt("", 38), head = Look.Txt("", 15.5, Look.Dim), warn = Look.Txt("", 13.5, Look.Bad);
         readonly TranslateTransform heroX = new TranslateTransform(), camera = new TranslateTransform(), panelX = new TranslateTransform(40, 0);
@@ -50,7 +51,7 @@ namespace TenseiSetup
             wave.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding { Source = Look.A }); wave.Stroke = Look.A; wave.RenderTransformOrigin = new Point(.5, .5); wave.RenderTransform = new ScaleTransform(1, 1);
             room.Children.Add(new Ellipse { Width = 760, Height = 560, HorizontalAlignment = HorizontalAlignment.Center, IsHitTestVisible = false, RenderTransform = heroX, Fill = new RadialGradientBrush(Color.FromArgb(120, 4, 7, 16), Color.FromArgb(0, 4, 7, 16)) });
             var core = new Grid { Height = 176 }; pct.HorizontalAlignment = HorizontalAlignment.Center; pct.VerticalAlignment = VerticalAlignment.Center; pct.FontWeight = FontWeights.Light; pct.Opacity = 0;
-            core.Children.Add(wave); core.Children.Add(ring); core.Children.Add(pct); hero.Children.Add(core); hero.Children.Add(Wordmark());
+            core.Children.Add(wave); core.Children.Add(ring); RenderOptions.SetBitmapScalingMode(mark, BitmapScalingMode.HighQuality); core.Children.Add(mark); core.Children.Add(pct); hero.Children.Add(core); hero.Children.Add(Wordmark());
             head.TextAlignment = TextAlignment.Center; head.LineHeight = 23; head.Margin = new Thickness(0, 18, 0, 0); head.MinHeight = 46; hero.Children.Add(head);
             foot.Margin = new Thickness(0, 14, 0, 0); hero.Children.Add(foot); hero.RenderTransform = heroX; hero.Margin = new Thickness(0, 26, 0, 0); room.Children.Add(hero);
             warn.TextAlignment = TextAlignment.Center; AutomationProperties.SetLiveSetting(warn, AutomationLiveSetting.Assertive); AutomationProperties.SetLiveSetting(head, AutomationLiveSetting.Polite);
@@ -99,7 +100,13 @@ namespace TenseiSetup
             }
         }
 
-        void Intro() { ring.To(Ring.SweepProperty, 300, 1500, 150); }
+        // В покое виден знак, во время работы на его месте кольцо с процентами
+        void Sign(bool on, int wait = 0)
+        {
+            mark.To(OpacityProperty, on ? 1 : 0, on ? 600 : 220, wait); foreach (var p in new[] { ScaleTransform.ScaleXProperty, ScaleTransform.ScaleYProperty }) ((ScaleTransform)mark.RenderTransform).To(p, on ? 1 : .86, on ? 900 : 260, wait);
+            ring.To(OpacityProperty, on ? 0 : 1, 260);
+        }
+        void Intro() { Sign(true, 150); }
         void Paint(Theme t)
         {
             if (t == Look.Now) return; Look.Set(t); BitmapImage p = Look.Pic(t.Pic); if (p == null) return;
@@ -116,7 +123,7 @@ namespace TenseiSetup
         // Кольцо догоняет настоящий ход работы, поэтому движется ровно даже при рывках диска
         async Task<Exception> Work(Action<Action<int>> job)
         {
-            busy = true; stop = false; target = 0; double shown = 0; pct.Text = "0%"; pct.To(OpacityProperty, 1, 250); ring.To(Ring.SweepProperty, 0, 260); ring.To(Ring.TrackProperty, 1, 260); ring.To(Ring.FromProperty, -90, 260); await Task.Delay(Look.Calm ? 1 : 280);
+            busy = true; stop = false; target = 0; double shown = 0; pct.Text = "0%"; pct.To(OpacityProperty, 1, 250); Sign(false); ring.To(Ring.SweepProperty, 0, 260); ring.To(Ring.TrackProperty, 1, 260); await Task.Delay(Look.Calm ? 1 : 280);
             ring.BeginAnimation(Ring.SweepProperty, null); ring.Sweep = 0;
             Exception bad = null; Task t = Task.Run(() => { try { job(v => target = v); } catch (Exception e) { bad = e; } });
             var clock = Stopwatch.StartNew(); double last = 0; bool locked = false;
@@ -134,7 +141,7 @@ namespace TenseiSetup
             pct.To(OpacityProperty, 0, 300); if (Look.Calm) return; var s = (ScaleTransform)wave.RenderTransform;
             wave.BeginAnimation(OpacityProperty, new DoubleAnimation(.9, 0, Look.Time(1100))); foreach (var p in new[] { ScaleTransform.ScaleXProperty, ScaleTransform.ScaleYProperty }) s.BeginAnimation(p, new DoubleAnimation(1, 3.4, Look.Time(1100)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
         }
-        void Rest() { pct.To(OpacityProperty, 0, 200); ring.To(Ring.TrackProperty, 0, 300); ring.To(Ring.FromProperty, -50, 500); ring.To(Ring.SweepProperty, 300, 700); }
+        void Rest() { pct.To(OpacityProperty, 0, 200); Sign(true, 120); }
         void Warn(string s) { warn.Text = s; warn.Visibility = s == "" ? Visibility.Collapsed : Visibility.Visible; }
         static string Why(Exception e) { return e is Halt ? e.Message : e is UnauthorizedAccessException ? "Windows не дал записать файлы в эту папку. Выбери другую или закрой программы, которые её используют." : e is IOException ? "Не получилось записать файлы: " + e.Message : e.Message; }
         static void Open(string what, string dir = null) { try { var i = new ProcessStartInfo(what) { UseShellExecute = true }; if (dir != null) i.WorkingDirectory = dir; Process.Start(i); } catch (Exception e) { MessageBox.Show(e.Message, "TenseiM"); } }
@@ -247,7 +254,7 @@ namespace TenseiSetup
             root = to; if (!string.Equals(folder.Text, to)) folder.Text = to; Fold(); Warn(""); Feet("work"); head.Text = "Собираю твой мир…"; bool d = desk.IsChecked == true, m2 = menu.IsChecked == true; string theme = Look.Now.Json;
             Exception bad = await Work(s => Engine.Install(to, d, m2, theme, src, s, () => stop));
             if (bad != null) { Rest(); if (bad is OperationCanceledException) { Greet(); head.Text = "Установка отменена, всё осталось как было."; } else { head.Text = "Установка не удалась, изменения отменены."; Warn(Why(bad)); } Feet("start"); return; }
-            Code = 0; was = to; Burst();
+            Code = 0; was = to; Burst(); Sign(true, 200);
             if (Engine.HasRuntime()) { head.Text = src == null ? "Готово. Твоя новая жизнь начинается здесь." : "Готово. Закладки, история и входы уже на месте."; Feet("end"); }
             else { head.Text = "TenseiM установлен, но в Windows нет движка WebView2.\nСкачай «Evergreen Bootstrapper» с сайта Microsoft и запусти браузер."; Feet("engine"); }
         }

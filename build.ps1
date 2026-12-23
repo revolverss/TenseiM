@@ -4,32 +4,6 @@ $r = $PSScriptRoot
 $out = "$r\app"
 New-Item -ItemType Directory -Force $out | Out-Null
 
-# Иконка: кольцо с градиентом
-Add-Type -AssemblyName System.Drawing
-$pngs = foreach ($s in 16, 24, 32, 48, 64, 128, 256) {
-    $b = New-Object Drawing.Bitmap $s, $s
-    $g = [Drawing.Graphics]::FromImage($b); $g.SmoothingMode = 'AntiAlias'
-    $w = [single]($s * 0.17); $p = [single]($s * 0.13)
-    $rect = New-Object Drawing.RectangleF 0, 0, $s, $s
-    $br = New-Object Drawing.Drawing2D.LinearGradientBrush $rect, ([Drawing.Color]::Black), ([Drawing.Color]::Black), 45
-    $cb = New-Object Drawing.Drawing2D.ColorBlend 3
-    $cb.Colors = [Drawing.Color[]]@([Drawing.ColorTranslator]::FromHtml('#ffb35c'), [Drawing.ColorTranslator]::FromHtml('#ff4f6d'), [Drawing.ColorTranslator]::FromHtml('#7a2cff'))
-    $cb.Positions = [single[]]@(0, 0.5, 1); $br.InterpolationColors = $cb
-    $pen = New-Object Drawing.Pen $br, $w; $pen.StartCap = 'Round'; $pen.EndCap = 'Round'
-    $g.DrawArc($pen, $p, $p, [single]($s - 2 * $p), [single]($s - 2 * $p), -50, 300)
-    $g.Dispose(); $m = New-Object IO.MemoryStream; $b.Save($m, 'Png'); $b.Dispose()
-    , @($s, $m.ToArray())
-}
-$ico = New-Object IO.MemoryStream; $bw = New-Object IO.BinaryWriter $ico
-$bw.Write([uint16]0); $bw.Write([uint16]1); $bw.Write([uint16]$pngs.Count)
-$off = 6 + 16 * $pngs.Count
-foreach ($x in $pngs) {
-    $d = [byte]($x[0] % 256); $bw.Write($d); $bw.Write($d); $bw.Write([uint16]0); $bw.Write([uint16]1); $bw.Write([uint16]32)
-    $bw.Write([uint32]$x[1].Length); $bw.Write([uint32]$off); $off += $x[1].Length
-}
-foreach ($x in $pngs) { $bw.Write([byte[]]$x[1]) }
-[IO.File]::WriteAllBytes("$r\src\icon.ico", $ico.ToArray())
-
 # Если браузер открыт, старый файл переименовываем: новая версия включится после перезапуска
 Get-ChildItem "$out\TenseiM.old*.exe" | Remove-Item -Force -ErrorAction SilentlyContinue
 if (Test-Path "$out\TenseiM.exe") { Move-Item "$out\TenseiM.exe" "$out\TenseiM.old$(Get-Random).exe" }
