@@ -31,7 +31,7 @@ const aboutSect = reset => [
   opt('Что-то не работает или есть вопрос?', 'Напиши в Telegram, тебе ответят: @aethronhelp_bot', btn('Написать', go('https://t.me/aethronhelp_bot'))),
   opt('Отчёт для поддержки', 'Версия, Windows и ошибки с момента запуска. Адресов сайтов, почты и паролей там нет.', btn('Скопировать', () => send('report'))),
   h('h3', { class: 'corph' }, brand('aethron'), 'AETHRON Corporation'),
-  product('tenseim', 'TenseiM', 'Браузер для Windows с темами и Game-режимом'), product('crowtone', 'Crowtone', 'Музыкальный плеер с медиатекой и плейлистами', 'https://electrontweaks.shop/crowtone'), product('fora', 'FORA Tweaks', 'Настройка Windows и игровые профили', 'https://electrontweaks.shop/electron-tweaks'),
+  product('tenseim', 'TenseiM', 'Браузер для Windows с темами и Game-режимом'), product('crowtone', 'Crowtone', 'Музыкальный плеер с медиатекой и плейлистами', 'https://crowtone.aethron.fun/'), product('fora', 'FORA Tweaks', 'Настройка Windows и игровые профили', 'https://fora-tweaks.aethron.fun/'),
   h('p', { class: 'sub gap' }, 'Браузер бесплатный. Ни профиль Crowtone, ни лицензия FORA PRO для него не нужны.')];
 let copies = null, copiesAt = 0;
 const copySect = () => { copies ||= []; if (Date.now() - copiesAt > 3000) { copiesAt = Date.now(); send('copies'); } return copies.length ? [h('h3', {}, 'Запасные копии закладок'), h('p', { class: 'sub' }, 'Раз в день, если закладки изменились, TenseiM делает их копию. И ещё одну перед тем, как включить синхронизацию. Хранится десять последних. Кнопка вернёт пропавшие закладки, а нынешние не тронет.'), ...copies.map(c => opt(c.day, plural(c.n, 'закладка', 'закладки', 'закладок'), twice('Вернуть', () => send('copyTake', { copy: c.id }))))] : []; };
