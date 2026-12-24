@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("2.21.0.0")]
+[assembly: AssemblyVersion("2.22.0.0")]
 
 namespace TenseiM
 {
@@ -142,7 +142,7 @@ namespace TenseiM
     class Tab
     {
         public int Id;
-        public string Url = "", Title = "", Fav = "";
+        public string Url = "", Title = "", Fav = "", CertOk = ""; // CertOk: сайт, сертификат которого движок подтвердил для открытой страницы
         public bool Loading, Pinned, Private, Muted, Audio, Ready, Asleep, Closed, Typed, Dock, Pip, Popup, Slim, Blocked; public string Home = "", Guard; // Typed: на странице есть недописанный текст, её не выгружаем
         public double Scroll; public int Paint;
         public WebView2 View;
@@ -1586,7 +1586,7 @@ namespace TenseiM
                     closed = closed.Count, pair = pairA == null ? null : new { a = pairA.Id, b = pairB.Id, k = pairK, on = Split },
                     list = tabs.Select(x => new
                     {
-                        id = x.Id, url = x.Url, title = x.Title, fav = x.Fav, loading = x.Loading, pinned = x.Pinned, priv = x.Private, bad = x.Url.StartsWith("https:") && badCert.Contains(FullHost(x.Url)),
+                        id = x.Id, url = x.Url, title = x.Title, fav = x.Fav, loading = x.Loading, pinned = x.Pinned, priv = x.Private, bad = x.Url.StartsWith("https:") && badCert.Contains(FullHost(x.Url)) && x.CertOk != FullHost(x.Url),
                         muted = x.Muted, audio = x.Audio, ready = x.Ready, asleep = x.Asleep,
                         pw = x == active ? PwCount(x) : 0, back = x.Core != null && x.Core.CanGoBack, fwd = x.Core != null && x.Core.CanGoForward
                     }).ToArray()

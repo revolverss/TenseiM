@@ -8,6 +8,7 @@ using System.Net;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -78,6 +79,41 @@ namespace TenseiM
 
         static string FullHost(string u) { Uri x; return Uri.TryCreate(u ?? "", UriKind.Absolute, out x) ? x.IdnHost.ToLowerInvariant() : ""; }
 
+        // Сайт с плохим сертификатом остаётся в badCert до закрытия браузера. Вкладка показывает замок, только если движок
+        // подтвердил исправный сертификат именно её страницы (Tab.CertOk). Другие вкладки, в том числе приватные, на это не влияют.
+        internal static void CertAgain(CoreWebView2 c, Func<HashSet<string>> marked, Action<string> said)
+        {
+            string ask = ""; ulong now = 0; int turn = 0;
+            c.NavigationStarting += (s, a) => { ask = ""; now = a.NavigationId; };
+            c.ContentLoading += (s, a) => said(""); // новая страница: прежнее подтверждение к ней не относится
+            c.GetDevToolsProtocolEventReceiver("Security.visibleSecurityStateChanged").DevToolsProtocolEventReceived += (s, a) =>
+            {
+                if (ask == "" || FullHost(c.Source) != ask) return;
+                bool ok = false;
+                try
+                {
+                    object v, state, cert, err; var all = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Deserialize<Dictionary<string, object>>(a.ParameterObjectAsJson);
+                    var x = all.TryGetValue("visibleSecurityState", out v) ? v as Dictionary<string, object> : null;
+                    var y = x != null && x.TryGetValue("certificateSecurityState", out cert) ? cert as Dictionary<string, object> : null;
+                    ok = y != null && x.TryGetValue("securityState", out state) && "secure".Equals(state) && !(y.TryGetValue("certificateNetworkError", out err) && !string.IsNullOrEmpty(err as string));
+                }
+                catch (Exception) { } // не поняли ответ: метка остаётся
+                said(ok ? ask : "");
+            };
+            c.NavigationCompleted += async (s, a) =>
+            {
+                string h = FullHost(c.Source); // конец прежней загрузки приходит и после начала новой, поэтому сверяем номер
+                if (a.NavigationId != now || !a.IsSuccess && a.HttpStatusCode == 0 || !c.Source.StartsWith("https:") || !marked().Contains(h)) return;
+                int my = ++turn; ask = h;
+                try
+                {
+                    await c.CallDevToolsProtocolMethodAsync("Security.disable", "{}"); await c.CallDevToolsProtocolMethodAsync("Security.enable", "{}");
+                    await Task.Delay(1500); if (my == turn) { ask = ""; await c.CallDevToolsProtocolMethodAsync("Security.disable", "{}"); }
+                }
+                catch (Exception) { } // вкладку закрыли
+            };
+        }
+
         void Protect(Tab t, CoreWebView2 c)
         {
             c.Settings.IsReputationCheckingRequired = true; // SmartScreen: предупреждения о поддельных и заражённых сайтах
@@ -90,7 +126,8 @@ namespace TenseiM
                 if (a.IsSuccess || a.HttpStatusCode > 0 || a.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled || a.WebErrorStatus == CoreWebView2WebErrorStatus.HostNameNotResolved || a.WebErrorStatus == CoreWebView2WebErrorStatus.Disconnected) { g.Over = true; upgrades.Remove(t); }
                 else AskPlain(t, g);
             };
-            c.ServerCertificateErrorDetected += (s, a) => { badCert.Add(FullHost(a.RequestUri)); Dirty(); };
+            c.ServerCertificateErrorDetected += (s, a) => { string h = FullHost(a.RequestUri); badCert.Add(h); foreach (Tab x in tabs) if (x.CertOk == h) x.CertOk = ""; Dirty(); };
+            CertAgain(c, () => badCert, h => { if (t.CertOk == h) return; t.CertOk = h; Dirty(); });
             c.LaunchingExternalUriScheme += (s, a) => { if (Safe.BadScheme(a.Uri)) { a.Cancel = true; Toast("Сайт пытался запустить опасную команду Windows. Остановлено"); } };
             c.PermissionRequested += (s, a) =>
             {
