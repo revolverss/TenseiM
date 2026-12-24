@@ -166,7 +166,7 @@ namespace TenseiM
             if (m.ContainsKey("app") || m.ContainsKey("theme")) throw new Exception("это тема или приложение, а не расширение");
             string[] perms = List(m, "permissions"), all = perms.Concat(List(m, "optional_permissions")).ToArray();
             c.Net = all.Any(x => x == "proxy" || x == "vpnProvider" || x == "privacy" || x == "management"); // такие могли бы увести сайты мимо встроенного VPN, поэтому при нём спят
-            m.Remove("update_url"); m["key"] = Convert.ToBase64String(key); // с ключом автора код расширения остаётся тем же, что в магазине
+            Calm(m); m.Remove("update_url"); m["key"] = Convert.ToBase64String(key); // с ключом автора код расширения остаётся тем же, что в магазине
             File.WriteAllText(mf, Js.Serialize(m));
 
             var hosts = Hosts(m);
@@ -178,6 +178,18 @@ namespace TenseiM
             var ic = Sub(m, "icons"); int px = 0, sz;
             if (ic != null) foreach (var x in ic) { string p = x.Value as string; if (p != null && int.TryParse(x.Key, out sz) && (px == 0 || (sz >= 48 ? px < 48 || sz < px : sz > px && px < 48))) { px = sz; c.Icon = p.TrimStart('/').Replace('/', '\\'); } }
             return c;
+        }
+        // Право «background» оставляет движок работать после закрытия браузера и вешает в трее его собственный значок. Остальным правам расширения это не мешает.
+        static bool Calm(Dictionary<string, object> m)
+        {
+            bool cut = false;
+            foreach (string k in new[] { "permissions", "optional_permissions" }) { string[] l = List(m, k); if (!l.Contains("background")) continue; m[k] = ((System.Collections.IEnumerable)m[k]).Cast<object>().Where(x => !"background".Equals(x)).ToArray(); cut = true; }
+            return cut;
+        }
+        // Расширения, поставленные до версии 2.24
+        public static bool Calm(string folder)
+        {
+            try { string f = Path.Combine(folder, "manifest.json"); var m = Js.Deserialize<Dictionary<string, object>>(File.ReadAllText(f)); if (!Calm(m)) return false; File.WriteAllText(f, Js.Serialize(m)); return true; } catch { return false; }
         }
         static string Cut(string s, int n) { s = Regex.Replace(s ?? "", @"[\p{C}\s]+", " ").Trim(); return s.Length > n ? s.Substring(0, n - 1) + "…" : s; }
         static string Inside(string p) { p = (p ?? "").TrimStart('/'); return Regex.IsMatch(p, @"^\w[\w./?=&#%+-]*$") && !p.Contains("..") ? p : ""; }

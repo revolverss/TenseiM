@@ -5994,3 +5994,19 @@ The background didn't download. Check your internet and pick the theme again.
 Пока включён встроенный VPN, спят: 
 Поки ввімкнено вбудований VPN, сплять: 
 Asleep while the built-in VPN is on: 
+
+Открыть TenseiM
+Відкрити TenseiM
+Open TenseiM
+
+Выход
+Вихід
+Exit
+
+Значок в трее
+Значок у треї
+Tray icon
+
+Живёт рядом с часами. Левой кнопкой открывает браузер, правой показывает меню.
+Живе поруч із годинником. Лівою кнопкою відкриває браузер, правою показує меню.
+It sits next to the clock. Left-click opens the browser, right-click shows a menu.

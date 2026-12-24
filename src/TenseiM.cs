@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("2.23.0.0")]
+[assembly: AssemblyVersion("2.24.0.0")]
 
 namespace TenseiM
 {
@@ -267,7 +267,7 @@ namespace TenseiM
 
                 CleanShots();
                 await MakeUi();
-                slow.Start(); guard.Start();
+                slow.Start(); guard.Start(); TrayShow();
             }
             catch (Exception ex)
             {
@@ -861,6 +861,13 @@ namespace TenseiM
         }
 
         bool CanUnload(Tab t) { return Quiet(t) && t.Asleep && !t.Pinned && !t.Private && !t.Typed; }
+        async Task SleepAll()
+        {
+            int n = 0, nap = 0, loud = 0;
+            foreach (Tab x in tabs.ToArray()) { bool slept = x.Asleep; await Sleep(x); if (CanUnload(x)) { Unload(x); n++; } else if (!slept && x.Asleep) nap++; else if (x != active && x.Audio) loud++; }
+            Toast(n + nap == 0 ? loud > 0 ? "Освобождать нечего: в фоне только вкладки со звуком" : "Освобождать нечего, фон и так спит" : "Память освобождена. " + (n > 0 ? "Убрано из памяти вкладок: " + n + (nap > 0 ? ", уснули: " + nap : "") : "Уснули вкладки: " + nap));
+        }
+
         void Unload(Tab t) { double y = t.Scroll; Drop(t); t.Scroll = y; t.Asleep = true; Dirty(); }
 
         // Сон освобождает мало памяти, почти всю отдаёт выгрузка. Поэтому несколько последних вкладок только спят
@@ -1055,10 +1062,10 @@ namespace TenseiM
                     case "sleep":
                         await Sleep(t);
                         if (!t.Asleep) Toast("Вкладка не уснула: " + (t.Audio ? "в ней играет звук" : t.Loading ? "она ещё открывается" : OnView(t) ? "она на экране" : t.Pip ? "её видео открыто поверх окон" : "сайт сейчас занят")); break;
-                    case "sleepAll":
-                        int n = 0, nap = 0, loud = 0;
-                        foreach (Tab x in tabs.ToArray()) { bool slept = x.Asleep; await Sleep(x); if (CanUnload(x)) { Unload(x); n++; } else if (!slept && x.Asleep) nap++; else if (x != active && x.Audio) loud++; }
-                        Toast(n + nap == 0 ? loud > 0 ? "Освобождать нечего: в фоне только вкладки со звуком" : "Освобождать нечего, фон и так спит" : "Память освобождена. " + (n > 0 ? "Убрано из памяти вкладок: " + n + (nap > 0 ? ", уснули: " + nap : "") : "Уснули вкладки: " + nap)); break;
+#if TEST
+                    case "trayTest": File.WriteAllText(Path.Combine(dir, "tray.txt"), TrayTest(Str(m, "shot", ""), (int)Num(m, "press", -1))); break;
+#endif
+                    case "sleepAll": await SleepAll(); break;
                     case "reborn": Reborn(); break;
                     case "open": Internal(Str(m, "page", "settings")); break;
                     case "nav":
@@ -1090,7 +1097,7 @@ namespace TenseiM
                                 x.Core.Settings.IsGeneralAutofillEnabled = Bool(settings, "autofill", true);
                                 if (x.Private) ApplyProfile(x.Core.Profile);
                             }
-                        Save("settings.json", settings);
+                        Save("settings.json", settings); TrayShow();
                         await ApplyShield();
                         break;
                     case "bookmark":
@@ -1540,7 +1547,7 @@ namespace TenseiM
             SaveAll(); if (uiReady) SyncClosing();
             Rectangle b = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
             Save("window.json", new { x = b.X, y = b.Y, w = b.Width, h = b.Height, max = WindowState == FormWindowState.Maximized });
-            uiReady = false; vpnRun++; if (tor != null) tor.Stop();
+            TrayGone(); uiReady = false; vpnRun++; if (tor != null) tor.Stop();
             try { saver.Wait(5000); } catch { }
             base.OnFormClosing(e);
         }
@@ -1850,7 +1857,7 @@ namespace TenseiM
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
         [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int s);
 
-        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int c);
+        [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
         public static bool Front(string key)
         {
             bool ok = false; EnumWindows((h, l) => { if (GetProp(h, key) == IntPtr.Zero) return true; ok = true; if (IsIconic(h)) ShowWindow(h, 9);

@@ -143,6 +143,7 @@ namespace TenseiM
                     string at = Path.Combine(ExtDir, x.Folder); var e = have.FirstOrDefault(y => y.Id == x.Id);
                     try
                     {
+                        if (Crx.Calm(at)) { x.At = ""; dirty = true; } // описание изменилось: движок должен прочитать его заново
                         if (e == null || x.At != at) { e = await p.AddBrowserExtensionAsync(at); if (e.Id != x.Id) { await e.RemoveAsync(); throw new Exception("не тот код"); } x.At = at; dirty = true; }
                         if (e.IsEnabled != Awake(x)) await e.EnableAsync(Awake(x));
                     }
