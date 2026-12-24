@@ -112,7 +112,7 @@ namespace TenseiM
             string dir = DirOf(main, id); if (dir == null || id == "main") throw new Exception("основной профиль удалить нельзя");
             if (IsOpen(dir)) throw new Exception("сначала закрой окно этого профиля");
             string old = Path.Combine(main, Home, "del-" + Guid.NewGuid().ToString("N").Substring(0, 8));
-            if (Directory.Exists(dir)) try { Directory.Move(dir, old); } catch (IOException) { throw new Exception("профиль ещё закрывается, подожди несколько секунд"); }
+            if (Directory.Exists(dir)) try { Directory.Move(dir, old); } catch (IOException) { throw new Exception("профиль ещё закрывается, подожди пару секунд"); }
             Change(main, (l, raw) => { l.RemoveAll(x => x.Id == id); if (S(raw, "last") == id) raw["last"] = "main"; });
             Sweep(main);
         }

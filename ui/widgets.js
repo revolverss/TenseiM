@@ -124,12 +124,12 @@ function widPop(e, n) { const r = e.getBoundingClientRect(), key = n === 1 ? 'wi
 let widSlot = 1;
 function widSect() {
   const key = widSlot === 1 ? 'wid' : 'wid2', again = () => drawSettings(false), slot = h('div', { class: 'seg gb' }, [[1, 'Первый'], [2, 'Второй']].map(([n, t]) => h('button', { type: 'button', class: 'g' + (widSlot === n ? ' on' : ''), 'aria-pressed': String(widSlot === n), onclick: () => { widSlot = n; again(); } }, t + ': ' + (WID[n === 1 ? S.wid : S.wid2]?.[0] || 'пусто').toLowerCase())));
-  return [opt('Какой виджет настроить', 'На главном экране помещается два, в разных углах. Нажатие на виджет там тоже открывает выбор.', slot),
+  return [opt('Какой виджет настроить', 'На главный экран помещаются два, в разных углах. Выбрать можно и там: просто нажми на виджет.', slot),
     h('h3', { class: 'gap' }, 'Часы'), widGrid(key, [...kinds(1), 'none'], again), h('h3', {}, 'Не только время'), widGrid(key, kinds(0), again),
-    seg(key + (widSlot === 1 ? 'Pos' : 'Pos'), 'Угол', 'Если виджет не помещается, он сам перейдёт в свободный угол.', WPOS), S[key] === 'focus' ? rng('focusMin', 'Длина таймера', '', 5, 90, 5, x => x + ' мин') : null,
+    seg(key + (widSlot === 1 ? 'Pos' : 'Pos'), 'Угол', 'Если виджету не хватает места, он сам переедет в свободный угол.', WPOS), S[key] === 'focus' ? rng('focusMin', 'Длина таймера', '', 5, 90, 5, x => x + ' мин') : null,
     h('h3', { class: 'gap' }, 'Оформление'), seg('widSkin', 'Подложка', '', { plain: 'Без неё', glass: 'Стекло', dark: 'Тёмная', line: 'Контур', glow: 'Сияние' }, true),
     seg('widColor', 'Цвет', '', { theme: 'Основной', second: 'Второй', grad: 'Градиент', white: 'Белый', own: 'Свой' }, true), S.widColor === 'own' ? opt('Свой цвет', '', h('div', { class: 'cols' }, h('input', { type: 'color', value: S.widOwn, 'aria-label': 'Свой цвет', oninput: e => set('widOwn', e.target.value, true), onchange: again }))) : null,
     seg('widFont', 'Шрифт', '', { theme: 'Как везде', ...Object.fromEntries(Object.entries(FONTS).map(([k, f]) => [k, f[0]])) }, true), rng('widSize', 'Размер', '', 70, 170, 5, pc),
     h('h3', { class: 'gap' }, 'Движение'), seg('widFx', 'Как меняются цифры', '', Object.fromEntries(Object.entries(FX).map(([k, f]) => [k, f[0]])), true), opt('Посмотреть', '', btn('Показать смену цифр', () => { document.querySelectorAll('.wbox time, .wbox time b, .wbox p').forEach(e => { if (e.val !== undefined && e.offsetWidth) { const t = e.val; e.val = null; dig(e, t); } }); })),
-    sw('widLive', 'Живое движение', 'Волны, цветок, радар и другие виджеты плавно двигаются. Замирают, когда окно не активно.'), sw('widSec', 'Показывать секунды', ''), sw('widDate', 'Показывать дату', '')];
+    sw('widLive', 'Живое движение', 'Волны, цветок, радар и другие плавно двигаются. Когда ты в другом окне, они замирают.'), sw('widSec', 'Показывать секунды', ''), sw('widDate', 'Показывать дату', '')];
 }

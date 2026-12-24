@@ -10,7 +10,7 @@ function drawVpn() {
   bVpn.title = s === 'on' ? 'VPN включён: ' + land(vpnS.real) : s === 'wait' ? vpnS.step < 0 ? 'VPN выключается' : 'VPN подключается' : s === 'error' ? 'VPN не подключился' : 'VPN выключен'; bVpn.setAttribute('aria-label', bVpn.title);
 }
 function vpnTap() { vpnPage = 'main'; vpnFind = ''; if (openPop('vpn', under(bVpn, popW()), popW(), [h('div', { id: 'vpnBox' })], 'vpn-pop')) { bVpn.classList.add('on'); vpnFill(); } }
-const vpnStepText = () => vpnS.step >= 100 || vpnS.step < 0 ? 'Несколько секунд' : (vpnS.step || 0) + '%. Первый раз это может занять до минуты';
+const vpnStepText = () => vpnS.step >= 100 || vpnS.step < 0 ? 'Несколько секунд' : (vpnS.step || 0) + '%. В первый раз может уйти до минуты';
 const flag = cc => h('i', { class: 'land' }, cc ? cc.toUpperCase() : icon('open'));
 function vpnFill() {
   const b = $('vpnBox'); if (!b) return; const s = vpnS.state;
@@ -21,14 +21,14 @@ function vpnFill() {
   vpnFill.last = same;
   const say = s === 'on' ? ['VPN включён', 'Сайты видят: ' + land(vpnS.real) + (vpnS.ip ? ', ' + vpnS.ip : '') + (vpnS.cc && vpnS.real !== vpnS.cc ? '. Свободного сервера в выбранной стране не нашлось' : '')]
     : s === 'wait' ? [vpnS.step < 0 ? 'Выключаю…' : vpnS.step >= 100 ? 'Меняю адрес…' : 'Подключаюсь…', vpnStepText()]
-    : s === 'error' ? ['Не получилось', vpnS.error[0].toUpperCase() + vpnS.error.slice(1).replace(/\.$/, '') + '.' + (vpnS.live ? ' Сайты закрыты, чтобы не показать твой настоящий адрес.' : '')] : ['VPN выключен', 'Сайты видят твой настоящий адрес'];
+    : s === 'error' ? ['Не получилось', vpnS.error[0].toUpperCase() + vpnS.error.slice(1).replace(/\.$/, '') + '.' + (vpnS.live ? ' Сайты пока закрыты, чтобы никто не увидел твой настоящий адрес.' : '')] : ['VPN выключен', 'Сайты видят твой настоящий адрес'];
   const big = h('button', { type: 'button', class: 'vpn-go', 'data-vpn': s, 'aria-label': s === 'off' || s === 'error' ? 'Включить VPN' : 'Выключить VPN', 'aria-pressed': String(s === 'on'), onclick: () => send(s === 'off' || s === 'error' ? 'vpnOn' : 'vpnOff', { cc: vpnS.cc }) }, icon('power'));
   big.style.setProperty('--p', s === 'on' ? 100 : s === 'wait' ? Math.max(6, vpnS.step || 0) : 0);
   b.replaceChildren(...[big, h('b', { role: 'status' }, say[0]), h('p', { class: 'sub' + (s === 'error' ? ' err' : '') }, say[1]),
     h('button', { type: 'button', class: 'vpn-row g', onclick: () => { vpnPage = 'list'; vpnFill(); } }, flag(vpnS.cc), h('span', {}, h('small', {}, 'Страна'), land(vpnS.cc)), icon('fwd')),
     s === 'on' ? h('div', { class: 'btns' }, btn('Новый адрес', () => send('vpnCc', { cc: vpnS.cc })), btn('Обновить страницу', () => { closePop(); send('reload'); })) : null,
     s === 'error' && vpnS.live ? btn('Выключить VPN', () => send('vpnOff')) : null,
-    h('p', { class: 'sub vpn-tip' }, 'Бесплатно, через сеть Tor. Медленнее обычного, некоторые сайты просят проверку или не пускают. Защищён только браузер.')].filter(Boolean));
+    h('p', { class: 'sub vpn-tip' }, 'Бесплатно, через сеть Tor. Сайты открываются медленнее, а некоторые просят проверку или не пускают. Защищён только браузер, не весь компьютер.')].filter(Boolean));
   sendLayout();
 }
 function vpnLands(b) {

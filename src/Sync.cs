@@ -227,7 +227,7 @@ namespace TenseiM
             if (!Directory.Exists(Path.GetDirectoryName(to)))
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(to));
-                File.WriteAllText(Path.Combine(Path.GetDirectoryName(to), "Что это.txt"), "Здесь браузер TenseiM хранит зашифрованные закладки, историю и настройки, чтобы они совпадали на твоих компьютерах.\r\nУ каждого компьютера свой файл. Без секретной фразы или пароля их не прочитать.\r\nУдалить папку можно, если синхронизация больше не нужна: на самих компьютерах всё останется.\r\n", new UTF8Encoding(true));
+                File.WriteAllText(Path.Combine(Path.GetDirectoryName(to), "Что это.txt"), "Здесь TenseiM хранит твои закладки, историю и настройки в зашифрованном виде, чтобы они были одинаковыми на всех твоих компьютерах.\r\nУ каждого компьютера свой файл. Без секретной фразы или пароля его не открыть.\r\nЕсли синхронизация больше не нужна, папку можно удалить: на самих компьютерах всё останется.\r\n", new UTF8Encoding(true));
             }
             for (int i = 0; ; i++) try { using (var s = new FileStream(to, FileMode.OpenOrCreate, FileAccess.Write, FileShare.Read)) { s.Write(data, 0, data.Length); s.SetLength(data.Length); } return; } catch (IOException) { if (i == 3) throw; Thread.Sleep(250); }
         }
@@ -491,9 +491,9 @@ namespace TenseiM
                     }
                     if (key == null && !anew)
                     {
-                        if (wait) throw new OtherSync("облако ещё скачивает сюда данные TenseiM. Подожди минуту и нажми ещё раз");
+                        if (wait) throw new OtherSync("облако ещё качает сюда данные TenseiM. Подожди минуту и нажми снова");
                         if (join && any) throw new Exception(phrase.StartsWith("acc:") ? "почта или пароль не подошли к данным в этой папке" : "фраза не подошла. Проверь её и папку");
-                        if (join) throw new OtherSync("в этой папке нет данных TenseiM. Если на другом компьютере они есть, подожди, пока облако их скачает. Если это первый компьютер, начни отсюда");
+                        if (join) throw new OtherSync("в этой папке нет данных TenseiM. Если они есть на другом компьютере, подожди, пока облако их скачает. А если это первый компьютер, начни отсюда");
                         if (any) throw new OtherSync("в этой папке уже есть синхронизация TenseiM с другим паролем или фразой. Если это твой второй компьютер, введи те же, что на первом");
                     }
                     if (key == null) { salt = Vault.Rnd(16); rounds = Vault.Rounds; key = Vault.Key(phrase, salt, rounds); }

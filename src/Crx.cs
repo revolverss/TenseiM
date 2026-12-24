@@ -136,8 +136,8 @@ namespace TenseiM
             var Strong = StrongWords(); string[] perms = List(m, "permissions"), bad = perms.Where(Strong.ContainsKey).ToArray(), later = List(m, "optional_permissions").Where(x => Strong.ContainsKey(x) && !bad.Contains(x)).ToArray(); warn = "";
             Func<string, string> big = s => char.ToUpper(s[0]) + s.Substring(1);
             can = bad.Select(x => big(Strong[x])).Concat(later.Select(x => "Позже попросить: " + Strong[x])).Distinct().Concat(Said.Where(x => perms.Contains(x[0])).Select(x => x[1])).ToArray();
-            if (perms.Contains("userScripts")) warn = "Скрипты в нём не заработают: движок браузера не даёт включить пользовательские скрипты. Tampermonkey и похожие менеджеры скриптов здесь бесполезны.";
-            else if (perms.Contains("activeTab") && !Hosts(m).Any()) warn = "Ему нужен доступ к странице по щелчку на значок. Движок браузера такого не умеет, поэтому расширение может не работать.";
+            if (perms.Contains("userScripts")) warn = "Скрипты в нём работать не будут: движок браузера не даёт их включить. Tampermonkey и похожие расширения здесь, к сожалению, бесполезны.";
+            else if (perms.Contains("activeTab") && !Hosts(m).Any()) warn = "Ему нужно заглядывать на страницу, когда нажимаешь на значок. Движок браузера так не умеет, поэтому расширение может не заработать.";
             if (bad.Length > 0) warn = ("Просит много власти над браузером: " + string.Join("; ", bad.Select(x => Strong[x]).Distinct()) + ". Ставь, только если доверяешь автору. " + warn).Trim();
         }
         public static void Retell(string folder, ref string[] can, ref string warn)

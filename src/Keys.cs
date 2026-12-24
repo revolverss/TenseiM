@@ -271,13 +271,13 @@ document.addEventListener('click',e=>{if(!e.isTrusted)return;const b=e.composedP
                 else if (cmd == "pwFill")
                 {
                     if (t == null || t.Core == null || PassBook.Site(FullHost(t.Core.Source)) != r.Host || !r.Plain && !t.Core.Source.StartsWith("https:")) return;
-                    int n = await PwInto(t.Core, await PwWorld(t.Core), new Uri(t.Core.Source).GetLeftPart(UriPartial.Authority), r, true); if (n == 0) Toast("На этой странице нет полей для входа"); else if (n < 0) Toast("Этот пароль не читается: его сохранили под другой учётной записью Windows");
+                    int n = await PwInto(t.Core, await PwWorld(t.Core), new Uri(t.Core.Source).GetLeftPart(UriPartial.Authority), r, true); if (n == 0) Toast("На этой странице нет полей для входа"); else if (n < 0) Toast("Этот пароль не открыть: его сохранили под другой учётной записью Windows");
                 }
                 else if (cmd == "pwShow")
                 {
                     if (!await Human.Ok(Handle, act == "copy" ? "Скопировать пароль" : "Показать пароль", false)) return;
-                    string p = PassBook.Safely(r); if (p == null) { Toast("Этот пароль не читается: его сохранили под другой учётной записью Windows"); return; }
-                    if (act == "copy") { CopyOnce(p); Toast("Пароль скопирован. Через минуту он исчезнет из буфера"); } else Post(new { t = "pwOne", id = r.Id, pass = p, edit = act == "edit" });
+                    string p = PassBook.Safely(r); if (p == null) { Toast("Этот пароль не открыть: его сохранили под другой учётной записью Windows"); return; }
+                    if (act == "copy") { CopyOnce(p); Toast("Пароль скопирован. Через минуту он сам сотрётся из буфера"); } else Post(new { t = "pwOne", id = r.Id, pass = p, edit = act == "edit" });
                 }
                 else if (cmd == "pwSave")
                 {
@@ -294,7 +294,7 @@ document.addEventListener('click',e=>{if(!e.isTrusted)return;const b=e.composedP
                     using (var d = new OpenFileDialog { Filter = "Таблица с паролями|*.csv", Title = "Файл с паролями из другого браузера" })
                     {
                         if (d.ShowDialog(this) != DialogResult.OK) return; if (new FileInfo(d.FileName).Length > 20 << 20) { Post(new { t = "pwNo", text = "Это не файл с паролями" }); return; }
-                        int[] n = vault.Import(File.ReadAllText(d.FileName), Now()); if (n == null) { Post(new { t = "pwNo", text = "Это не файл с паролями: в нём нет столбцов с адресом и паролем" }); return; }
+                        int[] n = vault.Import(File.ReadAllText(d.FileName), Now()); if (n == null) { Post(new { t = "pwNo", text = "Это не файл с паролями: не вижу в нём столбцов с адресом и паролем" }); return; }
                         if (n[0] > 0) vault.Save(false); csvFile = d.FileName; Post(new { t = "pwIn", add = n[0], had = n[1], bad = n[2], name = Path.GetFileName(d.FileName) }); PwList();
                     }
                 }
@@ -302,7 +302,7 @@ document.addEventListener('click',e=>{if(!e.isTrusted)return;const b=e.composedP
                 else if (cmd == "pwOut")
                 {
                     if (!await Human.Ok(Handle, "Выгрузить пароли в файл", true)) return;
-                    using (var d = new SaveFileDialog { Filter = "Таблица с паролями|*.csv", FileName = "TenseiM passwords.csv", Title = "Куда сохранить пароли" }) if (d.ShowDialog(this) == DialogResult.OK) { File.WriteAllText(d.FileName, vault.Export(), new UTF8Encoding(false)); Toast("Готово. В этом файле пароли видны всем, удали его после переноса"); }
+                    using (var d = new SaveFileDialog { Filter = "Таблица с паролями|*.csv", FileName = "TenseiM passwords.csv", Title = "Куда сохранить пароли" }) if (d.ShowDialog(this) == DialogResult.OK) { File.WriteAllText(d.FileName, vault.Export(), new UTF8Encoding(false)); Toast("Готово. В этом файле пароли видны всем, так что удали его, когда перенесёшь"); }
                 }
             }
             catch (Exception ex) { Toast("Не получилось с паролями: " + ex.Message); }
@@ -350,7 +350,7 @@ document.addEventListener('click',e=>{if(!e.isTrusted)return;const b=e.composedP
             if (words != "") { if (words.Length > 4500) words = words.Substring(0, 4500); go += "?sl=auto&tl=" + Lang.Code + "&op=translate&text=" + Uri.EscapeDataString(words); }
             else
             {
-                if (t == null || t.Core == null || !Regex.IsMatch(t.Url, "^https?://") || Safe.Local(t.Url)) { Toast("Эту страницу перевести нельзя: переводчику доступны только сайты из интернета"); return; }
+                if (t == null || t.Core == null || !Regex.IsMatch(t.Url, "^https?://") || Safe.Local(t.Url)) { Toast("Эту страницу не перевести: переводчик видит только сайты из интернета"); return; }
                 if (FullHost(t.Url).EndsWith(".translate.goog")) { Toast("Страница уже переведена"); return; }
                 go += "translate?sl=auto&tl=" + Lang.Code + "&hl=" + Lang.Code + "&u=" + Uri.EscapeDataString(t.Url);
             }

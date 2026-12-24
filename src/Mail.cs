@@ -36,7 +36,7 @@ namespace TenseiM
                 byte[] b = Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(body)); q.ContentLength = b.Length; using (Stream s = q.GetRequestStream()) s.Write(b, 0, b.Length);
                 using (WebResponse r = q.GetResponse()) using (var s = new StreamReader(r.GetResponseStream(), Encoding.UTF8)) { char[] c = new char[16384]; int n = s.ReadBlock(c, 0, c.Length); return new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(new string(c, 0, n)); }
             }
-            catch (Exception) { throw new Exception("Нет связи с почтовым сервисом. Проверь интернет и попробуй ещё раз"); }
+            catch (Exception) { throw new Exception("Почтовый сервис не отвечает. Проверь интернет и попробуй ещё раз"); }
         }
         static string S(Dictionary<string, object> d, string k) { object o; return d != null && d.TryGetValue(k, out o) ? o as string ?? "" : ""; }
 
@@ -48,7 +48,7 @@ namespace TenseiM
         public static string Start(string mail, bool reg)
         {
             var r = Ask(new { action = "start", app = "tenseim", email = mail, register = reg }); string e = S(r, "error"), t = S(r, "ticket");
-            if (e == "invalid") throw new Exception("Проверь адрес почты"); if (e == "limit") throw new Exception("На сегодня писем больше нет. Попробуй завтра"); if (e == "wait") throw new Exception("Письмо уже отправлено. Новое можно запросить через минуту");
+            if (e == "invalid") throw new Exception("Проверь адрес почты"); if (e == "limit") throw new Exception("На сегодня письма закончились. Попробуй завтра"); if (e == "wait") throw new Exception("Письмо уже ушло. Новое можно попросить через минуту");
             if (!Regex.IsMatch(t, "^[a-f0-9]{64}$")) throw new Exception("Письмо не отправилось. Попробуй ещё раз позже"); return t;
         }
         // Пусто: код верный. Иначе текст ошибки, dead: этот код больше не сработает
@@ -56,8 +56,8 @@ namespace TenseiM
         {
             var r = Ask(new { action = "verify", ticket = ticket, code = code }); object ok, left; dead = false;
             if (r != null && r.TryGetValue("ok", out ok) && ok is bool && (bool)ok) return "";
-            string e = S(r, "error"); if (e == "expired") { dead = true; return "Код больше не действует. Запроси новый"; } if (e != "wrong") return "Код не проверился. Попробуй ещё раз";
-            int n = r.TryGetValue("left", out left) && left is int ? (int)left : 0; if (n <= 0) { dead = true; return "Попытки закончились. Запроси новый код"; } return "Код не подошёл. Осталось попыток: " + n;
+            string e = S(r, "error"); if (e == "expired") { dead = true; return "Код больше не действует. Попроси новый"; } if (e != "wrong") return "Не получилось проверить код. Попробуй ещё раз";
+            int n = r.TryGetValue("left", out left) && left is int ? (int)left : 0; if (n <= 0) { dead = true; return "Попытки кончились. Попроси новый код"; } return "Код не подошёл. Осталось попыток: " + n;
         }
     }
 
@@ -81,7 +81,7 @@ namespace TenseiM
                 if (cmd == "accStart" && (accStep == "form"))
                 {
                     string mail = Mail.Address(Str(m, "mail", "")), pass = Str(m, "password", ""); bool reg = Bool(m, "reg", false);
-                    if (pass.Length > 128 || pass.Length < (reg ? 10 : 1)) throw new Exception(reg ? "Нужен пароль от 10 знаков" : "Введи пароль");
+                    if (pass.Length > 128 || pass.Length < (reg ? 10 : 1)) throw new Exception(reg ? "В пароле должно быть хотя бы 10 знаков" : "Введи пароль");
                     accBusy = true; PostAcc(); string t = await Task.Run(() => Mail.Start(mail, reg)); if (run != accRun) return;
                     accWait = mail; accSecret = AccPhrase(mail, pass); accReg = reg; Sent(t);
                 }
@@ -89,7 +89,7 @@ namespace TenseiM
                 else if (cmd == "accCode" && accStep == "code" && !accDead)
                 {
                     string code = Regex.Replace(Str(m, "code", ""), @"\D", ""), tk = accTicket; if (code.Length != 6) throw new Exception("В коде шесть цифр");
-                    if (Ms() > accUntil) { accDead = true; throw new Exception("Код больше не действует. Запроси новый"); }
+                    if (Ms() > accUntil) { accDead = true; throw new Exception("Код больше не действует. Попроси новый"); }
                     accBusy = true; PostAcc(); bool dead = false; string e = await Task.Run(() => Mail.Check(tk, code, out dead)); if (run != accRun) return;
                     if (e != "") { accDead = dead; throw new Exception(e); }
                     accMail = accWait; accPhrase = accSecret; accSecret = accTicket = null; accStep = "folder"; SaveAcc(); SyncCommand("sync", m);

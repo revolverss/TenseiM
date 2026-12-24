@@ -241,7 +241,7 @@ namespace TenseiM
                 }
                 catch (Exception ex) { bad.Add(x.Name + ": " + ex.Message); }
             }
-            ExtSay((done > 0 ? "Обновлено: " + done + "." : extNew != null || bad.Count > 0 ? "" : "Все расширения последней версии.") + (bad.Count > 0 ? " Не получилось: " + string.Join("; ", bad) : "") + (extNew != null ? " «" + extNew.Name + "» просит новые права." : ""));
+            ExtSay((done > 0 ? "Обновлено: " + done + "." : extNew != null || bad.Count > 0 ? "" : "Все расширения и так свежие.") + (bad.Count > 0 ? " Не получилось: " + string.Join("; ", bad) : "") + (extNew != null ? " «" + extNew.Name + "» просит новые права." : ""));
         }
 
         // ---------- окошко расширения ----------

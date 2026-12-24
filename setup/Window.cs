@@ -144,7 +144,7 @@ namespace TenseiSetup
         }
         void Rest() { pct.To(OpacityProperty, 0, 200); Sign(true, 120); }
         void Warn(string s) { warn.Text = s; warn.Visibility = s == "" ? Visibility.Collapsed : Visibility.Visible; }
-        static string Why(Exception e) { return e is Halt ? e.Message : e is UnauthorizedAccessException ? "Windows не дал записать файлы в эту папку. Выбери другую или закрой программы, которые её используют." : e is IOException ? "Не получилось записать файлы: " + e.Message : e.Message; }
+        static string Why(Exception e) { return e is Halt ? e.Message : e is UnauthorizedAccessException ? "Windows не даёт записать файлы в эту папку. Выбери другую или закрой программы, которые её держат." : e is IOException ? "Не получилось записать файлы: " + e.Message : e.Message; }
         static void Open(string what, string dir = null) { try { var i = new ProcessStartInfo(what) { UseShellExecute = true }; if (dir != null) i.WorkingDirectory = dir; Process.Start(i); } catch (Exception e) { MessageBox.Show(e.Message, "TenseiM"); } }
 
 #if GONE
@@ -161,13 +161,13 @@ namespace TenseiSetup
         bool Back() { return false; }
         async void Go()
         {
-            if (busy) return; if (Engine.Running(root)) { Warn("Браузер сейчас открыт. Закрой его и нажми ещё раз."); return; }
+            if (busy) return; if (Engine.Running(root)) { Warn("Браузер ещё открыт. Закрой его и нажми снова."); return; }
             bool all = data.IsChecked == true;
 #if !TEST
-            if (all && MessageBox.Show(this, "Закладки, история, сохранённые входы и настройки будут стёрты. Вернуть их не получится.\n\nСтереть?", "TenseiM", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            if (all && MessageBox.Show(this, "Закладки, история, входы на сайты и настройки сотрутся. Вернуть их не получится.\n\nСтереть?", "TenseiM", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
 #endif
             Warn(""); Feet("work"); head.Text = "Удаляю файлы…"; Exception e = await Work(s => Engine.Uninstall(root, all, s));
-            if (e != null) { Rest(); head.Text = "Удалить получилось не всё"; Warn(Why(e)); Feet("ask"); return; }
+            if (e != null) { Rest(); head.Text = "Удалилось не всё"; Warn(Why(e)); Feet("ask"); return; }
             finished = true; Code = 0; Burst(); ring.To(Ring.SweepProperty, 0, 900, 200); ring.To(Ring.TrackProperty, 0, 900, 200);
             head.Text = "TenseiM удалён." + (all || !Directory.Exists(IOPath.Combine(root, "profile")) ? "" : " Закладки и настройки остались в папке " + root); Feet("end");
         }
@@ -188,8 +188,8 @@ namespace TenseiSetup
         {
             Warn(""); Version v = was == null ? null : Engine.VersionIn(was); string mine = Engine.Short(Engine.Mine);
             if (v == null) { head.Text = From != null ? "Нашёл твой прежний TenseiM. Закладки, история\nи входы на сайты перейдут в новый." : "Браузер, который перерождается под тебя.\nВерсия " + mine; go.Text = "Установить"; }
-            else if (v > Engine.Mine) { head.Text = "У тебя уже стоит версия " + Engine.Short(v) + ", она новее этой.\nУстанавливать ничего не нужно."; go.Text = "Запустить"; side.Visibility = Visibility.Collapsed; }
-            else { head.Text = (v == Engine.Mine ? "Версия " + mine + " уже установлена, можно поставить её заново." : "Обновлю версию " + Engine.Short(v) + " до " + mine + ".") + "\nЗакладки и настройки останутся."; go.Text = v == Engine.Mine ? "Переустановить" : "Обновить"; }
+            else if (v > Engine.Mine) { head.Text = "У тебя уже стоит версия " + Engine.Short(v) + ", она новее этой.\nСтавить ничего не нужно."; go.Text = "Запустить"; side.Visibility = Visibility.Collapsed; }
+            else { head.Text = (v == Engine.Mine ? "Версия " + mine + " уже стоит. Можно поставить её заново." : "Обновлю версию " + Engine.Short(v) + " до " + mine + ".") + "\nЗакладки и настройки останутся."; go.Text = v == Engine.Mine ? "Переустановить" : "Обновить"; }
         }
         string From { get { return from != null && carry.IsChecked == true ? from : null; } }
         // Прежние данные: сами включаем перенос, только если в выбранной папке ещё пусто
@@ -214,7 +214,7 @@ namespace TenseiSetup
             panel.Children.Add(new Plate { Fill = Look.Panel, Line = Look.Edge, Round = 22 }); var s = new StackPanel { Margin = new Thickness(26, 22, 26, 22) }; panel.Children.Add(s);
             themes = new StackPanel(); var cap = new DockPanel(); themeName = Look.Txt(Look.Now.Name, 13, Look.A); DockPanel.SetDock(themeName, Dock.Right); themeName.VerticalAlignment = VerticalAlignment.Bottom; cap.Children.Add(themeName); cap.Children.Add(Look.Txt("С какой темой начать", 16, null, true)); themes.Children.Add(cap);
             var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 4, Margin = new Thickness(0, 12, -8, 0) }; foreach (Theme t in Look.All) { Theme x = t; grid.Children.Add(new Tile(x, () => { Paint(x); themeName.Text = x.Name + (x.Game ? " · Game" : ""); })); } themes.Children.Add(grid);
-            themes.Children.Add(Look.Txt("Потом её можно сменить в настройках браузера.", 12, Look.Dim)); s.Children.Add(themes);
+            themes.Children.Add(Look.Txt("Потом её легко сменить в настройках.", 12, Look.Dim)); s.Children.Add(themes);
             var fl = Look.Txt("Папка", 16, null, true); fl.Margin = new Thickness(0, 18, 0, 10); s.Children.Add(fl);
             var row = new DockPanel { Height = 40 }; var br = new Btn("Обзор", false, 84, 40, Browse) { Margin = new Thickness(8, 0, 0, 0) }; DockPanel.SetDock(br, Dock.Right); row.Children.Add(br);
             var box = new Grid(); var bg = new Plate { Fill = Look.Soft, Line = Look.Edge, Round = 12 }; folder = new TextBox { Text = root, Background = Look.None, BorderThickness = new Thickness(0), Foreground = Look.Ink, CaretBrush = Look.Ink, FontSize = 13, Padding = new Thickness(10, 0, 10, 0), VerticalContentAlignment = VerticalAlignment.Center, FocusVisualStyle = null }; AutomationProperties.SetName(folder, "Папка для установки");
@@ -230,7 +230,7 @@ namespace TenseiSetup
         }
         void Tune()
         {
-            tuned = true; Feet("tune"); head.Text = was == null ? "Настрой всё до первого запуска." : "Закладки и настройки останутся."; heroX.To(TranslateTransform.XProperty, -230, 520);
+            tuned = true; Feet("tune"); head.Text = was == null ? "Настрой всё под себя ещё до первого запуска." : "Закладки и настройки останутся."; heroX.To(TranslateTransform.XProperty, -230, 520);
             panel.Visibility = Visibility.Visible; panel.To(OpacityProperty, 1, 320, 120); panelX.To(TranslateTransform.XProperty, 0, 520, 60);
         }
         void Fold() { if (!tuned) return; tuned = false; heroX.To(TranslateTransform.XProperty, 0, 520); panel.To(OpacityProperty, 0, 200, 0, () => { if (!tuned) panel.Visibility = Visibility.Collapsed; }); panelX.To(TranslateTransform.XProperty, 40, 320); }
@@ -249,12 +249,12 @@ namespace TenseiSetup
             if (go.Text == "Запустить") { Open(IOPath.Combine(was, "TenseiM.exe"), was); Close(); return; }
             string to; try { to = Engine.Folder(folder.Text); } catch (Halt e) { say(e.Message); if (!panelOn) { Tune(); slip.Text = e.Message; } return; }
             Version there = Engine.VersionIn(to); if (there != null && there > Engine.Mine) { say("В этой папке уже стоит версия новее."); return; }
-            if (Engine.Running(to)) { say("Браузер сейчас открыт. Закрой его и нажми ещё раз."); return; }
+            if (Engine.Running(to)) { say("Браузер ещё открыт. Закрой его и нажми снова."); return; }
             string src = From; if (src != null && string.Equals(src, to, StringComparison.OrdinalIgnoreCase)) src = null;
-            if (src != null && Engine.Running(src)) { say("Прежний TenseiM сейчас открыт. Закрой его и нажми ещё раз."); return; }
+            if (src != null && Engine.Running(src)) { say("Прежний TenseiM ещё открыт. Закрой его и нажми снова."); return; }
             root = to; if (!string.Equals(folder.Text, to)) folder.Text = to; Fold(); Warn(""); Feet("work"); head.Text = "Собираю твой мир…"; bool d = desk.IsChecked == true, m2 = menu.IsChecked == true; string theme = Look.Now.Json;
             Exception bad = await Work(s => Engine.Install(to, d, m2, theme, src, s, () => stop));
-            if (bad != null) { Rest(); if (bad is OperationCanceledException) { Greet(); head.Text = "Установка отменена, всё осталось как было."; } else { head.Text = "Установка не удалась, изменения отменены."; Warn(Why(bad)); } Feet("start"); return; }
+            if (bad != null) { Rest(); if (bad is OperationCanceledException) { Greet(); head.Text = "Установку отменил, всё осталось как было."; } else { head.Text = "Установить не получилось, вернул всё как было."; Warn(Why(bad)); } Feet("start"); return; }
             Code = 0; was = to; Burst(); Sign(true, 200);
             if (Engine.HasRuntime()) { head.Text = src == null ? "Готово. Твоя новая жизнь начинается здесь." : "Готово. Закладки, история и входы уже на месте."; Feet("end"); }
             else { head.Text = "TenseiM установлен, но в Windows нет движка WebView2.\nСкачай «Evergreen Bootstrapper» с сайта Microsoft и запусти браузер."; Feet("engine"); }

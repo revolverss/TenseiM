@@ -268,7 +268,7 @@ namespace TenseiM
             int run = ++vpnRun; Tor t = tor; string cc = vpnLive ? vpnCc : "", failed = null; /* сайты ещё не идут через Tor: сначала сеть, потом страна */ vpnStep = 0; vpnIp = vpnReal = ""; SetVpn("wait");
             try
             {
-                if (!File.Exists(Path.Combine(TorBin, "tor.exe"))) throw new Exception("нет файла tor.exe. Возможно, его удалил антивирус. Установи TenseiM заново.");
+                if (!File.Exists(Path.Combine(TorBin, "tor.exe"))) throw new Exception("нет файла tor.exe. Похоже, его удалил антивирус. Поставь TenseiM заново.");
                 string way = null;
                 foreach (string w in new[] { vpnWay, "", "obfs4", "snowflake" }.Distinct())
                 {
@@ -288,7 +288,7 @@ namespace TenseiM
                     }
                     if (way != null) break;
                 }
-                if (way == null) throw new Exception(NetworkInterface.GetIsNetworkAvailable() ? "сеть не пускает в Tor даже обходными путями" : "нет интернета");
+                if (way == null) throw new Exception(NetworkInterface.GetIsNetworkAvailable() ? "сеть не пускает в Tor даже в обход" : "нет интернета");
                 vpnWay = way;
                 if (cc != vpnCc) await Task.Run(() => t.Route(vpnCc));
                 if (!vpnLive) { await NetExts(true); if (run != vpnRun) return; await PointAt(t.Socks); if (run != vpnRun) { return; } vpnLive = true; }

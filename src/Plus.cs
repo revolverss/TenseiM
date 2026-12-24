@@ -97,7 +97,7 @@ namespace TenseiM
                 {
                     if (uiBuilds >= 4)
                     {
-                        MessageBox.Show(this, "Окно не загрузилось. Закрой TenseiM и открой снова: вкладки сохранены.", "TenseiM");
+                        MessageBox.Show(this, "Окно не загрузилось. Закрой TenseiM и открой снова, вкладки сохранились.", "TenseiM");
                         return;
                     }
                     WebView2 old = ui; ui = null; Controls.Remove(old); old.Dispose();
@@ -206,7 +206,7 @@ namespace TenseiM
                 if (over == 6 && limit >= 1024 && active != null && !active.Internal && warnedFor != Host(active.Url) && m > limit)
                 {
                     warnedFor = Host(active.Url);
-                    Toast("Фон уже выгружен. " + warnedFor + " сам занимает почти всю память: " + Math.Round(m) + " МБ. Поможет обновить страницу.");
+                    Toast("Фоновые вкладки уже не в памяти. " + warnedFor + " сам занял почти всё: " + Math.Round(m) + " МБ. Попробуй обновить страницу.");
                 }
             }
             catch { }
@@ -398,7 +398,7 @@ namespace TenseiM
             gaming = false; gameSeen = 0; Calm(false);
             if (activeHeld) { activeHeld = false; if (active != null && active.View != null && WindowState != FormWindowState.Minimized) active.View.Visible = true; }
             Post(new { t = "gaming", on = false });
-            if (gameFreed > 0) Toast("Пока шла игра, браузер освободил память. Выгружено вкладок: " + gameFreed);
+            if (gameFreed > 0) Toast("Пока шла игра, браузер освободил память. Убрано вкладок: " + gameFreed);
         }
 
         readonly HashSet<int> calmed = new HashSet<int>();

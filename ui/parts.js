@@ -87,7 +87,7 @@ function fillHistory(list) {
       ib('x', 'Удалить из истории', e => { e.stopPropagation(); me.all.forEach(q => send('historyDel', { d: q.d, url: q.u })); hlist = hlist.filter(q => !me.all.includes(q)); const s = row.parentNode; row.remove(); if (!s.querySelector('.hrow')) s.remove(); }));
     sec.append(row);
   });
-  if (!rows.length) out.push(blank('hist', hq || hsite || hper !== 'all' ? 'Ничего не нашлось' : 'История пуста', hq || hsite || hper !== 'all' ? 'Попробуй другой запрос или период.' : 'Здесь появятся сайты, которые ты откроешь.'));
+  if (!rows.length) out.push(blank('hist', hq || hsite || hper !== 'all' ? 'Ничего не нашлось' : 'История пуста', hq || hsite || hper !== 'all' ? 'Попробуй написать по-другому или выбери другой период.' : 'Здесь появятся сайты, на которые ты заходишь.'));
   if (rows.length > hmax) out.push(btn('Показать ещё', () => { hmax += 200; fillHistory(); }));
   else if (cut) out.push(btn(rows.length ? 'Показать всю историю' : 'Искать во всей истории', () => { hn = 5000; hmax += 200; send('history', { q: hq, n: hn }); }));
   b.replaceChildren(...out);
@@ -107,7 +107,7 @@ function drawBookmarks() {
     const l = marks.filter(m => (m.u + ' ' + m.t + ' ' + (m.n || '')).toLowerCase().includes(q.toLowerCase()));
     box.replaceChildren(...l.map(m => h('div', { class: 'bcard', tabIndex: 0, title: m.u, onclick: () => send('newTab', { url: m.u }), onkeydown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) send('newTab', { url: m.u }); } }, markIcon(m), h('div', { class: 'main' }, h('div', {}, m.n || m.t || m.u), h('div', { class: 'sub' }, host(m.u))), pinBtn(m.u), ib('brush', 'Изменить', e => { e.stopPropagation(); tileForm(e.currentTarget, m); }), ib('x', 'Удалить закладку', e => { e.stopPropagation(); unmark(m.u); }))));
     box.querySelectorAll('.bcard .fav b:not(.own)').forEach(b => { const k = host(b.closest('.bcard').title); if (k) twoLetters(b, k); });
-    if (!l.length) box.replaceChildren(blank('star', marks.length ? 'Ничего не нашлось' : 'Закладок пока нет', marks.length ? 'Попробуй другой запрос.' : 'Открой сайт и нажми значок закладки в адресной строке или Ctrl+D.'));
+    if (!l.length) box.replaceChildren(blank('star', marks.length ? 'Ничего не нашлось' : 'Закладок пока нет', marks.length ? 'Попробуй написать по-другому.' : 'Открой сайт и нажми на закладку в адресной строке. Или просто Ctrl+D.'));
   }, count = () => marks.length ? plural(marks.length, 'сайт', 'сайта', 'сайтов') : '';
   bookFill = () => { const p = box.closest('.page'), y = p.scrollTop; keepFocus(box, draw); p.scrollTop = y; put($('psub'), count()); }; draw();
   $('stage').replaceChildren(h('div', { class: 'page sheet' }, h('div', { class: 'list' }, head('Закладки', count()), finder('Найти закладку', v => { q = v; draw(); }), box)));
@@ -134,7 +134,7 @@ function drawDownloads(force) {
   const live = dls.filter(d => d.state !== 'Completed'), fin = dls.filter(d => d.state === 'Completed'), have = Object.keys(KINDS).filter(k => fin.some(d => kindOf(d.name) === k)), out = []; if (dkind && !have.includes(dkind)) dkind = '';
   if (live.length) out.push(h('section', { class: 'hday' }, h('h2', {}, 'Сейчас'), live.map(card)));
   let day = '', sec; fin.filter(d => !dkind || kindOf(d.name) === dkind).forEach(d => { const k = dayKey(new Date(d.date)); if (k !== day) { day = k; sec = h('section', { class: 'hday' }, h('h2', {}, k)); out.push(sec); } sec.append(card(d)); });
-  if (!out.length) out.push(blank('down', 'Загрузок пока нет', 'Скачанные файлы появятся здесь и останутся в списке после перезапуска.'));
+  if (!out.length) out.push(blank('down', 'Загрузок пока нет', 'Всё, что скачаешь, появится здесь и не пропадёт после перезапуска.'));
   const body = h('div', { id: 'dls' }, have.length > 1 ? chips([['', 'Все'], ...have.map(k => [k, KINDS[k][0]])], dkind, k => { dkind = k; drawDownloads(true); }) : null, out), sub = dls.length ? plural(fin.length, 'файл', 'файла', 'файлов') + ' · ' + sizeOf(fin.reduce((s, d) => s + d.got, 0)) : '';
   if ($('dls')) { $('dls').replaceWith(body); put($('psub'), sub); }
   else $('stage').replaceChildren(h('div', { class: 'page sheet' }, h('div', { class: 'list' }, head('Загрузки', sub, btn('Папка загрузок', () => send('dl', { act: 'folder' })), btn('Очистить список', () => send('dl', { act: 'clear' }))), body)));

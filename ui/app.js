@@ -141,7 +141,7 @@ function unmark(u) { // удаление можно отменить: закла
 }
 let perfT;
 function perf() {
-  const n = () => h('strong', {}, '…'), a = n(), b = n(), c = n(), lim = h('div', { class: 'sub' }, S.memLimit ? 'Лимит памяти: ' + gb(S.memLimit) : 'Лимит памяти выключен. Его можно задать в настройках.');
+  const n = () => h('strong', {}, '…'), a = n(), b = n(), c = n(), lim = h('div', { class: 'sub' }, S.memLimit ? 'Лимит памяти: ' + gb(S.memLimit) : 'Лимита памяти нет. Поставить его можно в настройках.');
   const p = openPop('perf', under(bPerf, popW()), popW(), [
     h('div', { class: 'nums' }, h('div', {}, a, 'память'), h('div', {}, b, 'процессор'), h('div', {}, c, 'вкладок спит')), lim,
     h('button', { class: 'btn', type: 'button', onclick: () => { closePop(); send('sleepAll'); } }, 'Освободить память')], 'perf');
@@ -223,7 +223,7 @@ function drawTabs() {
     if (e.sig !== sig) {
       e.sig = sig;
       e.className = ['tab g', t.id === T.active && 'on', t.loading && 'load', t.pinned && 'pin', t.priv && 'priv', t.asleep && 'asleep', mateOf(t.id) && 'mate'].filter(Boolean).join(' ');
-      e.setAttribute('aria-selected', t.id === T.active); e.title = nameOf(t) + (t.asleep ? '\nСпит, память свободна' : '') + '\nДвойной щелчок закроет вкладку';
+      e.setAttribute('aria-selected', t.id === T.active); e.title = nameOf(t) + (t.asleep ? '\nСпит и почти не занимает память' : '') + '\nЗакрывается двойным щелчком';
       e.replaceChildren(fav(t.url, t.fav), h('span', { class: 'name' }, nameOf(t)),
         t.audio || t.muted ? h('button', { class: 'mini', type: 'button', title: t.muted ? 'Включить звук' : 'Выключить звук', onclick: () => send('mute', { id: t.id }) }, icon(t.muted ? 'mute' : 'sound')) : '',
         t.pinned ? '' : h('button', { class: 'mini x', type: 'button', tabIndex: -1, title: 'Закрыть вкладку', 'aria-label': 'Закрыть вкладку', onclick: () => { xAt = Date.now(); send('close', { id: t.id }); } }, icon('x')));
@@ -304,7 +304,7 @@ function drawStage() {
   else if (t.url === 'tensei:settings') drawSettings(true);
   else if (t.url === 'tensei:history') { st.replaceChildren(historyPage()); send('history', { q: '' }); }
   else if (t.url === 'tensei:bookmarks') drawBookmarks();
-  else if (t.url === 'tensei:account') st.replaceChildren(syn.mailOn !== false ? accPage() : h('div', { class: 'page hero' }, h('div', { class: 'card acc' }, h('h1', {}, 'Вход по почте'), h('p', {}, 'Появится в одном из следующих обновлений. Синхронизация уже работает по секретной фразе.'), btn('Профили и синхронизация', whoSet))));
+  else if (t.url === 'tensei:account') st.replaceChildren(syn.mailOn !== false ? accPage() : h('div', { class: 'page hero' }, h('div', { class: 'card acc' }, h('h1', {}, 'Вход по почте'), h('p', {}, 'Скоро будет. А синхронизация уже работает, по секретной фразе.'), btn('Профили и синхронизация', whoSet))));
   else if (t.url === 'tensei:downloads') { send('downloads'); drawDownloads(true); }
   else if (t.url === 'tensei:notes') { notesPage(); send('note', { act: 'list' }); }
   else if (key === 'pair') st.replaceChildren(h('div', { class: 'pairbg' }));

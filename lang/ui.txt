@@ -107,9 +107,9 @@ Restore
 Ліміт пам'яті: 
 Memory limit: 
 
-Лимит памяти выключен. Его можно задать в настройках.
-Ліміт пам'яті вимкнено. Його можна задати в налаштуваннях.
-The memory limit is off. You can set it in Settings.
+Лимита памяти нет. Поставить его можно в настройках.
+Ліміту пам'яті немає. Поставити його можна в налаштуваннях.
+There's no memory limit. You can set one in Settings.
 
 память
 пам'ять
@@ -159,13 +159,13 @@ Add to bookmarks
 Нова вкладка (Ctrl+T)
 New tab (Ctrl+T)
 
-\nСпит, память свободна
-\nСпить, пам'ять вільна
-\nAsleep, memory is free
+\nСпит и почти не занимает память
+\nСпить і майже не займає пам'ять
+\nAsleep, uses almost no memory
 
-\nДвойной щелчок закроет вкладку
-\nПодвійний клік закриє вкладку
-\nDouble-click closes the tab
+\nЗакрывается двойным щелчком
+\nЗакривається подвійним клацанням
+\nDouble-click to close
 
 Включить звук
 Увімкнути звук
@@ -219,9 +219,9 @@ Close others
 Вхід за поштою
 Email sign-in
 
-Появится в одном из следующих обновлений. Синхронизация уже работает по секретной фразе.
-З'явиться в одному з наступних оновлень. Синхронізація вже працює за секретною фразою.
-Coming in one of the next updates. Sync already works with a secret phrase.
+Скоро будет. А синхронизация уже работает, по секретной фразе.
+Скоро буде. А синхронізація вже працює, за секретною фразою.
+Coming soon. Sync already works with a secret phrase.
 
 Профили и синхронизация
 Профілі та синхронізація
@@ -267,9 +267,9 @@ Extensions
 Спить, поки ввімкнено вбудований VPN
 Asleep while the built-in VPN is on
 
-Это расширение работает само, без своего окошка
-Це розширення працює саме, без свого віконця
-This extension works on its own and has no window
+Оно работает само, открывать тут нечего
+Воно працює саме, відкривати тут нічого
+It works on its own, there's nothing to open here
 
 Добавить это расширение
 Додати це розширення
@@ -287,9 +287,9 @@ Manage extensions
 Налаштування розширення
 Extension settings
 
-Видеть и менять всё на любых сайтах: тексты, переписку, вводимые пароли
-Бачити й змінювати все на будь-яких сайтах: тексти, листування, введені паролі
-See and change everything on any site: text, messages, passwords you type
+Видеть и менять всё на любых сайтах: тексты, переписку, пароли, которые ты вводишь
+Бачити й змінювати все на будь-яких сайтах: тексти, листування, паролі, які ти вводиш
+See and change everything on any site: text, messages, the passwords you type
 
 Видеть и менять всё на сайтах: 
 Бачити й змінювати все на сайтах: 
@@ -299,9 +299,9 @@ See and change everything on these sites:
 Особливих прав не просить.
 Asks for no special permissions.
 
-Спит: включён встроенный VPN, а два сразу работать не могут. Проснётся, когда ты его выключишь.
-Спить: увімкнено вбудований VPN, а два одразу працювати не можуть. Прокинеться, коли ти його вимкнеш.
-Asleep: the built-in VPN is on, and two can't work at once. It wakes up when you turn the VPN off.
+Сейчас спит: два VPN сразу работать не могут. Проснётся, когда выключишь встроенный.
+Зараз спить: два VPN одночасно працювати не можуть. Прокинеться, коли вимкнеш вбудований.
+Asleep for now: two VPNs can't run at once. It wakes up when you turn off the built-in one.
 
 Скрыть права
 Сховати права
@@ -331,9 +331,9 @@ Install “{0}”?
 Зможе
 It will be able to
 
-Подпись автора проверена: файл не подменён. Но сами расширения делают посторонние люди, поэтому ставь только те, которым доверяешь.
-Підпис автора перевірено: файл не підмінено. Але самі розширення роблять сторонні люди, тому став лише ті, яким довіряєш.
-The author's signature is valid, so the file is genuine. Extensions are still made by third parties, so install only the ones you trust.
+Подпись автора на месте, файл никто не подменял. Но расширения пишут посторонние люди, так что ставь только те, которым доверяешь.
+Підпис автора на місці, файл ніхто не підміняв. Але розширення пишуть сторонні люди, тож став лише ті, яким довіряєш.
+The author's signature checks out, nobody swapped the file. Still, extensions are made by strangers, so only install ones you trust.
 
 Оставить старую
 Залишити стару
@@ -363,9 +363,9 @@ Check
 Магазин Chrome
 Chrome Web Store
 
-Открой страницу расширения и нажми значок пазла наверху. Или вставь ссылку сюда.
-Відкрий сторінку розширення й натисни значок пазла вгорі. Або встав посилання сюди.
-Open an extension's page and click the puzzle icon at the top. Or paste the link here.
+Открой расширение в магазине и нажми на пазл наверху. Или просто вставь ссылку сюда.
+Відкрий розширення в магазині й натисни на пазл угорі. Або просто встав посилання сюди.
+Open an extension in the store and click the puzzle icon at the top. Or just paste the link here.
 
 Открыть магазин
 Відкрити магазин
@@ -375,17 +375,17 @@ Open the store
 Оновлення розширень
 Extension updates
 
-Сами они не обновляются. Новую версию, которой нужны новые права, TenseiM без вопроса не поставит.
-Самі вони не оновлюються. Нову версію, якій потрібні нові права, TenseiM без запитання не поставить.
-They don't update by themselves. TenseiM always asks before installing a version that needs new permissions.
+Сами они не обновляются. Если новой версии нужны новые права, TenseiM сначала спросит тебя.
+Самі вони не оновлюються. Якщо новій версії потрібні нові права, TenseiM спершу спитає тебе.
+They don't update on their own. If a new version wants more permissions, TenseiM asks you first.
 
 Проверить обновления
 Перевірити оновлення
 Check for updates
 
-Можно ставить любые расширения из магазина, в том числе VPN. В приватных вкладках они не работают, и чужой VPN их не защищает. Пока включён встроенный VPN, чужие VPN и прокси спят: два сразу работать не могут. Обновления и значки сайтов сам браузер загружает мимо чужого VPN.
-Можна ставити будь-які розширення з магазину, зокрема VPN. У приватних вкладках вони не працюють, і чужий VPN їх не захищає. Поки ввімкнено вбудований VPN, чужі VPN і проксі сплять: два одразу працювати не можуть. Оновлення та значки сайтів сам браузер завантажує повз чужий VPN.
-You can install any extension from the store, VPNs included. They don't run in private tabs, so a third-party VPN doesn't protect those. While the built-in VPN is on, other VPNs and proxies sleep: two can't work at once. The browser itself downloads updates and site icons outside a third-party VPN.
+Ставить можно любые расширения из магазина, даже VPN. В приватных вкладках они не работают, и чужой VPN их не защитит. Пока включён встроенный VPN, чужие VPN и прокси спят: вместе они не уживаются. Обновления и значки сайтов браузер в любом случае качает в обход чужого VPN.
+Ставити можна будь-які розширення з магазину, навіть VPN. У приватних вкладках вони не працюють, і чужий VPN їх не захистить. Поки ввімкнено вбудований VPN, чужі VPN і проксі сплять: разом вони не вживаються. Оновлення та значки сайтів браузер у будь-якому разі завантажує повз чужий VPN.
+You can install any extension from the store, even a VPN. They don't run in private tabs, so another VPN won't protect those. While the built-in VPN is on, other VPNs and proxies sleep, because they can't work together. The browser always downloads updates and site icons outside of another VPN.
 
 Мягкая
 М'яка
@@ -491,21 +491,21 @@ Retro
 Швидкість
 Speed
 
-Выбери готовый набор или собери свой ниже. У обычного и Game-режима формы хранятся отдельно.
-Вибери готовий набір або збери свій нижче. У звичайного та Game-режиму форми зберігаються окремо.
-Pick a ready-made set or build your own below. Normal and Game modes keep separate shapes.
+Возьми готовый набор или собери свой ниже. У обычного режима и у Game формы свои.
+Візьми готовий набір або збери свій нижче. У звичайного режиму та в Game форми свої.
+Pick a ready-made set or build your own below. Normal and Game mode each keep their own shapes.
 
 Размеры
 Розміри
 Sizes
 
-Выразительность форм
-Виразність форм
-Shape strength
+Насколько заметна форма
+Наскільки помітна форма
+How strong the shape is
 
-Размер срезов и скруглений у кнопок и вкладок.
-Розмір зрізів і заокруглень у кнопок та вкладок.
-How strong the cuts and curves are on buttons and tabs.
+Чем больше, тем сильнее срезаны или скруглены кнопки и вкладки.
+Що більше, то сильніше зрізані чи заокруглені кнопки та вкладки.
+The higher it is, the more buttons and tabs are cut or rounded.
 
 Углы страницы и окон
 Кути сторінки та вікон
@@ -515,9 +515,9 @@ Page and window corners
 Підкладка в усіх вкладок
 Background on every tab
 
-Форма видна у каждой вкладки, а не только у открытой.
-Форму видно в кожної вкладки, а не лише у відкритої.
-Shows the shape on every tab, not just the open one.
+Тогда форму видно у каждой вкладки, а не только у открытой.
+Тоді форму видно в кожної вкладки, а не лише у відкритої.
+You'll see the shape on every tab, not just the open one.
 
 Свой набор
 Свій набір
@@ -611,21 +611,21 @@ Silver
 Товщина
 Thickness
 
-У меню и строки адреса линия тоньше.
-У меню та рядка адреси лінія тонша.
-The menu and address bar use a thinner line.
+В меню и адресной строке линия всё равно тоньше.
+У меню та адресному рядку лінія все одно тонша.
+In menus and the address bar the line is always thinner.
 
 Цвета
 Кольори
 Colors
 
-Выбраны для этой темы. У другой темы будут свои.
-Вибрані для цієї теми. В іншої теми будуть свої.
-Chosen for this theme. Other themes have their own.
+Эти цвета только для этой темы. У другой будут свои.
+Ці кольори лише для цієї теми. В іншої будуть свої.
+These colors are just for this theme. Another one gets its own.
 
-Берутся из темы и меняются вместе с ней.
-Беруться з теми й змінюються разом із нею.
-Taken from the theme and change with it.
+Сейчас цвета идут от темы и меняются вместе с ней.
+Зараз кольори йдуть від теми й змінюються разом із нею.
+Right now the colors come from the theme and change with it.
 
 Свой первый цвет
 Свій перший колір
@@ -667,9 +667,9 @@ Outline the menu and address bar
 Третій колір
 Third color
 
-Не используется.
-Не використовується.
-Not used.
+Пока не нужен.
+Поки не потрібен.
+Not needed right now.
 
 Убрать
 Прибрати
@@ -691,9 +691,9 @@ Clockwise
 Проти годинникової
 Counterclockwise
 
-Сколько на контуре
-Скільки на контурі
-How many on the outline
+Сколько штук на линии
+Скільки штук на лінії
+How many on the line
 
 Длина
 Довжина
@@ -707,17 +707,17 @@ Brightness of the rest of the line
 Розгін і гальмування
 Ease in and out
 
-Каждый круг начинается и заканчивается плавно.
-Кожне коло починається й закінчується плавно.
-Every lap starts and ends smoothly.
+Каждый круг мягко начинается и мягко заканчивается.
+Кожне коло м'яко починається і м'яко закінчується.
+Every lap starts and ends softly.
 
 Экономный режим
 Економний режим
 Eco mode
 
-Движение менее плавное, зато нагрузка в несколько раз ниже.
-Рух менш плавний, зате навантаження в кілька разів нижче.
-Motion is less smooth, but the load is several times lower.
+Линия движется чуть менее плавно, зато компьютеру в разы легче.
+Лінія рухається трохи менш плавно, зате комп'ютеру в рази легше.
+The line moves a bit less smoothly, but it's many times easier on your computer.
 
 Яндекс Музыка
 Яндекс Музика
@@ -931,9 +931,9 @@ Search or address
 Змінити оформлення
 Change the look
 
-Приватная вкладка. История и cookie исчезнут, когда закроешь все приватные вкладки. Блокировка рекламы работает.
-Приватна вкладка. Історія та cookie зникнуть, коли закриєш усі приватні вкладки. Блокування реклами працює.
-Private tab. History and cookies disappear once you close all private tabs. Ad blocking is on.
+Приватная вкладка. История и cookie исчезнут, когда закроешь последнюю из приватных. Реклама здесь тоже блокируется.
+Приватна вкладка. Історія та cookie зникнуть, коли закриєш останню з приватних. Реклама тут теж блокується.
+This is a private tab. History and cookies disappear once you close the last private one. Ads are blocked here too.
 
 Скачано 
 Завантажено 
@@ -943,9 +943,9 @@ Downloaded
 Завантажую…
 Downloading…
 
-Остальные скачаются, когда выберешь тему. Можно взять все сразу, это около 
-Решта завантажиться, коли вибереш тему. Можна взяти всі одразу, це приблизно 
-The rest download when you pick a theme. Or get them all at once, about 
+Остальные скачаются, когда выберешь тему. Или забери все сразу, это около 
+Решта завантажиться, коли вибереш тему. Або забери всі одразу, це близько 
+The rest download when you pick a theme. Or grab them all now, it's about 
 
  МБ.
  МБ.
@@ -963,17 +963,17 @@ Download all
 Фони аніме-тем
 Anime theme backgrounds
 
-Все скачаны и лежат на этом компьютере. Источник: wallhaven.cc, права у авторов картинок.
-Усі завантажені й лежать на цьому комп'ютері. Джерело: wallhaven.cc, права належать авторам картинок.
-All downloaded and stored on this computer. Source: wallhaven.cc, rights belong to the artists.
+Все уже у тебя на компьютере. Картинки взяты с wallhaven.cc, права на них у авторов.
+Усі вже в тебе на комп'ютері. Картинки взято з wallhaven.cc, права на них у авторів.
+They're all on your computer already. The pictures come from wallhaven.cc and belong to their authors.
 
 Скачиваю, осталось: {0}
 Завантажую, залишилося: {0}
 Downloading, {0} left
 
-Фон скачивается с wallhaven.cc, когда выбираешь тему. Ещё не скачано: {0}.
-Фон завантажується з wallhaven.cc, коли вибираєш тему. Ще не завантажено: {0}.
-A background downloads from wallhaven.cc when you pick its theme. Not downloaded yet: {0}.
+Фон скачается с wallhaven.cc, когда выберешь тему. Осталось скачать: {0}.
+Фон завантажиться з wallhaven.cc, коли вибереш тему. Залишилося завантажити: {0}.
+The background downloads from wallhaven.cc when you pick a theme. Still to download: {0}.
 
 Режим и темы
 Режим і теми
@@ -983,13 +983,13 @@ Mode and themes
 Режим
 Mode
 
-Тёмный игровой стиль: срезанные углы, градиентная обводка, датчики.
-Темний ігровий стиль: зрізані кути, градієнтне обведення, датчики.
-Dark gaming style: cut corners, gradient outline, gauges.
+Тёмный и дерзкий: срезанные углы, обводка с переливом, датчики.
+Темний і зухвалий: зрізані кути, обведення з переливом, датчики.
+Dark and bold: cut corners, a gradient outline, gauges.
 
-Спокойный стиль с рисованными пейзажами.
-Спокійний стиль із мальованими пейзажами.
-Calm style with illustrated landscapes.
+Спокойный, с нарисованными пейзажами.
+Спокійний, із намальованими пейзажами.
+Calm, with hand-drawn landscapes.
 
 Аниме
 Аніме
@@ -999,9 +999,9 @@ Anime
 Кольори своєї теми
 Your theme's colors
 
-Выбери три цвета, тема применится сразу.
-Вибери три кольори, тема застосується одразу.
-Pick three colors and the theme applies at once.
+Выбери три цвета, и тема сразу их подхватит.
+Вибери три кольори, і тема одразу їх підхопить.
+Pick three colors and the theme takes them right away.
 
 Цвет 
 Колір 
@@ -1011,29 +1011,29 @@ Color
 Своя тема темна
 Your theme is dark
 
-Выключи, если выбрал светлые цвета.
-Вимкни, якщо вибрано світлі кольори.
-Turn off if you picked light colors.
+Выключи, если цвета светлые, иначе текст будет плохо видно.
+Вимкни, якщо кольори світлі, інакше текст буде погано видно.
+Turn this off if your colors are light, or the text will be hard to read.
 
 Акцентный цвет
 Акцентний колір
 Accent color
 
-Задан вручную.
-Заданий вручну.
-Set by hand.
+Свой, не из темы.
+Свій, не з теми.
+Your own, not from the theme.
 
-Сейчас берётся из темы.
-Зараз береться з теми.
-Taken from the theme.
+Сейчас такой же, как в теме.
+Зараз такий самий, як у темі.
+Same as the theme right now.
 
 Тема сайтов
 Тема сайтів
 Site theme
 
-Для сайтов, у которых есть тёмный вариант.
-Для сайтів, які мають темний варіант.
-For sites that have a dark version.
+Для сайтов, у которых есть и тёмный, и светлый вид.
+Для сайтів, які мають і темний, і світлий вигляд.
+For sites that come in both dark and light.
 
 Тёмная
 Темна
@@ -1051,9 +1051,9 @@ Same as Windows
 Анімовані теми
 Animated themes
 
-Вместо картинки играет видео. Оно идёт только на новой вкладке и замирает, когда окно не активно или запущена игра. В роликах бывают яркие вспышки, их смягчает затемнение обоев.
-Замість картинки грає відео. Воно йде лише на новій вкладці й завмирає, коли вікно неактивне або запущено гру. У роликах бувають яскраві спалахи, їх пом'якшує затемнення шпалер.
-A video plays instead of a picture. It runs only on the new tab page and freezes when the window is inactive or a game is running. Clips may contain bright flashes; dimming the wallpaper softens them.
+Вместо картинки играет видео. Оно идёт только на новой вкладке и останавливается, когда ты в другом окне или в игре. В роликах бывают яркие вспышки. Если мешают, прибавь затемнение обоев.
+Замість картинки грає відео. Воно йде лише на новій вкладці й зупиняється, коли ти в іншому вікні або в грі. У роликах бувають яскраві спалахи. Якщо заважають, додай затемнення шпалер.
+A video plays instead of a picture. It only runs on a new tab and stops when you're in another window or a game. Some clips have bright flashes. If they bother you, dim the wallpaper a bit more.
 
 Автор роликов
 Автор роликів
@@ -1063,16 +1063,16 @@ Clips by
 Відео: {0}, TikTok. 
 Video: {0}, TikTok. 
 
-Скачано и лежит на этом компьютере.
-Завантажено й лежить на цьому комп'ютері.
-Downloaded and stored on this computer.
+Уже у тебя на компьютере.
+Уже в тебе на комп'ютері.
+Already on your computer.
 
 Ещё не скачано.
 Ще не завантажено.
 Not downloaded yet.
 
-{0}, TikTok. Ролик скачивается, когда выбираешь тему.
-{0}, TikTok. Ролик завантажується, коли вибираєш тему.
+{0}, TikTok. Ролик скачается, когда выберешь тему.
+{0}, TikTok. Ролик завантажиться, коли вибереш тему.
 {0}, TikTok. The clip downloads when you pick the theme.
 
 Открыть у автора
@@ -1083,9 +1083,9 @@ Open the author's page
 Звук відео
 Video sound
 
-Музыка из ролика. Она играет только вместе с видео и молчит, если звук идёт в другой вкладке.
-Музика з ролика. Вона грає лише разом із відео й мовчить, якщо звук іде в іншій вкладці.
-Music from the clip. It plays only with the video and goes quiet when another tab has sound.
+Музыка из ролика. Играет только вместе с видео и замолкает, если звук пошёл в другой вкладке.
+Музика з ролика. Грає лише разом із відео і замовкає, якщо звук пішов в іншій вкладці.
+Music from the clip. It only plays along with the video and goes quiet if another tab makes a sound.
 
 Громкость видео
 Гучність відео
@@ -1095,9 +1095,9 @@ Video volume
 Анімації вимкнено
 Animations are off
 
-Поэтому вместо видео стоит кадр из него.
-Тому замість відео стоїть кадр із нього.
-That's why you see a still frame instead of the video.
+Поэтому вместо видео просто кадр из него.
+Тому замість відео просто кадр із нього.
+So you get a still frame instead of the video.
 
 К анимациям
 До анімацій
@@ -1107,17 +1107,17 @@ Go to animations
 Живі шпалери
 Live wallpaper
 
-Выключи, чтобы вместо видео стоял кадр из него.
-Вимкни, щоб замість відео стояв кадр із нього.
-Turn off to show a still frame instead of the video.
+Если выключить, вместо видео будет просто кадр из него.
+Якщо вимкнути, замість відео буде просто кадр із нього.
+Turn this off and you'll see a still frame instead of the video.
 
 Плавность до частоты монитора
 Плавність до частоти монітора
 Match the monitor's refresh rate
 
-В ролике 60 кадров в секунду. На быстром мониторе видеокарта дорисовывает промежуточные, например до 144. Если она не успевает, играет обычное видео.
-У ролику 60 кадрів на секунду. На швидкому моніторі відеокарта домальовує проміжні, наприклад до 144. Якщо вона не встигає, грає звичайне відео.
-The clip runs at 60 frames per second. On a fast monitor the graphics card draws in-between frames, up to 144 for example. If it can't keep up, the plain video plays.
+В ролике 60 кадров в секунду. Если монитор быстрее, видеокарта дорисует недостающие, например до 144. А если не потянет, пойдёт обычное видео.
+У ролику 60 кадрів на секунду. Якщо монітор швидший, відеокарта домалює решту, наприклад до 144. А якщо не потягне, піде звичайне відео.
+Clips run at 60 frames per second. If your monitor is faster, the graphics card draws the missing ones, up to 144 for example. If it can't keep up, you get the regular video.
 
 Затемнение обоев
 Затемнення шпалер
@@ -1155,9 +1155,9 @@ Use my picture
 Кольори під шпалери
 Match colors to the wallpaper
 
-Панели, кнопки и обводка берут цвета выбранной картинки. Выключи, чтобы оставить цвета темы.
-Панелі, кнопки та обведення беруть кольори вибраної картинки. Вимкни, щоб залишити кольори теми.
-Panels, buttons and outlines take their colors from the chosen picture. Turn off to keep the theme's colors.
+Панели, кнопки и обводка подстроятся под твою картинку. Выключи, если хочешь оставить цвета темы.
+Панелі, кнопки та обведення підлаштуються під твою картинку. Вимкни, якщо хочеш залишити кольори теми.
+Panels, buttons and outlines match your picture. Turn this off if you'd rather keep the theme's colors.
 
 Рисованные
 Мальовані
@@ -1195,9 +1195,9 @@ Top
 Лише значки вкладок
 Tab icons only
 
-Название и крестик видны при наведении. Двойной щелчок тоже закрывает вкладку.
-Назву та хрестик видно під час наведення. Подвійний клік теж закриває вкладку.
-The title and close button appear on hover. A double-click closes the tab too.
+Название и крестик появятся, если навести мышь. Закрыть можно и двойным щелчком.
+Назва й хрестик з'являться, якщо навести мишу. Закрити можна й подвійним клацанням.
+The title and the cross show up when you hover. A double-click closes the tab too.
 
 Ширина панели вкладок
 Ширина панелі вкладок
@@ -1207,9 +1207,9 @@ Tab panel width
 Закладки на бічній лінії
 Bookmarks on the side rail
 
-Показывать значки закладок под своими сайтами.
-Показувати значки закладок під своїми сайтами.
-Shows bookmark icons under your pinned sites.
+Значки закладок встанут под твоими сайтами.
+Значки закладок стануть під твоїми сайтами.
+Bookmark icons sit right under your sites.
 
 Размер и вид
 Розмір і вигляд
@@ -1227,25 +1227,25 @@ Font for headings and clock
 Щільність панелей
 Panel opacity
 
-Чем меньше, тем виднее обои под ними.
-Що менше, то краще видно шпалери під ними.
-The lower it is, the more wallpaper shows through.
+Чем меньше, тем лучше видно обои.
+Що менше, то краще видно шпалери.
+The lower it is, the more wallpaper you see.
 
 Узор темы на верхней панели
 Візерунок теми на верхній панелі
 Theme pattern on the top bar
 
-У каждой темы свой рисунок и цвета.
-У кожної теми свій малюнок і кольори.
-Every theme has its own pattern and colors.
+У каждой темы он свой.
+У кожної теми він свій.
+Every theme has its own.
 
 Двухцветные значки
 Двоколірні значки
 Two-tone icons
 
-Вторая линия значков окрашена в цвет темы.
-Друга лінія значків пофарбована в колір теми.
-The second line of each icon uses the theme color.
+Одна линия обычная, вторая в цвет темы.
+Одна лінія звичайна, друга в колір теми.
+One line stays plain, the other takes the theme's color.
 
 Кнопки и датчики
 Кнопки та датчики
@@ -1283,9 +1283,9 @@ Downloads button on the bar
 Датчики в Game-режимі
 Gauges in Game mode
 
-Процессор и память под списком вкладок.
-Процесор і пам'ять під списком вкладок.
-CPU and memory under the tab list.
+Процессор и память прямо под списком вкладок.
+Процесор і пам'ять просто під списком вкладок.
+CPU and memory right under your tabs.
 
 Формы
 Форми
@@ -1315,9 +1315,9 @@ Off
 Під час наведення
 On hover
 
-Перетекание: одна подсветка скользит от кнопки к кнопке.
-Перетікання: одне підсвічування ковзає від кнопки до кнопки.
-Glide: one highlight slides from button to button.
+При перетекании подсветка плавно скользит от кнопки к кнопке.
+Під час перетікання підсвітка плавно ковзає від кнопки до кнопки.
+With Glide, the highlight slides smoothly from button to button.
 
 Перетекание
 Перетікання
@@ -1331,13 +1331,13 @@ Simple
 Значки малюються заново
 Icons redraw themselves
 
-При наведении значок прорисовывается, как кистью.
-Під час наведення значок промальовується, ніби пензлем.
-On hover the icon is drawn as if with a brush.
+Наводишь мышь, и значок прорисовывается, как кистью.
+Наводиш мишу, і значок промальовується, як пензлем.
+Hover over an icon and it gets drawn again, like with a brush.
 
-Падают лепестки, качается вода, вращается луч маяка: у каждой картинки своё движение. Замирают, когда окно не активно.
-Падають пелюстки, хитається вода, обертається промінь маяка: у кожної картинки свій рух. Завмирають, коли вікно неактивне.
-Petals fall, water sways, the lighthouse beam turns: every picture moves in its own way. They freeze when the window is inactive.
+Падают лепестки, качается вода, крутится луч маяка: у каждой картинки что-то своё. Когда ты в другом окне, всё замирает.
+Падають пелюстки, гойдається вода, крутиться промінь маяка: у кожної картинки щось своє. Коли ти в іншому вікні, усе завмирає.
+Petals fall, water sways, the lighthouse beam turns. Every picture has something of its own. It all pauses while you're in another window.
 
 Стартовая
 Стартова
@@ -1387,9 +1387,9 @@ No logo
 Годинник у картці
 Clock in the card
 
-Отдельно от виджетов в углах.
-Окремо від віджетів у кутах.
-Separate from the corner widgets.
+К виджетам в углах не относятся.
+Віджетів у кутах це не стосується.
+This has nothing to do with the widgets in the corners.
 
 Цифры
 Цифри
@@ -1407,9 +1407,9 @@ No clock
 Свій напис
 Your own line
 
-Ник или фраза под логотипом.
-Нік або фраза під логотипом.
-A nickname or phrase under the logo.
+Ник или любая фраза под логотипом.
+Нік або будь-яка фраза під логотипом.
+Your nickname or any phrase under the logo.
 
 Пусто
 Порожньо
@@ -1419,9 +1419,9 @@ Empty
 Скляна картка
 Glass card
 
-Выключи, чтобы часы и поиск лежали прямо на обоях.
-Вимкни, щоб годинник і пошук лежали просто на шпалерах.
-Turn off to place the clock and search right on the wallpaper.
+Без неё часы и поиск лежат прямо на обоях.
+Без неї годинник і пошук лежать просто на шпалерах.
+Without it, the clock and search sit right on the wallpaper.
 
 Плотность карточки
 Щільність картки
@@ -1447,9 +1447,9 @@ Games
 Ігровий куточок
 Gaming corner
 
-Раздачи, скидки и новинки под плитками. Обновляется раз в три часа с Epic Games, Steam и GamerPower, цены для региона Windows.
-Роздачі, знижки та новинки під плитками. Оновлюється раз на три години з Epic Games, Steam і GamerPower, ціни для регіону Windows.
-Giveaways, discounts and new releases under the tiles. Updated every three hours from Epic Games, Steam and GamerPower, with prices for your Windows region.
+Раздачи, скидки и новинки под плитками. Обновляются раз в три часа, данные берём у Epic Games, Steam и GamerPower. Цены для страны из настроек Windows.
+Роздачі, знижки й новинки під плитками. Оновлюються раз на три години, дані беремо в Epic Games, Steam і GamerPower. Ціни для країни з налаштувань Windows.
+Free games, discounts and new releases under your tiles. Updated every three hours from Epic Games, Steam and GamerPower. Prices match the country set in Windows.
 
 Виджеты
 Віджети
@@ -1463,9 +1463,9 @@ Memory
 Економія пам'яті
 Memory saver
 
-Сильная: через полминуты фоновая вкладка засыпает, через 3 минуты выгружается из памяти, кроме двух последних. Обычная: сон через 3 минуты, выгрузка через 15. Когда ты в другой программе, память отдают и открытая страница, и видео на обоях. Место на странице сохраняется, вкладки со звуком, недописанным текстом и закреплённые не выгружаются.
-Сильна: за пів хвилини фонова вкладка засинає, за 3 хвилини вивантажується з пам'яті, крім двох останніх. Звичайна: сон через 3 хвилини, вивантаження через 15. Коли ти в іншій програмі, пам'ять віддають і відкрита сторінка, і відео на шпалерах. Місце на сторінці зберігається, вкладки зі звуком, недописаним текстом і закріплені не вивантажуються.
-Strong: a background tab sleeps after half a minute and leaves memory after 3 minutes, except the last two. Normal: sleep after 3 minutes, unload after 15. While you are in another program, the open page and the wallpaper video give up memory too. Your place on the page is kept, and tabs with sound, unfinished text or a pin are never unloaded.
+Сильная: фоновая вкладка засыпает через полминуты, а через 3 минуты уходит из памяти. Две последние остаются наготове. Обычная: засыпает через 3 минуты, уходит через 15. Пока ты в другой программе, память отдают и открытая страница, и видео на обоях. Место на странице не потеряется, а вкладки со звуком, недописанным текстом и закреплённые из памяти не уйдут.
+Сильна: фонова вкладка засинає за пів хвилини, а за 3 хвилини йде з пам'яті. Дві останні лишаються напоготові. Звичайна: засинає за 3 хвилини, йде за 15. Поки ти в іншій програмі, пам'ять віддають і відкрита сторінка, і відео на шпалерах. Місце на сторінці не загубиться, а вкладки зі звуком, недописаним текстом і закріплені з пам'яті не підуть.
+Strong: a background tab falls asleep after half a minute and leaves memory after 3 minutes. The last two stay ready. Normal: asleep after 3 minutes, gone after 15. While you're in another program, the open page and the wallpaper video give up memory too. You won't lose your place on the page, and tabs that are pinned, playing sound or have unfinished text stay in memory.
 
 Сильная
 Сильна
@@ -1483,9 +1483,9 @@ Off
 Ліміт пам'яті
 Memory limit
 
-Браузер держится в этих пределах вместе со всеми вкладками: ближе к пределу выгружает фон, начиная с самых давних вкладок. Один очень тяжёлый сайт может занять больше сам.
-Браузер тримається в цих межах разом з усіма вкладками: ближче до межі вивантажує фон, починаючи з найдавніших вкладок. Один дуже важкий сайт може зайняти більше сам.
-The browser stays within this limit with all its tabs: close to the limit it unloads background tabs, oldest first. One very heavy site can still use more by itself.
+Сколько памяти можно браузеру вместе со всеми вкладками. Когда она заканчивается, первыми уходят вкладки, которые давно не открывались. Но один очень тяжёлый сайт может занять и больше.
+Скільки пам'яті можна браузеру разом з усіма вкладками. Коли вона закінчується, першими йдуть вкладки, які давно не відкривалися. Але один дуже важкий сайт може зайняти й більше.
+How much memory the browser can use with all its tabs. When it runs low, the tabs you haven't opened in a while go first. One really heavy site can still take more.
 
 512 МБ
 512 МБ
@@ -1511,29 +1511,29 @@ The browser stays within this limit with all its tabs: close to the limit it unl
 Немає
 None
 
-Ограничитель для игр
-Обмежувач для ігор
-Game limiter
+Не мешать играм
+Не заважати іграм
+Stay out of the way of games
 
-Замечает игру на весь экран, выгружает фон и уступает ей процессор. Музыка и видео поверх окон продолжают играть.
-Помічає гру на весь екран, вивантажує фон і поступається їй процесором. Музика й відео поверх вікон продовжують грати.
-Notices a full-screen game, unloads background tabs and gives the CPU to the game. Music and picture-in-picture video keep playing.
+Когда игра открыта на весь экран, фоновые вкладки уходят из памяти, а процессор достаётся ей. Музыка и видео поверх окон играют дальше.
+Коли гру відкрито на весь екран, фонові вкладки йдуть із пам'яті, а процесор дістається їй. Музика та відео поверх вікон грають далі.
+When a game is full screen, background tabs leave memory and the game gets the CPU. Music and pop-out video keep playing.
 
 Быстрое открытие вкладок
 Швидке відкриття вкладок
 Faster new tabs
 
-Одна пустая вкладка ждёт наготове. Занимает немного памяти.
-Одна порожня вкладка чекає напоготові. Займає трохи пам'яті.
-Keeps one empty tab ready. Uses a little memory.
+Одна пустая вкладка всегда ждёт наготове. Памяти берёт немного.
+Одна порожня вкладка завжди чекає напоготові. Пам'яті бере небагато.
+One empty tab is always waiting for you. It doesn't take much memory.
 
 Перед игрой
 Перед грою
 Before a game
 
-Сразу выгружает вкладки в фоне. Закреплённые, приватные и с недописанным текстом только засыпают, а те, где играет звук, работают дальше.
-Одразу вивантажує вкладки у фоні. Закріплені, приватні та з недописаним текстом лише засинають, а ті, де грає звук, працюють далі.
-Unloads background tabs right away. Pinned and private tabs and ones with unfinished text only sleep, and tabs with sound keep running.
+Сразу убирает фоновые вкладки из памяти. Закреплённые, приватные и с недописанным текстом просто уснут, а те, где играет звук, продолжат работать.
+Одразу прибирає фонові вкладки з пам'яті. Закріплені, приватні та з недописаним текстом просто заснуть, а ті, де грає звук, працюватимуть далі.
+Clears background tabs from memory right away. Pinned tabs, private tabs and ones with unfinished text just fall asleep, and tabs playing sound keep going.
 
 Приватность
 Приватність
@@ -1547,17 +1547,17 @@ Ads and tracking
 Блокувати рекламу та лічильники
 Block ads and trackers
 
-Свой блокировщик и uBlock Origin Lite: рекламные сети, баннеры, реклама в видео YouTube, записи с пометкой «Реклама». Отключить для одного сайта можно щитом в адресной строке.
-Свій блокувальник і uBlock Origin Lite: рекламні мережі, банери, реклама у відео YouTube, записи з позначкою «Реклама». Вимкнути для одного сайту можна щитом в адресному рядку.
-Our own blocker plus uBlock Origin Lite: ad networks, banners, YouTube video ads, posts marked as ads. Turn it off for one site with the shield in the address bar.
+Работают сразу двое: свой блокировщик и uBlock Origin Lite. Убирают рекламу на сайтах и в видео YouTube, баннеры и записи с пометкой «Реклама». Если какой-то сайт из-за этого сломался, отключи блокировку на нём щитом в адресной строке.
+Працюють одразу двоє: свій блокувальник і uBlock Origin Lite. Прибирають рекламу на сайтах і у відео YouTube, банери та записи з позначкою «Реклама». Якщо якийсь сайт через це зламався, вимкни блокування на ньому щитом в адресному рядку.
+Two blockers work together: our own and uBlock Origin Lite. They remove ads on sites and in YouTube videos, banners and sponsored posts. If a site breaks because of that, turn blocking off for it with the shield in the address bar.
 
 Защита от слежки
 Захист від стеження
 Tracking protection
 
-Строгая может ломать некоторые сайты.
-Суворий може ламати деякі сайти.
-Strict may break some sites.
+Строгая иногда ломает сайты.
+Суворий іноді ламає сайти.
+Strict sometimes breaks sites.
 
 Базовая
 Базовий
@@ -1575,9 +1575,9 @@ Block pop-ups
 Сайти, яким вікна дозволено
 Sites allowed to open pop-ups
 
-Нажми на сайт, чтобы убрать разрешение.
-Натисни на сайт, щоб прибрати дозвіл.
-Click a site to remove its permission.
+Нажми на сайт, и его окна снова будут блокироваться.
+Натисни на сайт, і його вікна знову блокуватимуться.
+Click a site to block its pop-ups again.
 
 Соединение
 З'єднання
@@ -1587,17 +1587,17 @@ Connection
 Лише захищене з'єднання
 Secure connections only
 
-Если сайт не умеет шифровать, TenseiM спросит, прежде чем открыть. Домашняя сеть и роутер работают как обычно.
-Якщо сайт не вміє шифрувати, TenseiM запитає, перш ніж відкрити. Домашня мережа й роутер працюють як завжди.
-If a site can't encrypt, TenseiM asks before opening it. Your home network and router work as usual.
+Если сайт не умеет шифровать, TenseiM сначала спросит. Роутер и домашняя сеть открываются как обычно.
+Якщо сайт не вміє шифрувати, TenseiM спершу спитає. Роутер і домашня мережа відкриваються як завжди.
+If a site can't encrypt, TenseiM asks you first. Your router and home network open as usual.
 
 Кнопка VPN
 Кнопка VPN
 VPN button
 
-Свой бесплатный VPN через сеть Tor: одна кнопка и выбор страны. Защищает все вкладки браузера, другие программы работают как обычно.
-Свій безкоштовний VPN через мережу Tor: одна кнопка й вибір країни. Захищає всі вкладки браузера, інші програми працюють як завжди.
-A free built-in VPN over the Tor network: one button and a choice of country. It protects every browser tab; other programs work as usual.
+Бесплатный, через сеть Tor. Нажимаешь одну кнопку и выбираешь страну. Работает для всех вкладок, а остальные программы выходят в интернет как раньше.
+Безкоштовний, через мережу Tor. Натискаєш одну кнопку й вибираєш країну. Працює для всіх вкладок, а решта програм виходить в інтернет як раніше.
+Free, through the Tor network. Press one button and pick a country. It covers all your tabs, while other programs connect the way they always do.
 
 Пароли и формы
 Паролі та форми
@@ -1615,17 +1615,17 @@ View, search, add or bring over from another browser.
 Запам'ятовувати дані форм
 Remember form data
 
-Имена, адреса и подобное.
-Імена, адреси тощо.
+Имена, адреса и всё такое.
+Імена, адреси і все таке.
 Names, addresses and so on.
 
 Очистка
 Очищення
 Clean up
 
-Удаление нельзя отменить. Вместе с историей очистится список загрузок, сами файлы останутся. Очистка cookie выйдет из аккаунтов на сайтах. 
-Видалення не можна скасувати. Разом з історією очиститься список завантажень, самі файли залишаться. Очищення cookie виведе з акаунтів на сайтах. 
-This can't be undone. Clearing history also clears the downloads list, but the files stay. Clearing cookies signs you out of sites. 
+Вернуть удалённое нельзя. Вместе с историей пропадёт список загрузок, но сами файлы останутся. Если очистить cookie, на сайтах придётся войти заново. 
+Повернути видалене не можна. Разом з історією зникне список завантажень, але самі файли залишаться. Якщо очистити cookie, на сайтах доведеться увійти заново. 
+You can't undo this. The download list goes along with the history, but the files stay. If you clear cookies, you'll have to sign in to sites again. 
 
 Историю
 Історію
@@ -1639,9 +1639,9 @@ Cache
 Видалити збережене
 Delete saved data
 
-Пароли от сайтов и то, что браузер запомнил для полей: имена, адреса, почту.
-Паролі від сайтів і те, що браузер запам'ятав для полів: імена, адреси, пошту.
-Site passwords and what the browser remembered for fields: names, addresses, email.
+Пароли от сайтов и то, что браузер подставлял в поля: имена, адреса, почту.
+Паролі від сайтів і те, що браузер підставляв у поля: імена, адреси, пошту.
+Site passwords and what the browser filled in for you: names, addresses, email.
 
 Пароли
 Паролі
@@ -1655,9 +1655,9 @@ Form data
 Дозволи сайтів
 Site permissions
 
-Камера, микрофон, уведомления, местоположение. После сброса сайты спросят заново.
-Камера, мікрофон, сповіщення, місцезнаходження. Після скидання сайти запитають знову.
-Camera, microphone, notifications, location. After a reset, sites will ask again.
+Камера, микрофон, уведомления и то, где ты находишься. После сброса сайты спросят снова.
+Камера, мікрофон, сповіщення і те, де ти перебуваєш. Після скидання сайти спитають знову.
+Camera, microphone, notifications and your location. After a reset, sites will ask again.
 
 Сбросить
 Скинути
@@ -1743,17 +1743,17 @@ About
 Скинути налаштування
 Reset settings
 
-Темы, вид, поисковик, запуск, экономия памяти и приватность станут как в начале. Закладки, история, пароли, свои сайты, заметка и боковые приложения останутся.
-Теми, вигляд, пошуковик, запуск, економія пам'яті та приватність стануть як на початку. Закладки, історія, паролі, свої сайти, нотатка й бічні застосунки залишаться.
-Themes, look, search engine, startup, memory saver and privacy return to how they were. Bookmarks, history, passwords, your sites, the note and side apps stay.
+Темы, вид, поисковик, запуск, экономия памяти и приватность станут как в первый день. Закладки, история, пароли, твои сайты, заметка и боковые приложения никуда не денутся.
+Теми, вигляд, пошуковик, запуск, економія пам'яті та приватність стануть як першого дня. Закладки, історія, паролі, твої сайти, нотатка та бічні застосунки нікуди не подінуться.
+Themes, look, search engine, startup, memory saver and privacy go back to day one. Bookmarks, history, passwords, your sites, the note and side apps aren't going anywhere.
 
 Точно?
 Точно?
 Sure?
 
-Синхронизация включена: история исчезнет на всех твоих компьютерах.
-Синхронізацію ввімкнено: історія зникне на всіх твоїх комп'ютерах.
-Sync is on: history will disappear on all your computers.
+Синхронизация включена, поэтому история пропадёт на всех твоих компьютерах.
+Синхронізацію ввімкнено, тому історія зникне на всіх твоїх комп'ютерах.
+Sync is on, so the history will be gone on all your computers.
 
 Главный экран
 Головний екран
@@ -1791,9 +1791,9 @@ VK
 Однокласники
 OK
 
-Стартовая очищена. Сами закладки остались
-Стартову очищено. Самі закладки залишилися
-The new tab page is cleared. The bookmarks are still there
+Стартовая теперь пустая. Закладки на месте
+Стартова тепер порожня. Закладки на місці
+The new tab page is empty now. Your bookmarks are still there
 
 Добавить сайт на стартовую
 Додати сайт на стартову
@@ -1827,9 +1827,9 @@ Move right
 Прибрати зі стартової
 Remove from the new tab page
 
-Плитка убрана. Сайт остался в закладках
-Плитку прибрано. Сайт залишився в закладках
-Tile removed. The site is still in bookmarks
+Плитка убрана. В закладках сайт остался
+Плитку прибрано. У закладках сайт залишився
+Tile removed. The site is still in your bookmarks
 
 Больше не показывать
 Більше не показувати
@@ -1899,9 +1899,9 @@ Same as others
 Колір як в інших
 Same color as others
 
-Проверь адрес: нужен вид «сайт.ru».
-Перевір адресу: потрібен вигляд «сайт.ua».
-Check the address: it should look like “site.com”.
+С адресом что-то не так. Нужен такой: сайт.ru
+З адресою щось не так. Потрібна така: сайт.ua
+Something's off with the address. It should look like site.com
 
 Такая плитка уже есть.
 Така плитка вже є.
@@ -1943,9 +1943,9 @@ Cards
 Лише текст
 Text only
 
-Правая кнопка мыши по плитке меняет её название, значок и цвет. Порядок меняется перетаскиванием.
-Права кнопка миші на плитці змінює її назву, значок і колір. Порядок змінюється перетягуванням.
-Right-click a tile to change its name, icon and color. Drag tiles to reorder them.
+Нажми на плитку правой кнопкой, чтобы поменять название, значок или цвет. А порядок меняется мышкой: просто перетащи.
+Натисни на плитку правою кнопкою, щоб змінити назву, значок або колір. А порядок змінюється мишкою: просто перетягни.
+Right-click a tile to change its name, icon or color. To reorder, just drag it.
 
 Сайты
 Сайти
@@ -1959,9 +1959,9 @@ Show on the new tab page
 Сайтів на стартовій: 
 Sites on the new tab page: 
 
-Сюда попадает только то, что ты добавил сам: кнопкой «Добавить» на стартовой или булавкой в списке закладок.
-Сюди потрапляє лише те, що ти додаєш сам: кнопкою «Додати» на стартовій або шпилькою в списку закладок.
-Only what you add yourself appears here: with the Add button on the new tab page or the pin in the bookmarks list.
+Здесь только твои сайты: добавь новый кнопкой «Добавить» на стартовой или булавкой в закладках.
+Тут лише твої сайти: додай новий кнопкою «Додати» на стартовій або шпилькою в закладках.
+Only your own sites are here. Add one with the “Add” button on the new tab page or the pin in your bookmarks.
 
 Вернуть убранные
 Повернути прибрані
@@ -1983,9 +1983,9 @@ Site icons
 Завантажую…
 Loading…
 
-Без значка или с нечётким: {0}. Браузер обратится к этим сайтам и возьмёт их значки.
-Без значка або з нечітким: {0}. Браузер звернеться до цих сайтів і візьме їхні значки.
-Missing or blurry icons: {0}. The browser will contact these sites and fetch their icons.
+Без значка или с мутным: {0}. Браузер сам зайдёт на эти сайты и заберёт значки.
+Без значка або з мутним: {0}. Браузер сам зайде на ці сайти й забере значки.
+Missing or blurry: {0}. The browser will visit these sites and pick up their icons.
 
 Загрузить значки
 Завантажити значки
@@ -1995,9 +1995,9 @@ Fetch icons
 Часті сайти
 Frequent sites
 
-Добавлять после своих сайтов те, что открываешь чаще всего. Они меняются сами.
-Додавати після своїх сайтів ті, які відкриваєш найчастіше. Вони змінюються самі.
-Adds the sites you open most after your own. They change by themselves.
+После твоих сайтов появятся те, что ты открываешь чаще всего. Список меняется сам.
+Після твоїх сайтів з'являться ті, що ти відкриваєш найчастіше. Список змінюється сам.
+After your own sites you'll see the ones you open most. The list changes by itself.
 
 Сколько всего плиток
 Скільки всього плиток
@@ -2231,13 +2231,13 @@ Nothing found
 Історія порожня
 No history yet
 
-Попробуй другой запрос или период.
-Спробуй інший запит або період.
-Try another search or period.
+Попробуй написать по-другому или выбери другой период.
+Спробуй написати інакше або вибери інший період.
+Try other words or another time range.
 
-Здесь появятся сайты, которые ты откроешь.
-Тут з'являться сайти, які ти відкриєш.
-Sites you open will appear here.
+Здесь появятся сайты, на которые ты заходишь.
+Тут з'являться сайти, на які ти заходиш.
+The sites you visit will show up here.
 
 Показать ещё
 Показати ще
@@ -2267,13 +2267,13 @@ Delete bookmark
 Закладок поки немає
 No bookmarks yet
 
-Попробуй другой запрос.
-Спробуй інший запит.
-Try another search.
+Попробуй написать по-другому.
+Спробуй написати інакше.
+Try other words.
 
-Открой сайт и нажми значок закладки в адресной строке или Ctrl+D.
-Відкрий сайт і натисни значок закладки в адресному рядку або Ctrl+D.
-Open a site and click the bookmark icon in the address bar, or press Ctrl+D.
+Открой сайт и нажми на закладку в адресной строке. Или просто Ctrl+D.
+Відкрий сайт і натисни на закладку в адресному рядку. Або просто Ctrl+D.
+Open a site and click the bookmark in the address bar. Or just press Ctrl+D.
 
 сайт
 сайт
@@ -2367,9 +2367,9 @@ Now
 Завантажень поки немає
 No downloads yet
 
-Скачанные файлы появятся здесь и останутся в списке после перезапуска.
-Завантажені файли з'являться тут і залишаться у списку після перезапуску.
-Downloaded files will appear here and stay on the list after a restart.
+Всё, что скачаешь, появится здесь и не пропадёт после перезапуска.
+Усе, що завантажиш, з'явиться тут і не зникне після перезапуску.
+Everything you download shows up here and stays after a restart.
 
 Все
 Усі
@@ -2443,13 +2443,13 @@ Sign in to
 Усі паролі
 All passwords
 
-Текст отправится в Google Переводчик.
-Текст буде надіслано в Google Перекладач.
-The text will be sent to Google Translate.
+Текст увидит Google Переводчик.
+Текст побачить Google Перекладач.
+Google Translate will see this text.
 
-Переведёт Google: он узнает адрес страницы и откроет её у себя, без твоего входа на сайт.
-Перекладе Google: він дізнається адресу сторінки й відкриє її в себе, без твого входу на сайт.
-Google does the translation: it will see the page address and open the page on its side, without your sign-in.
+Переводит Google. Он узнает адрес страницы и откроет её у себя, без твоего входа на сайт.
+Перекладає Google. Він дізнається адресу сторінки й відкриє її в себе, без твого входу на сайт.
+Google does the translating. It learns the page address and opens it on its side, without you being signed in.
 
 Перевести
 Перекласти
@@ -2459,9 +2459,9 @@ Translate
 Паролів поки немає
 No passwords yet
 
-Войди на любой сайт, и TenseiM предложит сохранить пароль. Или перенеси их из другого браузера.
-Увійди на будь-який сайт, і TenseiM запропонує зберегти пароль. Або перенеси їх з іншого браузера.
-Sign in to any site and TenseiM will offer to save the password. Or bring them over from another browser.
+Войди на любой сайт, и TenseiM предложит запомнить пароль. Или перенеси их из другого браузера.
+Увійди на будь-який сайт, і TenseiM запропонує запам'ятати пароль. Або перенеси їх з іншого браузера.
+Sign in to any site and TenseiM will offer to remember the password. Or bring them over from another browser.
 
 Скрыть пароль
 Сховати пароль
@@ -2503,9 +2503,9 @@ Already saved:
 Не підійшли: 
 Skipped: 
 
-В файле «{0}» все пароли записаны открытым текстом. Удали его, если он больше не нужен.
-У файлі «{0}» усі паролі записано відкритим текстом. Видали його, якщо він більше не потрібен.
-The file “{0}” holds all passwords as plain text. Delete it if you no longer need it.
+В файле «{0}» все пароли лежат открытым текстом. Если он больше не нужен, лучше удалить.
+У файлі «{0}» усі паролі лежать відкритим текстом. Якщо він більше не потрібен, краще видалити.
+Anyone can read the passwords in “{0}”. If you don't need the file anymore, better delete it.
 
 Удалить файл
 Видалити файл
@@ -2515,13 +2515,13 @@ Delete file
 Залишити
 Keep
 
-Пароли лежат только на этом компьютере в зашифрованном файле и в синхронизацию не попадают. Чтобы увидеть пароль, нужно подтвердить Windows, что это ты.
-Паролі лежать лише на цьому комп'ютері в зашифрованому файлі й у синхронізацію не потрапляють. Щоб побачити пароль, треба підтвердити Windows, що це ти.
-Passwords stay on this computer in an encrypted file and are never synced. To see a password, you confirm to Windows that it's you.
+Пароли лежат только на этом компьютере, в зашифрованном файле. В синхронизацию они не попадают. Перед тем как показать пароль, Windows проверит, что это ты.
+Паролі лежать лише на цьому комп'ютері, у зашифрованому файлі. У синхронізацію вони не потрапляють. Перш ніж показати пароль, Windows перевірить, що це ти.
+Your passwords stay on this computer, in an encrypted file. They're never synced. Before showing one, Windows checks that it's you.
 
-Прежний список не открылся: его создали под другой учётной записью Windows. Файл сохранён в папке профиля.
-Попередній список не відкрився: його створено під іншим обліковим записом Windows. Файл збережено в папці профілю.
-The previous list couldn't be opened: it was made under another Windows account. The file is kept in the profile folder.
+Старый список не открылся: его сохранили под другой учётной записью Windows. Сам файл цел, он лежит в папке профиля.
+Старий список не відкрився: його зберегли під іншим обліковим записом Windows. Сам файл цілий, він лежить у папці профілю.
+The old list didn't open because it was saved under another Windows account. The file is fine, it's in the profile folder.
 
 Перенести из браузера
 Перенести з браузера
@@ -2535,9 +2535,9 @@ Export to a file
 Як перенести
 How to import
 
-Другие браузеры не отдают пароли программам, но умеют сохранять их в файл CSV. Сохрани файл и выбери его здесь.
-Інші браузери не віддають паролі програмам, але вміють зберігати їх у файл CSV. Збережи файл і вибери його тут.
-Other browsers don't hand passwords to programs, but they can save them to a CSV file. Save that file and choose it here.
+Другие браузеры сами пароли не отдадут, зато умеют сохранять их в файл CSV. Сохрани такой файл и выбери его здесь.
+Інші браузери самі паролі не віддадуть, зате вміють зберігати їх у файл CSV. Збережи такий файл і вибери його тут.
+Other browsers won't hand over passwords directly, but they can save them to a CSV file. Save one and choose it here.
 
 Chrome: «Google Менеджер паролей» → «Настройки» → «Экспорт паролей»
 Chrome: «Google Менеджер паролів» → «Налаштування» → «Експортувати паролі»
@@ -2555,17 +2555,17 @@ Firefox: menu → Passwords → “⋯” → Export passwords
 Пропонувати зберігати паролі
 Offer to save passwords
 
-После удачного входа на сайт. В приватных вкладках не предлагает.
-Після вдалого входу на сайт. У приватних вкладках не пропонує.
-After a successful sign-in. Never offers in private tabs.
+После того как войдёшь на сайт. В приватных вкладках не спросит.
+Після того як увійдеш на сайт. У приватних вкладках не питатиме.
+After you've signed in to a site. It won't ask in private tabs.
 
 Подставлять пароль сам
 Підставляти пароль сам
 Fill in passwords automatically
 
-Когда нажимаешь на поле входа. Если выключить, останется кнопка с ключом в адресной строке.
-Коли натискаєш на поле входу. Якщо вимкнути, залишиться кнопка з ключем в адресному рядку.
-When you click a sign-in field. If off, you still have the key button in the address bar.
+Когда нажмёшь на поле входа. Если выключить, останется кнопка с ключом в адресной строке.
+Коли натиснеш на поле входу. Якщо вимкнути, залишиться кнопка з ключем в адресному рядку.
+When you click a sign-in field. If you turn this off, you still have the key button in the address bar.
 
 Сохранённые
 Збережені
@@ -2579,21 +2579,21 @@ Find a site or username
 Тут не пропонувати
 Never offer here
 
-Нажми на сайт, чтобы снова предлагать.
-Натисни на сайт, щоб знову пропонувати.
-Click a site to offer again.
+Нажми на сайт, и TenseiM снова начнёт предлагать.
+Натисни на сайт, і TenseiM знову почне пропонувати.
+Click a site and TenseiM will start offering again.
 
-Меняется сразу, вкладки остаются открытыми.
-Змінюється одразу, вкладки залишаються відкритими.
-Changes at once, your tabs stay open.
+Язык сменится сразу, вкладки не закроются.
+Мова зміниться одразу, вкладки не закриються.
+The language changes right away and your tabs stay open.
 
 Язык сайтов
 Мова сайтів
 Site language
 
-Сайты и меню по правой кнопке перейдут на этот язык после перезапуска. Вкладки вернутся.
-Сайти та меню за правою кнопкою перейдуть на цю мову після перезапуску. Вкладки повернуться.
-Sites and right-click menus switch to this language after a restart. Your tabs will come back.
+Сайты и меню правой кнопки перейдут на этот язык после перезапуска. Вкладки вернутся.
+Сайти та меню правої кнопки перейдуть на цю мову після перезапуску. Вкладки повернуться.
+Sites and the right-click menu switch to this language after a restart. Your tabs will come back.
 
 Перезапустить
 Перезапустити
@@ -2603,9 +2603,9 @@ Restart
 Переклад сторінок
 Page translation
 
-Правая кнопка мыши на странице → «Перевести страницу». Переводит на язык интерфейса.
-Права кнопка миші на сторінці → «Перекласти сторінку». Перекладає мовою інтерфейсу.
-Right-click a page → Translate page. It translates into the interface language.
+Нажми на странице правой кнопкой и выбери «Перевести страницу». Переведёт на язык браузера.
+Натисни на сторінці правою кнопкою та вибери «Перекласти сторінку». Перекладе мовою браузера.
+Right-click a page and choose “Translate page”. You'll get it in the browser's language.
 
 Язык · Language
 Мова · Language
@@ -2791,9 +2791,9 @@ Discounts
 Новинки
 New
 
-Игровой уголок: нет связи с магазинами. 
-Ігровий куточок: немає зв'язку з магазинами. 
-Gaming corner: can't reach the stores. 
+Игровой уголок: магазины не отвечают. 
+Ігровий куточок: магазини не відповідають. 
+Game corner: the stores aren't answering. 
 
 Повторить
 Повторити
@@ -2855,9 +2855,9 @@ Copy
 Текст на знімку
 Text on the capture
 
-На снимке есть правки. Нажми ещё раз, чтобы закрыть без сохранения
-На знімку є правки. Натисни ще раз, щоб закрити без збереження
-The capture has edits. Click again to close without saving
+На снимке есть правки. Нажми ещё раз, если сохранять не нужно
+На знімку є правки. Натисни ще раз, якщо зберігати не треба
+You've drawn on this capture. Press again if you don't need to save it
 
 Текст заметки
 Текст нотатки
@@ -2875,9 +2875,9 @@ Save to Pictures
 Нотаток поки немає
 No notes yet
 
-Нажми Ctrl+Shift+S на любом сайте, выдели часть страницы и подпиши её.
-Натисни Ctrl+Shift+S на будь-якому сайті, виділи частину сторінки й підпиши її.
-Press Ctrl+Shift+S on any site, select part of the page and add a caption.
+На любом сайте нажми Ctrl+Shift+S, выдели кусок страницы и подпиши его.
+На будь-якому сайті натисни Ctrl+Shift+S, виділи шматок сторінки й підпиши його.
+On any site, press Ctrl+Shift+S, select a piece of the page and add a caption.
 
 заметка
 нотатка
@@ -2947,25 +2947,25 @@ Windows and video
 Сайти та відео
 Sites and video
 
-Меню → «Рядом» или правая кнопка на вкладке. Ширину меняет полоска между сайтами, правая кнопка на ней меняет сайты местами.
-Меню → «Поруч» або права кнопка на вкладці. Ширину змінює смужка між сайтами, права кнопка на ній міняє сайти місцями.
-Menu → Side by side, or right-click a tab. Drag the strip between the sites to resize; right-click it to swap them.
+Открывается через меню → «Рядом» или правой кнопкой по вкладке. Потяни полоску между сайтами, чтобы поменять ширину. Правая кнопка на ней меняет сайты местами.
+Відкривається через меню → «Поруч» або правою кнопкою по вкладці. Потягни смужку між сайтами, щоб змінити ширину. Права кнопка на ній міняє сайти місцями.
+Open it from the menu → “Side by side” or by right-clicking a tab. Drag the strip between the sites to change the width. Right-click the strip to swap them.
 
 Видео само уходит в окошко
 Відео саме переходить у віконце
 Video pops out by itself
 
-Когда уходишь с вкладки, где играет видео, оно остаётся поверх всех окон. Кнопка появляется вверху, когда на сайте есть звук.
-Коли йдеш із вкладки, де грає відео, воно залишається поверх усіх вікон. Кнопка з'являється вгорі, коли на сайті є звук.
-When you leave a tab with a playing video, it stays on top of all windows. The button appears on the bar when a site has sound.
+Уходишь с вкладки, а видео остаётся поверх всех окон. Кнопка для этого появляется вверху, когда на сайте есть звук.
+Ідеш із вкладки, а відео лишається поверх усіх вікон. Кнопка для цього з'являється вгорі, коли на сайті є звук.
+You leave the tab and the video stays on top of everything. The button for it appears at the top when a site has sound.
 
 Снимки и заметки
 Знімки та нотатки
 Captures and notes
 
-Ctrl+Shift+S: выдели часть страницы, нарисуй стрелку, подпиши и сохрани.
-Ctrl+Shift+S: виділи частину сторінки, намалюй стрілку, підпиши й збережи.
-Ctrl+Shift+S: select part of the page, draw an arrow, add a caption and save.
+Ctrl+Shift+S: выдели кусок страницы, нарисуй стрелку, подпиши и сохрани.
+Ctrl+Shift+S: виділи шматок сторінки, намалюй стрілку, підпиши та збережи.
+Ctrl+Shift+S: select a piece of the page, draw an arrow, add a caption and save it.
 
 Открыть заметки
 Відкрити нотатки
@@ -2975,17 +2975,17 @@ Open notes
 Кнопка бічного вікна вгорі
 Side panel button on the bar
 
-Telegram, Discord и музыка сбоку, без отдельной вкладки. Клавиши Ctrl+Shift+M.
-Telegram, Discord і музика збоку, без окремої вкладки. Клавіші Ctrl+Shift+M.
-Telegram, Discord and music at the side, with no extra tab. Ctrl+Shift+M.
+Telegram, Discord и музыка всегда сбоку, отдельная вкладка не нужна. Открывается ещё и по Ctrl+Shift+M.
+Telegram, Discord і музика завжди збоку, окрема вкладка не потрібна. Відкривається ще й через Ctrl+Shift+M.
+Telegram, Discord and music are always at your side, no extra tab needed. Ctrl+Shift+M opens it too.
 
 Боковое окно двигает страницу
 Бічне вікно посуває сторінку
 Side panel pushes the page
 
-Выключено: окно ложится поверх сайта.
-Вимкнено: вікно лягає поверх сайту.
-Off: the panel lies over the site.
+Если выключить, окно ляжет поверх сайта.
+Якщо вимкнути, вікно ляже поверх сайту.
+If you turn this off, the panel covers part of the site.
 
 Ширина бокового окна
 Ширина бічного вікна
@@ -2999,9 +2999,9 @@ Sounds
 Звуки інтерфейсу
 Interface sounds
 
-Тихие щелчки кнопок и вкладок. У каждой темы свой голос.
-Тихі клацання кнопок і вкладок. У кожної теми свій голос.
-Quiet clicks for buttons and tabs. Every theme has its own voice.
+Кнопки и вкладки тихо щёлкают. У каждой темы звук свой.
+Кнопки та вкладки тихо клацають. У кожної теми звук свій.
+Buttons and tabs click quietly. Every theme sounds different.
 
 Громкость
 Гучність
@@ -3011,9 +3011,9 @@ Volume
 Послухати
 Listen
 
-Как звучит текущая тема.
-Як звучить поточна тема.
-How the current theme sounds.
+Так звучит твоя тема.
+Так звучить твоя тема.
+This is what your theme sounds like.
 
 Открытие
 Відкриття
@@ -3043,9 +3043,9 @@ Remove from the rail
 Назва, можна не писати
 Name (optional)
 
-Этот сайт уже на линии.
-Цей сайт уже на лінії.
-This site is already on the rail.
+Этот сайт уже есть на линии.
+Цей сайт уже є на лінії.
+This site is already on the bar.
 
 Открытый сайт: 
 Відкритий сайт: 
@@ -3079,13 +3079,13 @@ Ads are blocked
 Реклама не блокується
 Ads aren't blocked
 
-Если {0} работает неправильно, отключи блокировку только для него.
-Якщо {0} працює неправильно, вимкни блокування лише для нього.
-If {0} doesn't work right, turn blocking off just for it.
+Если {0} ведёт себя странно, отключи блокировку только на нём.
+Якщо {0} поводиться дивно, вимкни блокування лише на ньому.
+If {0} acts strange, turn blocking off just for it.
 
-Ты отключил блокировку для {0}.
-Ти вимкнув блокування для {0}.
-You turned blocking off for {0}.
+На {0} блокировка отключена.
+На {0} блокування вимкнено.
+Blocking is off on {0}.
 
 Блокировщик выключен в настройках.
 Блокувальник вимкнено в налаштуваннях.
@@ -3107,9 +3107,9 @@ Turn on for this site
 Сайти без блокування
 Sites without blocking
 
-Нажми на сайт, чтобы снова блокировать на нём рекламу.
-Натисни на сайт, щоб знову блокувати на ньому рекламу.
-Click a site to block ads there again.
+Нажми на сайт, и реклама на нём снова будет блокироваться.
+Натисни на сайт, і реклама на ньому знову блокуватиметься.
+Click a site to block its ads again.
 
 видеокарта не умеет
 відеокарта не вміє
@@ -3191,9 +3191,9 @@ Welcome screen
 Показувати привітання
 Show the welcome screen
 
-Свой рисунок для обычного и Game-режима. Любая клавиша или щелчок пропускает.
-Свій малюнок для звичайного та Game-режиму. Будь-яка клавіша або клік пропускає.
-Normal and Game modes have their own artwork. Any key or click skips it.
+У обычного режима и у Game рисунок свой. Пропустить можно любой клавишей или щелчком.
+У звичайного режиму та в Game малюнок свій. Пропустити можна будь-якою клавішею або клацанням.
+Normal and Game mode each have their own drawing. Press any key or click to skip it.
 
 Каждый раз
 Щоразу
@@ -3211,9 +3211,9 @@ Off
 Як до тебе звертатися
 What to call you
 
-Имя появится в приветствии.
-Ім'я з'явиться в привітанні.
-The name appears on the welcome screen.
+Так браузер с тобой поздоровается.
+Так браузер із тобою привітається.
+That's how the browser will greet you.
 
 Без имени
 Без імені
@@ -3271,37 +3271,37 @@ entries
 Перенесено: {0}, {1} історії.
 Imported: {0}, {1} of history.
 
-Всё уже перенесено, нового нет.
-Усе вже перенесено, нового немає.
-Everything is already imported, nothing new.
+Всё уже перенесено, нового ничего нет.
+Усе вже перенесено, нового нічого немає.
+Everything's already here, nothing new to bring over.
 
- История заполнена (5000 записей), остальное не поместилось.
- Історія заповнена (5000 записів), решта не вмістилася.
- History is full (5000 entries), the rest didn't fit.
+ В истории уже 5000 записей, остальное не влезло.
+ В історії вже 5000 записів, решта не влізла.
+ The history already holds 5000 entries, the rest didn't fit.
 
-У тебя последняя версия — {0}.
-У тебе остання версія — {0}.
-You have the latest version, {0}.
+У тебя самая новая версия, {0}.
+У тебе найновіша версія, {0}.
+You have the newest version, {0}.
 
-Вышла версия {0}. Архив {1}, закладки и настройки останутся.
-Вийшла версія {0}. Архів {1}, закладки та налаштування залишаться.
-Version {0} is out. The archive is {1}; bookmarks and settings stay.
+Вышла версия {0}, весит {1}. Закладки и настройки останутся.
+Вийшла версія {0}, важить {1}. Закладки та налаштування залишаться.
+Version {0} is out, {1} to download. Your bookmarks and settings stay.
 
 Скачиваю версию {0}: {1}%
 Завантажую версію {0}: {1}%
 Downloading version {0}: {1}%
 
-Версия {0} установлена. Она включится после перезапуска, вкладки вернутся.
-Версію {0} встановлено. Вона ввімкнеться після перезапуску, вкладки повернуться.
-Version {0} is installed. It takes effect after a restart, and your tabs come back.
+Версия {0} готова. Она включится после перезапуска, вкладки вернутся.
+Версія {0} готова. Вона ввімкнеться після перезапуску, вкладки повернуться.
+Version {0} is ready. It starts after a restart, and your tabs will come back.
 
 Не получилось: 
 Не вийшло: 
 That failed: 
 
-TenseiM сам проверяет обновления на GitHub при запуске.
-TenseiM сам перевіряє оновлення на GitHub під час запуску.
-TenseiM checks GitHub for updates on startup.
+При каждом запуске TenseiM смотрит на GitHub, нет ли новой версии.
+Під час кожного запуску TenseiM дивиться на GitHub, чи немає нової версії.
+Every time it starts, TenseiM looks on GitHub for a new version.
 
 Вышла версия 
 Вийшла версія 
@@ -3327,21 +3327,21 @@ Tensei (転生) means “rebirth”.
 Перевіряти під час запуску
 Check on startup
 
-Новая версия ставится только по твоей кнопке.
-Нова версія ставиться лише за твоєю кнопкою.
-A new version installs only when you click.
+Новая версия не поставится, пока не нажмёшь кнопку.
+Нова версія не встановиться, поки не натиснеш кнопку.
+A new version never installs by itself, only when you press the button.
 
 Браузер по умолчанию
 Браузер за замовчуванням
 Default browser
 
-Ссылки из других программ открываются в TenseiM.
-Посилання з інших програм відкриваються в TenseiM.
-Links from other programs open in TenseiM.
+Ссылки из других программ будут открываться здесь.
+Посилання з інших програм відкриватимуться тут.
+Links from other programs will open here.
 
-Откроется окно Windows. Нажми в нём «Установить по умолчанию».
-Відкриється вікно Windows. Натисни в ньому «Встановити за замовчуванням».
-A Windows page will open. Click “Set default” there.
+Сейчас откроется окно Windows. Нажми там «Установить по умолчанию».
+Зараз відкриється вікно Windows. Натисни там «Встановити за замовчуванням».
+A Windows screen will open. Click “Set default” there.
 
 Уже выбран
 Уже вибрано
@@ -3355,29 +3355,29 @@ Make default
 Запускати разом із Windows
 Start with Windows
 
-TenseiM откроется сам после входа в систему.
-TenseiM відкриється сам після входу в систему.
-TenseiM opens by itself after you sign in.
+TenseiM откроется сам, как только войдёшь в Windows.
+TenseiM відкриється сам, щойно ввійдеш у Windows.
+TenseiM opens by itself as soon as you sign in to Windows.
 
 Движок Chromium
 Рушій Chromium
 Chromium engine
 
-WebView2 обновляется вместе с Windows.
-WebView2 оновлюється разом із Windows.
-WebView2 updates together with Windows.
+WebView2 обновляется сам, вместе с Windows.
+WebView2 оновлюється сам, разом із Windows.
+WebView2 updates itself along with Windows.
 
 Поддержка
 Підтримка
 Support
 
-Есть вопросы? Нужна помощь?
-Є запитання? Потрібна допомога?
-Questions? Need help?
+Что-то не работает или есть вопрос?
+Щось не працює чи є запитання?
+Something not working, or have a question?
 
-Поддержка отвечает в Telegram: @aethronhelp_bot
-Підтримка відповідає в Telegram: @aethronhelp_bot
-Support replies on Telegram: @aethronhelp_bot
+Напиши в Telegram, тебе ответят: @aethronhelp_bot
+Напиши в Telegram, тобі відповідять: @aethronhelp_bot
+Write to us on Telegram and we'll get back to you: @aethronhelp_bot
 
 Написать
 Написати
@@ -3387,9 +3387,9 @@ Message
 Звіт для підтримки
 Support report
 
-Версия, Windows и ошибки этого запуска. Без адресов сайтов, почты и паролей.
-Версія, Windows і помилки цього запуску. Без адрес сайтів, пошти та паролів.
-Version, Windows and errors from this session. No site addresses, email or passwords.
+Версия, Windows и ошибки с момента запуска. Адресов сайтов, почты и паролей там нет.
+Версія, Windows і помилки з моменту запуску. Адрес сайтів, пошти й паролів там немає.
+The version, your Windows and any errors since startup. No site addresses, email or passwords in there.
 
 Браузер для Windows с темами и Game-режимом
 Браузер для Windows з темами та Game-режимом
@@ -3403,17 +3403,17 @@ Music player with a library and playlists
 Налаштування Windows та ігрові профілі
 Windows tuning and game profiles
 
-Браузер бесплатный. Профиль Crowtone и лицензия FORA PRO для него не нужны.
-Браузер безкоштовний. Профіль Crowtone і ліцензія FORA PRO для нього не потрібні.
-The browser is free. It needs no Crowtone profile or FORA PRO license.
+Браузер бесплатный. Ни профиль Crowtone, ни лицензия FORA PRO для него не нужны.
+Браузер безкоштовний. Ні профіль Crowtone, ні ліцензія FORA PRO для нього не потрібні.
+The browser is free. You don't need a Crowtone profile or a FORA PRO license for it.
 
 Запасные копии закладок
 Запасні копії закладок
 Bookmark backups
 
-TenseiM сохраняет закладки раз в день, если они изменились, и перед включением синхронизации. Хранятся десять последних копий. Кнопка добавит недостающие, а нынешние не тронет.
-TenseiM зберігає закладки раз на день, якщо вони змінилися, і перед увімкненням синхронізації. Зберігаються десять останніх копій. Кнопка додасть відсутні, а нинішніх не зачепить.
-TenseiM backs up bookmarks once a day if they changed, and before sync is turned on. It keeps the last ten copies. The button adds missing bookmarks and leaves the current ones alone.
+Раз в день, если закладки изменились, TenseiM делает их копию. И ещё одну перед тем, как включить синхронизацию. Хранится десять последних. Кнопка вернёт пропавшие закладки, а нынешние не тронет.
+Раз на день, якщо закладки змінилися, TenseiM робить їхню копію. І ще одну перед тим, як увімкнути синхронізацію. Зберігається десять останніх. Кнопка поверне зниклі закладки, а нинішніх не зачепить.
+Once a day, if your bookmarks changed, TenseiM makes a copy. It makes one more before sync is turned on. The last ten are kept. The button brings back missing bookmarks and leaves the current ones alone.
 
 Ищу другие браузеры…
 Шукаю інші браузери…
@@ -3451,21 +3451,21 @@ Import
 Увімкни закладки або історію
 Turn on bookmarks or history
 
-Отметь профили, которые нужны. Данные копируются, в другом браузере ничего не меняется, повторный перенос не создаёт двойников.
-Познач потрібні профілі. Дані копіюються, в іншому браузері нічого не змінюється, повторне перенесення не створює двійників.
-Check the profiles you need. Data is copied, nothing changes in the other browser, and importing again makes no duplicates.
+Отметь нужные профили. Данные копируются, в другом браузере ничего не поменяется. Если перенести ещё раз, двойников не будет.
+Познач потрібні профілі. Дані копіюються, в іншому браузері нічого не зміниться. Якщо перенести ще раз, двійників не буде.
+Tick the profiles you want. Everything is copied, so nothing changes in the other browser. Import again and you won't get duplicates.
 
-Не найдены на этом компьютере: 
-Не знайдено на цьому комп'ютері: 
-Not found on this computer: 
+Не нашёл на этом компьютере: 
+Не знайшов на цьому комп'ютері: 
+Couldn't find on this computer: 
 
 Куда
 Куди
 Where to
 
-Для каждого выбранного профиля появится свой профиль TenseiM.
-Для кожного вибраного профілю з'явиться свій профіль TenseiM.
-Each chosen profile gets its own TenseiM profile.
+Для каждого выбранного профиля появится отдельный профиль TenseiM.
+Для кожного вибраного профілю з'явиться окремий профіль TenseiM.
+Each profile you pick gets its own TenseiM profile.
 
 Всё добавится к закладкам и истории этого окна.
 Усе додасться до закладок та історії цього вікна.
@@ -3479,9 +3479,9 @@ This profile
 У нові профілі
 New profiles
 
-Пароли переносятся отдельно, файлом. Входы на сайты не переносятся: войти придётся заново.
-Паролі переносяться окремо, файлом. Входи на сайти не переносяться: увійти доведеться заново.
-Passwords are imported separately, from a file. Site sign-ins don't carry over: you'll need to sign in again.
+Пароли переносятся отдельно, файлом. А на сайтах придётся войти заново.
+Паролі переносяться окремо, файлом. А на сайтах доведеться увійти заново.
+Passwords are moved separately, as a file. You'll have to sign in to sites again.
 
 Перенести пароли
 Перенести паролі
@@ -3515,8 +3515,8 @@ VPN is off
 Кілька секунд
 A few seconds
 
-%. Первый раз это может занять до минуты
-%. Перший раз це може тривати до хвилини
+%. В первый раз может уйти до минуты
+%. Першого разу може піти до хвилини
 %. The first time can take up to a minute
 
 VPN включён
@@ -3547,9 +3547,9 @@ Connecting…
 Не вийшло
 That didn't work
 
- Сайты закрыты, чтобы не показать твой настоящий адрес.
- Сайти закрито, щоб не показати твою справжню адресу.
- Sites are blocked so your real address isn't exposed.
+ Сайты пока закрыты, чтобы никто не увидел твой настоящий адрес.
+ Сайти поки закриті, щоб ніхто не побачив твою справжню адресу.
+ Sites are blocked for now so nobody sees your real address.
 
 Сайты видят твой настоящий адрес
 Сайти бачать твою справжню адресу
@@ -3575,9 +3575,9 @@ New address
 Оновити сторінку
 Reload page
 
-Бесплатно, через сеть Tor. Медленнее обычного, некоторые сайты просят проверку или не пускают. Защищён только браузер.
-Безкоштовно, через мережу Tor. Повільніше, ніж зазвичай, деякі сайти просять перевірку або не пускають. Захищено лише браузер.
-Free, over the Tor network. Slower than usual, and some sites ask for a check or refuse access. Only the browser is protected.
+Бесплатно, через сеть Tor. Сайты открываются медленнее, а некоторые просят проверку или не пускают. Защищён только браузер, не весь компьютер.
+Безкоштовно, через мережу Tor. Сайти відкриваються повільніше, а деякі просять перевірку або не пускають. Захищено лише браузер, не весь комп'ютер.
+Free, through the Tor network. Sites open slower, and some ask for a check or won't let you in. Only the browser is protected, not the whole computer.
 
 Любая страна (быстрее всего)
 Будь-яка країна (найшвидше)
@@ -3787,9 +3787,9 @@ Create profile
 Перенести з іншого браузера
 Import from another browser
 
-Эту картинку открыть не получилось. Подойдут PNG, JPG, WEBP и GIF.
-Цю картинку відкрити не вийшло. Підійдуть PNG, JPG, WEBP і GIF.
-That picture couldn't be opened. PNG, JPG, WEBP and GIF work.
+Эта картинка не открылась. Подойдут PNG, JPG, WEBP и GIF.
+Ця картинка не відкрилася. Підійдуть PNG, JPG, WEBP і GIF.
+That picture didn't open. PNG, JPG, WEBP and GIF work.
 
 Аватарка. Стрелки сдвигают картинку
 Аватарка. Стрілки зсувають картинку
@@ -3803,9 +3803,9 @@ Zoom
 П
 P
 
-Потяни картинку в кружке, чтобы выбрать место.
-Потягни картинку в кружечку, щоб вибрати місце.
-Drag the picture inside the circle to position it.
+Потяни картинку в кружке, чтобы выбрать, что будет видно.
+Потягни картинку в кружечку, щоб вибрати, що буде видно.
+Drag the picture inside the circle to choose what shows.
 
 Другая
 Інша
@@ -3827,9 +3827,9 @@ First letter of the name
 Аа
 Aa
 
-Откроется в новом окне. Закладки, история, входы на сайты и тема у него свои.
-Відкриється в новому вікні. Закладки, історія, входи на сайти й тема в нього свої.
-Opens in a new window with its own bookmarks, history, site sign-ins and theme.
+Откроется в новом окне. Закладки, история, входы на сайты и тема там будут свои.
+Відкриється в новому вікні. Закладки, історія, входи на сайти й тема там будуть свої.
+Opens in a new window, with its own bookmarks, history, sign-ins and theme.
 
 Создать
 Створити
@@ -3843,9 +3843,9 @@ Copied
 Папка
 Folder
 
-Папка облака не найдена. Установи программу Google Диск, OneDrive или Яндекс Диск на этот и второй компьютер или выбери папку сам.
-Папку хмари не знайдено. Встанови програму Google Диск, OneDrive або Dropbox на цей і другий комп'ютер або вибери папку сам.
-No cloud folder found. Install Google Drive, OneDrive or Dropbox on this and the other computer, or choose a folder yourself.
+Не нашёл папку облака. Поставь Google Диск, OneDrive или Яндекс Диск на оба компьютера. Или выбери папку сам.
+Не знайшов папку хмари. Постав Google Диск, OneDrive або Яндекс Диск на обидва комп'ютери. Або вибери папку сам.
+Couldn't find a cloud folder. Install Google Drive, OneDrive or Yandex Disk on both computers. Or choose a folder yourself.
 
 Другая папка
 Інша папка
@@ -3855,9 +3855,9 @@ Another folder
 Вибрати папку
 Choose folder
 
-У каждого профиля свои закладки, история, входы на сайты, расширения и тема. Профиль открывается отдельным окном.
-У кожного профілю свої закладки, історія, входи на сайти, розширення й тема. Профіль відкривається окремим вікном.
-Each profile has its own bookmarks, history, site sign-ins, extensions and theme. It opens in a separate window.
+В каждом профиле свои закладки, история, входы на сайты, расширения и тема. Открывается он отдельным окном.
+У кожному профілі свої закладки, історія, входи на сайти, розширення й тема. Відкривається він окремим вікном.
+Each profile has its own bookmarks, history, sign-ins, extensions and theme. It opens in a separate window.
 
 Это окно
 Це вікно
@@ -3867,13 +3867,13 @@ This window
 Закрито
 Closed
 
-Синхронизация пока работает по секретной фразе, а не через аккаунт.
-Синхронізація поки працює за секретною фразою, а не через акаунт.
-Sync still uses a secret phrase, not the account.
+Синхронизация пока держится на секретной фразе, а не на аккаунте.
+Синхронізація поки тримається на секретній фразі, а не на акаунті.
+Sync still runs on the secret phrase, not on your account.
 
-Пароль этого аккаунта шифрует синхронизацию.
-Пароль цього акаунта шифрує синхронізацію.
-This account's password encrypts your sync data.
+Синхронизация зашифрована паролем от этого аккаунта.
+Синхронізацію зашифровано паролем від цього акаунта.
+Sync is encrypted with this account's password.
 
 Перевести на аккаунт
 Перевести на акаунт
@@ -3883,9 +3883,9 @@ Switch to the account
 Вийти
 Sign out
 
-Тогда на втором компьютере хватит почты и пароля, без секретной фразы.
-Тоді на другому комп'ютері вистачить пошти й пароля, без секретної фрази.
-Then the other computer needs only your email and password, no secret phrase.
+Тогда на втором компьютере хватит почты и пароля, фраза не понадобится.
+Тоді на другому комп'ютері вистачить пошти й пароля, фраза не знадобиться.
+Then your email and password are enough on the second computer, no phrase needed.
 
 Войти
 Увійти
@@ -3899,25 +3899,25 @@ Sign up
 Синхронізація
 Sync
 
-Закладки, история и входы этого профиля удалятся навсегда
-Закладки, історія та входи цього профілю видаляться назавжди
-This profile's bookmarks, history and sign-ins will be deleted for good
+Закладки, история и входы этого профиля пропадут навсегда
+Закладки, історія та входи цього профілю зникнуть назавжди
+This profile's bookmarks, history and sign-ins will be gone for good
 
-Закладки, история и входы профиля «{0}» удалятся навсегда
-Закладки, історія та входи профілю «{0}» видаляться назавжди
-Bookmarks, history and sign-ins of “{0}” will be deleted for good
+Закладки, история и входы профиля «{0}» пропадут навсегда
+Закладки, історія та входи профілю «{0}» зникнуть назавжди
+Bookmarks, history and sign-ins of “{0}” will be gone for good
 
 Темы и настройки
 Теми й налаштування
 Themes and settings
 
-Оформление этого компьютера станет общим.
-Оформлення цього комп'ютера стане спільним.
-This computer's look becomes the shared one.
+Остальные компьютеры станут выглядеть как этот.
+Решта комп'ютерів виглядатиме як цей.
+Your other computers will look like this one.
 
-Сюда придёт общее оформление с других компьютеров.
-Сюди прийде спільне оформлення з інших комп'ютерів.
-This computer takes the shared look from your other ones.
+Этот компьютер станет выглядеть как остальные.
+Цей комп'ютер виглядатиме як решта.
+This computer will look like the others.
 
 Общие
 Спільні
@@ -3947,9 +3947,9 @@ Connecting…
 Увімкнути
 Turn on
 
-TenseiM сохраняет зашифрованный файл в папку твоего облака, а облако само копирует её на другие компьютеры. Прочитать файл без секретной фразы нельзя, даже самому облаку.
-TenseiM зберігає зашифрований файл у папку твоєї хмари, а хмара сама копіює її на інші комп'ютери. Прочитати файл без секретної фрази не можна, навіть самій хмарі.
-TenseiM saves an encrypted file in your cloud folder, and the cloud copies it to your other computers. Without the secret phrase nobody can read the file, not even the cloud.
+TenseiM кладёт зашифрованный файл в папку твоего облака, а облако само переносит его на другие компьютеры. Без секретной фразы файл никто не прочитает, даже само облако.
+TenseiM кладе зашифрований файл у папку твоєї хмари, а хмара сама переносить його на інші комп'ютери. Без секретної фрази файл ніхто не прочитає, навіть сама хмара.
+TenseiM puts an encrypted file in your cloud folder, and the cloud carries it to your other computers. Without the secret phrase nobody can read it, not even the cloud.
 
 Это первый компьютер
 Це перший комп'ютер
@@ -3967,17 +3967,17 @@ The same cloud folder
 Папка хмари
 Cloud folder
 
-Открой TenseiM на первом компьютере: «Профили и синхронизация», «Показать фразу».
-Відкрий TenseiM на першому комп'ютері: «Профілі та синхронізація», «Показати фразу».
-Open TenseiM on the first computer: Profiles and sync, then Show phrase.
+Открой TenseiM на первом компьютере: «Профили и синхронизация», потом «Показать фразу».
+Відкрий TenseiM на першому комп'ютері: «Профілі та синхронізація», потім «Показати фразу».
+Open TenseiM on the first computer: “Profiles and sync”, then “Show phrase”.
 
-Запиши её: она понадобится на втором компьютере. Восстановить забытую фразу нельзя. Можно придумать свою, от 12 букв и цифр.
-Запиши її: вона знадобиться на другому комп'ютері. Відновити забуту фразу не можна. Можна придумати свою, від 12 літер і цифр.
-Write it down: you'll need it on the other computer. A forgotten phrase can't be recovered. You can make up your own, at least 12 letters and digits.
+Запиши её, на втором компьютере она понадобится. Если забудешь, восстановить не получится. Можно придумать свою: минимум 12 букв и цифр.
+Запиши її, на другому комп'ютері вона знадобиться. Якщо забудеш, відновити не вийде. Можна придумати свою: щонайменше 12 літер і цифр.
+Write it down, you'll need it on the second computer. If you forget it, there's no way to get it back. You can make up your own: at least 12 letters and digits.
 
-Закладки и история объединятся.
-Закладки та історія об'єднаються.
-Bookmarks and history will be merged.
+Закладки и история с разных компьютеров сложатся вместе.
+Закладки та історія з різних комп'ютерів складуться разом.
+Bookmarks and history from your computers will be put together.
 
 Имя этого компьютера
 Ім'я цього комп'ютера
@@ -4007,13 +4007,13 @@ Last time:
 Оновити зараз
 Sync now
 
-Его видно на других устройствах.
-Його видно на інших пристроях.
-Other devices see it.
+Так он называется на других твоих устройствах.
+Так він називається на інших твоїх пристроях.
+That's its name on your other devices.
 
-Нужна, чтобы подключить ещё один компьютер.
-Потрібна, щоб підключити ще один комп'ютер.
-You need it to connect another computer.
+Понадобится, чтобы подключить ещё один компьютер.
+Знадобиться, щоб підключити ще один комп'ютер.
+You'll need it to connect another computer.
 
 Скрыть
 Сховати
@@ -4031,33 +4031,33 @@ What to sync
 Разом із порядком, значками й кольорами.
 With their order, icons and colors.
 
-Если очистить её здесь, она очистится на всех устройствах.
-Якщо очистити її тут, вона очиститься на всіх пристроях.
-If you clear it here, it clears on all devices.
+Очистишь её здесь, и она пропадёт на всех устройствах.
+Очистиш її тут, і вона зникне на всіх пристроях.
+Clear it here and it's gone on all your devices.
 
-Своя картинка на обоях, размеры панелей и память остаются у каждого компьютера свои.
-Своя картинка на шпалерах, розміри панелей і пам'ять залишаються в кожного комп'ютера свої.
-Your own wallpaper picture, panel sizes and memory settings stay separate on each computer.
+Своя картинка на обоях, размеры панелей и память у каждого компьютера остаются свои.
+Своя картинка на шпалерах, розміри панелей і пам'ять у кожного комп'ютера лишаються свої.
+Your own wallpaper, panel sizes and memory settings stay separate on each computer.
 
-Их список виден на других устройствах в меню профиля. Приватные вкладки не попадают никуда.
-Їхній список видно на інших пристроях у меню профілю. Приватні вкладки не потрапляють нікуди.
-Other devices show the list in the profile menu. Private tabs are never shared.
+Их список видно в меню профиля на других устройствах. Приватные вкладки никуда не попадают.
+Їхній список видно в меню профілю на інших пристроях. Приватні вкладки нікуди не потрапляють.
+You can see them in the profile menu on your other devices. Private tabs never go anywhere.
 
 Список расширений
 Список розширень
 List of extensions
 
-Ставить их на другом компьютере нужно самому.
-Ставити їх на іншому комп'ютері треба самому.
-You install them on the other computer yourself.
+На другой компьютер их нужно поставить самому.
+На інший комп'ютер їх треба поставити самому.
+You'll need to install them on the other computer yourself.
 
-Пароли и входы на сайты не передаются: на втором компьютере в каждый сайт нужно войти один раз.
-Паролі та входи на сайти не передаються: на другому комп'ютері в кожен сайт треба ввійти один раз.
-Passwords and site sign-ins aren't sent: on the other computer you sign in to each site once.
+Пароли и входы на сайты не передаются. На втором компьютере придётся один раз войти на каждый сайт.
+Паролі та входи на сайти не передаються. На другому комп'ютері доведеться один раз увійти на кожен сайт.
+Passwords and sign-ins aren't synced. On the second computer you'll have to sign in to each site once.
 
-Пока только этот компьютер. На втором включи синхронизацию с той же папкой
-Поки лише цей комп'ютер. На другому ввімкни синхронізацію з тією самою папкою
-Only this computer so far. On the other one, turn on sync with the same folder
+Пока здесь только этот компьютер. На втором включи синхронизацию с той же папкой
+Поки тут лише цей комп'ютер. На другому ввімкни синхронізацію з тією ж папкою
+Just this computer so far. On the second one, turn on sync with the same folder
 
 , почтой и паролем.
 , поштою та паролем.
@@ -4071,9 +4071,9 @@ Only this computer so far. On the other one, turn on sync with the same folder
 Вимкнути синхронізацію
 Turn off sync
 
-На этом компьютере всё останется. Зашифрованную копию можно убрать из облака сразу.
-На цьому комп'ютері все залишиться. Зашифровану копію можна прибрати з хмари одразу.
-Everything stays on this computer. You can also remove the encrypted copy from the cloud right away.
+На этом компьютере всё останется. Зашифрованную копию можно сразу убрать из облака.
+На цьому комп'ютері все залишиться. Зашифровану копію можна одразу прибрати з хмари.
+Everything stays on this computer. You can remove the encrypted copy from the cloud right away.
 
 Выключить
 Вимкнути
@@ -4119,13 +4119,13 @@ Code from the email
 Надіслали шість цифр на 
 We sent six digits to 
 
-. Если письма нет, проверь «Спам».
-. Якщо листа немає, перевір «Спам».
-. If you don't see the email, check Spam.
+. Не видишь письма? Загляни в «Спам».
+. Не бачиш листа? Зазирни в «Спам».
+. Can't see the email? Check your spam folder.
 
-Никому не сообщай код, даже поддержке.
-Нікому не повідомляй код, навіть підтримці.
-Never share the code, not even with support.
+Никому не говори код, даже поддержке.
+Нікому не кажи код, навіть підтримці.
+Don't tell anyone the code, not even support.
 
 Пароль ещё раз
 Пароль ще раз
@@ -4139,17 +4139,17 @@ Account created
 Пошту підтверджено
 Email confirmed
 
-Осталось выбрать папку облака. Там будет зашифрованная копия, твой пароль — единственный ключ к ней.
-Залишилося вибрати папку хмари. Там буде зашифрована копія, твій пароль — єдиний ключ до неї.
-Now choose a cloud folder. It will hold an encrypted copy, and your password is the only key to it.
+Осталось выбрать папку облака. Там будет лежать зашифрованная копия, и открыть её можно только твоим паролем.
+Залишилося вибрати папку хмари. Там лежатиме зашифрована копія, і відкрити її можна лише твоїм паролем.
+One thing left: choose a cloud folder. The encrypted copy will live there, and only your password opens it.
 
-Выбери ту же папку облака, что на первом компьютере.
+Выбери ту же папку облака, что и на первом компьютере.
 Вибери ту саму папку хмари, що й на першому комп'ютері.
 Choose the same cloud folder as on the first computer.
 
-Синхронизация перейдёт с секретной фразы на аккаунт. На других компьютерах войди с той же почтой и паролем: по фразе они больше не увидят этот.
-Синхронізація перейде із секретної фрази на акаунт. На інших комп'ютерах увійди з тією самою поштою та паролем: за фразою вони більше не побачать цей.
-Sync will switch from the secret phrase to the account. Sign in with the same email and password on your other computers: with the phrase they'll no longer see this one.
+Вместо секретной фразы синхронизация будет работать через аккаунт. На других компьютерах войди с той же почтой и паролем: по фразе они этот больше не увидят.
+Замість секретної фрази синхронізація працюватиме через акаунт. На інших комп'ютерах увійди з тією ж поштою та паролем: за фразою вони цей більше не побачать.
+Sync will use your account instead of the secret phrase. On your other computers, sign in with the same email and password. With the phrase they won't see this one anymore.
 
 Позже
 Пізніше
@@ -4163,13 +4163,13 @@ You're signed in
 Синхронізацію ввімкнено.
 Sync is on.
 
-Синхронизация ещё не включена: не выбрана папка облака.
-Синхронізацію ще не ввімкнено: не вибрано папку хмари.
-Sync isn't on yet: no cloud folder chosen.
+Синхронизация ещё не включена: сначала выбери папку облака.
+Синхронізацію ще не ввімкнено: спершу вибери папку хмари.
+Sync isn't on yet: choose a cloud folder first.
 
-При выходе закладки и история останутся в этом профиле, и их увидит тот, кто войдёт здесь следующим. Их можно стереть сразу: на других компьютерах и в облаке они сохранятся.
-Після виходу закладки та історія залишаться в цьому профілі, і їх побачить той, хто ввійде тут наступним. Їх можна стерти одразу: на інших комп'ютерах і в хмарі вони збережуться.
-After you sign out, bookmarks and history stay in this profile, and the next person to sign in here will see them. You can erase them now: they stay on your other computers and in the cloud.
+Если выйти, закладки и история останутся в этом профиле, и их увидит тот, кто войдёт здесь следующим. Можешь сразу их стереть: на других компьютерах и в облаке всё сохранится.
+Якщо вийти, закладки та історія залишаться в цьому профілі, і їх побачить той, хто ввійде тут наступним. Можеш одразу їх стерти: на інших комп'ютерах і в хмарі все збережеться.
+If you sign out, bookmarks and history stay in this profile, and the next person who signs in here will see them. You can erase them now. They'll still be on your other computers and in the cloud.
 
 Выйти и стереть здесь
 Вийти й стерти тут
@@ -4183,13 +4183,13 @@ Email
 Від 10 символів
 At least 10 characters
 
-Пароль не покидает этот компьютер, поэтому восстановить его нельзя. Запиши его.
-Пароль не залишає цей комп'ютер, тому відновити його не можна. Запиши його.
-The password never leaves this computer, so it can't be recovered. Write it down.
+Пароль остаётся только на этом компьютере, восстановить его мы не сможем. Лучше запиши.
+Пароль лишається тільки на цьому комп'ютері, відновити його ми не зможемо. Краще запиши.
+Your password never leaves this computer, so we can't recover it for you. Better write it down.
 
-Почта и пароль те же, что на первом компьютере.
-Пошта й пароль ті самі, що на першому комп'ютері.
-Use the same email and password as on the first computer.
+Те же почта и пароль, что на первом компьютере.
+Ті самі пошта й пароль, що на першому комп'ютері.
+The same email and password as on the first computer.
 
 Отправляю письмо…
 Надсилаю лист…
@@ -4203,9 +4203,9 @@ Get the code
 Вхід
 Sign in
 
-Аккаунт нужен, чтобы закладки, история и темы совпадали на твоих компьютерах.
-Акаунт потрібен, щоб закладки, історія та теми збігалися на твоїх комп'ютерах.
-An account keeps bookmarks, history and themes the same on all your computers.
+С аккаунтом закладки, история и темы будут одинаковыми на всех твоих компьютерах.
+З акаунтом закладки, історія та теми будуть однаковими на всіх твоїх комп'ютерах.
+With an account, your bookmarks, history and themes are the same on all your computers.
 
 Подключи этот компьютер к своему аккаунту TenseiM.
 Підключи цей комп'ютер до свого акаунта TenseiM.
@@ -4219,9 +4219,9 @@ Have an account? Sign in
 Немає акаунта? Реєстрація
 No account? Sign up
 
-Компьютер подключён, данные объединяются
-Комп'ютер підключено, дані об'єднуються
-Computer connected, merging your data
+Компьютер подключён, собираю всё вместе
+Комп'ютер підключено, збираю все разом
+This computer is connected, putting everything together
 
 ноль один два три четыре пять шесть семь восемь девять десять одиннадцать двенадцать тринадцать четырнадцать пятнадцать шестнадцать семнадцать восемнадцать девятнадцать
 нуль один два три чотири п'ять шість сім вісім дев'ять десять одинадцять дванадцять тринадцять чотирнадцять п'ятнадцять шістнадцять сімнадцять вісімнадцять дев'ятнадцять
@@ -4471,9 +4471,9 @@ empty
 Який віджет налаштувати
 Which widget to customize
 
-На главном экране помещается два, в разных углах. Нажатие на виджет там тоже открывает выбор.
-На головному екрані вміщується два, у різних кутах. Натискання на віджет там теж відкриває вибір.
-The home screen fits two, in different corners. Clicking a widget there also opens this choice.
+На главный экран помещаются два, в разных углах. Выбрать можно и там: просто нажми на виджет.
+На головний екран поміщаються два, у різних кутах. Вибрати можна й там: просто натисни на віджет.
+The home screen fits two, in different corners. You can also pick them there: just click a widget.
 
 Часы
 Годинник
@@ -4487,9 +4487,9 @@ More than time
 Кут
 Corner
 
-Если виджет не помещается, он сам перейдёт в свободный угол.
-Якщо віджет не вміщується, він сам перейде у вільний кут.
-If the widget doesn't fit, it moves to a free corner.
+Если виджету не хватает места, он сам переедет в свободный угол.
+Якщо віджету бракує місця, він сам переїде у вільний кут.
+If a widget doesn't fit, it moves to a free corner by itself.
 
 Длина таймера
 Тривалість таймера
@@ -4551,9 +4551,9 @@ Show the digits changing
 Живий рух
 Live motion
 
-Волны, цветок, радар и другие виджеты плавно двигаются. Замирают, когда окно не активно.
-Хвилі, квітка, радар та інші віджети плавно рухаються. Завмирають, коли вікно неактивне.
-Waves, the flower, the radar and other widgets move smoothly. They freeze when the window is inactive.
+Волны, цветок, радар и другие плавно двигаются. Когда ты в другом окне, они замирают.
+Хвилі, квітка, радар та інші плавно рухаються. Коли ти в іншому вікні, вони завмирають.
+Waves, the flower, the radar and others move gently. They pause while you're in another window.
 
 Показывать секунды
 Показувати секунди
@@ -4735,13 +4735,13 @@ this is a theme or an app, not an extension
 Пізніше попросити: 
 Ask for later: 
 
-Скрипты в нём не заработают: движок браузера не даёт включить пользовательские скрипты. Tampermonkey и похожие менеджеры скриптов здесь бесполезны.
-Скрипти в ньому не запрацюють: рушій браузера не дає ввімкнути користувацькі скрипти. Tampermonkey і схожі менеджери скриптів тут марні.
-Its scripts won't run: the browser engine doesn't allow user scripts. Tampermonkey and similar script managers are of no use here.
+Скрипты в нём работать не будут: движок браузера не даёт их включить. Tampermonkey и похожие расширения здесь, к сожалению, бесполезны.
+Скрипти в ньому не працюватимуть: рушій браузера не дає їх увімкнути. Tampermonkey і схожі розширення тут, на жаль, марні.
+Its scripts won't run because the browser engine doesn't let us turn them on. Sadly, Tampermonkey and similar extensions are no use here.
 
-Ему нужен доступ к странице по щелчку на значок. Движок браузера такого не умеет, поэтому расширение может не работать.
-Йому потрібен доступ до сторінки за кліком на значок. Рушій браузера такого не вміє, тому розширення може не працювати.
-It needs access to the page when you click its icon. The browser engine can't do that, so the extension may not work.
+Ему нужно заглядывать на страницу, когда нажимаешь на значок. Движок браузера так не умеет, поэтому расширение может не заработать.
+Йому треба зазирати на сторінку, коли натискаєш на значок. Рушій браузера так не вміє, тому розширення може не запрацювати.
+It needs to look at the page when you click its icon. The browser engine can't do that, so the extension may not work.
 
 Просит много власти над браузером: 
 Просить багато влади над браузером: 
@@ -4819,9 +4819,9 @@ Checking “
 Оновлено: 
 Updated: 
 
-Все расширения последней версии.
-Усі розширення останньої версії.
-All extensions are up to date.
+Все расширения и так свежие.
+Усі розширення й так свіжі.
+All your extensions are already up to date.
 
  Не получилось: 
  Не вийшло: 
@@ -4903,13 +4903,13 @@ Password saved
 На цій сторінці немає полів для входу
 This page has no sign-in fields
 
-Этот пароль не читается: его сохранили под другой учётной записью Windows
-Цей пароль не читається: його збережено під іншим обліковим записом Windows
-This password can't be read: it was saved under another Windows account
+Этот пароль не открыть: его сохранили под другой учётной записью Windows
+Цей пароль не відкрити: його зберегли під іншим обліковим записом Windows
+Can't open this password: it was saved under another Windows account
 
-Пароль скопирован. Через минуту он исчезнет из буфера
-Пароль скопійовано. За хвилину він зникне з буфера
-Password copied. It leaves the clipboard in a minute
+Пароль скопирован. Через минуту он сам сотрётся из буфера
+Пароль скопійовано. За хвилину він сам зітреться з буфера
+Password copied. It clears itself from the clipboard in a minute
 
 Проверь адрес сайта
 Перевір адресу сайту
@@ -4935,9 +4935,9 @@ Password file from another browser
 Це не файл із паролями
 This isn't a password file
 
-Это не файл с паролями: в нём нет столбцов с адресом и паролем
-Це не файл із паролями: у ньому немає стовпців з адресою та паролем
-This isn't a password file: it has no address and password columns
+Это не файл с паролями: не вижу в нём столбцов с адресом и паролем
+Це не файл із паролями: не бачу в ньому стовпців з адресою та паролем
+This isn't a password file: there are no address and password columns in it
 
 Файл с паролями удалён
 Файл із паролями видалено
@@ -4951,8 +4951,8 @@ Export passwords to a file
 Куди зберегти паролі
 Where to save the passwords
 
-Готово. В этом файле пароли видны всем, удали его после переноса
-Готово. У цьому файлі паролі видно всім, видали його після перенесення
+Готово. В этом файле пароли видны всем, так что удали его, когда перенесёшь
+Готово. У цьому файлі паролі видно всім, тож видали його, коли перенесеш
 Done. Anyone can read the passwords in this file, so delete it once you've moved them
 
 Не получилось с паролями: 
@@ -4963,53 +4963,53 @@ Passwords failed:
 Перекласти виділене
 Translate selection
 
-Эту страницу перевести нельзя: переводчику доступны только сайты из интернета
-Цю сторінку перекласти не можна: перекладачу доступні лише сайти з інтернету
-This page can't be translated: the translator only reaches sites on the internet
+Эту страницу не перевести: переводчик видит только сайты из интернета
+Цю сторінку не перекласти: перекладач бачить лише сайти з інтернету
+This page can't be translated: the translator only sees sites on the internet
 
 Страница уже переведена
 Сторінку вже перекладено
 The page is already translated
 
-Нет связи с почтовым сервисом. Проверь интернет и попробуй ещё раз
-Немає зв'язку з поштовим сервісом. Перевір інтернет і спробуй ще раз
-Can't reach the email service. Check your internet and try again
+Почтовый сервис не отвечает. Проверь интернет и попробуй ещё раз
+Поштовий сервіс не відповідає. Перевір інтернет і спробуй ще раз
+The mail service isn't answering. Check your internet and try again
 
 Проверь адрес почты
 Перевір адресу пошти
 Check the email address
 
-На сегодня писем больше нет. Попробуй завтра
-На сьогодні листів більше немає. Спробуй завтра
-No more emails for today. Try tomorrow
+На сегодня письма закончились. Попробуй завтра
+На сьогодні листи закінчилися. Спробуй завтра
+We're out of emails for today. Try again tomorrow
 
-Письмо уже отправлено. Новое можно запросить через минуту
-Лист уже надіслано. Новий можна запросити за хвилину
-The email is already sent. You can request a new one in a minute
+Письмо уже ушло. Новое можно попросить через минуту
+Лист уже пішов. Новий можна попросити за хвилину
+The email is already on its way. You can ask for another in a minute
 
 Письмо не отправилось. Попробуй ещё раз позже
 Лист не надіслано. Спробуй ще раз пізніше
 The email wasn't sent. Try again later
 
-Код больше не действует. Запроси новый
-Код більше не діє. Запроси новий
-The code has expired. Request a new one
+Код больше не действует. Попроси новый
+Код більше не діє. Попроси новий
+This code has expired. Ask for a new one
 
-Код не проверился. Попробуй ещё раз
-Код не перевірено. Спробуй ще раз
-The code couldn't be checked. Try again
+Не получилось проверить код. Попробуй ещё раз
+Не вийшло перевірити код. Спробуй ще раз
+Couldn't check the code. Try again
 
-Попытки закончились. Запроси новый код
-Спроби закінчилися. Запроси новий код
-No attempts left. Request a new code
+Попытки кончились. Попроси новый код
+Спроби скінчилися. Попроси новий код
+No tries left. Ask for a new code
 
 Код не подошёл. Осталось попыток: 
 Код не підійшов. Залишилося спроб: 
 Wrong code. Attempts left: 
 
-Нужен пароль от 10 знаков
-Потрібен пароль від 10 символів
-The password needs at least 10 characters
+В пароле должно быть хотя бы 10 знаков
+У паролі має бути хоча б 10 символів
+Your password needs at least 10 characters
 
 Введи пароль
 Введи пароль
@@ -5055,9 +5055,9 @@ the main profile can't be deleted
 спочатку закрий вікно цього профілю
 close this profile's window first
 
-профиль ещё закрывается, подожди несколько секунд
+профиль ещё закрывается, подожди пару секунд
 профіль ще закривається, зачекай кілька секунд
-the profile is still closing, wait a few seconds
+the profile is still closing, give it a couple of seconds
 
 Профиль удалён
 Профіль видалено
@@ -5067,21 +5067,21 @@ Profile deleted
 Профіль: 
 Profile: 
 
-Окно не загрузилось. Закрой TenseiM и открой снова: вкладки сохранены.
-Вікно не завантажилося. Закрий TenseiM і відкрий знову: вкладки збережено.
-The window didn't load. Close TenseiM and open it again: your tabs are saved.
+Окно не загрузилось. Закрой TenseiM и открой снова, вкладки сохранились.
+Вікно не завантажилося. Закрий TenseiM і відкрий знову, вкладки збереглися.
+The window didn't load. Close TenseiM and open it again, your tabs are saved.
 
-Фон уже выгружен. 
-Фон уже вивантажено. 
-Background tabs are already unloaded. 
+Фоновые вкладки уже не в памяти. 
+Фонових вкладок у пам'яті вже немає. 
+Background tabs are already out of memory. 
 
- сам занимает почти всю память: 
- сам займає майже всю пам'ять: 
- uses almost all the memory by itself: 
+ сам занял почти всё: 
+ сам зайняв майже все: 
+ is using almost all of it by itself: 
 
- МБ. Поможет обновить страницу.
- МБ. Допоможе оновлення сторінки.
- MB. Reloading the page will help.
+ МБ. Попробуй обновить страницу.
+ МБ. Спробуй оновити сторінку.
+ MB. Try reloading the page.
 
 Рядом открываются только сайты
 Поруч відкриваються лише сайти
@@ -5099,9 +5099,9 @@ There's no video on this page
 Цей сайт не дає винести відео в окреме вікно
 This site doesn't allow picture in picture
 
-Пока шла игра, браузер освободил память. Выгружено вкладок: 
-Поки йшла гра, браузер звільнив пам'ять. Вивантажено вкладок: 
-The browser freed memory while you played. Tabs unloaded: 
+Пока шла игра, браузер освободил память. Убрано вкладок: 
+Поки йшла гра, браузер звільнив пам'ять. Прибрано вкладок: 
+While you were playing, the browser freed up memory. Tabs unloaded: 
 
 не картинка
 не картинка
@@ -5159,9 +5159,9 @@ A site tried to run a dangerous Windows command. Blocked
 Сайт без захисту
 Site isn't secure
 
- не поддерживает защищённое соединение.\n\nВсё, что ты там введёшь, могут прочитать или подменить посторонние. Не вводи на нём пароли и данные карты.\n\nВсё равно открыть?
- не підтримує захищене з'єднання.\n\nУсе, що ти там уведеш, можуть прочитати або підмінити сторонні. Не вводь на ньому паролі та дані картки.\n\nУсе одно відкрити?
- doesn't support secure connections.\n\nOthers can read or change anything you type there. Don't enter passwords or card details.\n\nOpen it anyway?
+ не поддерживает защищённое соединение.\n\nВсё, что ты там введёшь, могут увидеть или подменить посторонние. Не вводи там пароли и данные карты.\n\nВсё равно открыть?
+ не підтримує захищене з'єднання.\n\nУсе, що ти там введеш, можуть побачити або підмінити сторонні. Не вводь там паролі й дані картки.\n\nУсе одно відкрити?
+ doesn't support a secure connection.\n\nStrangers could see or change anything you type there. Don't enter passwords or card details.\n\nOpen it anyway?
 
 ВОПРОС 
 ПИТАННЯ 
@@ -5179,13 +5179,13 @@ The file is disguised
 Запуск програми
 Running a program
 
-Имя похоже на картинку или документ, но на самом деле это другой файл. Так часто прячут вирусы.
-Ім'я схоже на картинку або документ, але насправді це інший файл. Так часто ховають віруси.
-The name looks like a picture or document, but it's really another kind of file. Viruses often hide this way.
+По имени это картинка или документ, а на самом деле совсем другой файл. Так часто прячут вирусы.
+За назвою це картинка або документ, а насправді зовсім інший файл. Так часто ховають віруси.
+The name says it's a picture or a document, but it's really a different kind of file. Viruses often hide this way.
 
-Этот файл может менять компьютер. Открывай его, только если доверяешь сайту и сам его скачивал.
-Цей файл може змінювати комп'ютер. Відкривай його, лише якщо довіряєш сайту й сам його завантажував.
-This file can change your computer. Open it only if you trust the site and downloaded it yourself.
+Этот файл может что-то поменять в компьютере. Открывай, только если доверяешь сайту и сам его скачивал.
+Цей файл може щось змінити в комп'ютері. Відкривай, лише якщо довіряєш сайту й сам його завантажував.
+This file can change things on your computer. Only open it if you trust the site and downloaded it yourself.
 
 \n\nОткрыть?
 \n\nВідкрити?
@@ -5219,9 +5219,9 @@ folder not found. Check that the cloud app is running
 Що це.txt
 What is this.txt
 
-Здесь браузер TenseiM хранит зашифрованные закладки, историю и настройки, чтобы они совпадали на твоих компьютерах.\r\nУ каждого компьютера свой файл. Без секретной фразы или пароля их не прочитать.\r\nУдалить папку можно, если синхронизация больше не нужна: на самих компьютерах всё останется.\r\n
-Тут браузер TenseiM зберігає зашифровані закладки, історію та налаштування, щоб вони збігалися на твоїх комп'ютерах.\r\nУ кожного комп'ютера свій файл. Без секретної фрази або пароля їх не прочитати.\r\nВидалити папку можна, якщо синхронізація більше не потрібна: на самих комп'ютерах усе залишиться.\r\n
-The TenseiM browser keeps encrypted bookmarks, history and settings here so they match on all your computers.\r\nEach computer has its own file. Nobody can read them without the secret phrase or password.\r\nYou can delete this folder if you no longer need sync: everything stays on the computers themselves.\r\n
+Здесь TenseiM хранит твои закладки, историю и настройки в зашифрованном виде, чтобы они были одинаковыми на всех твоих компьютерах.\r\nУ каждого компьютера свой файл. Без секретной фразы или пароля его не открыть.\r\nЕсли синхронизация больше не нужна, папку можно удалить: на самих компьютерах всё останется.\r\n
+Тут TenseiM зберігає твої закладки, історію та налаштування в зашифрованому вигляді, щоб вони були однаковими на всіх твоїх комп'ютерах.\r\nУ кожного комп'ютера свій файл. Без секретної фрази або пароля його не відкрити.\r\nЯкщо синхронізація більше не потрібна, папку можна видалити: на самих комп'ютерах усе залишиться.\r\n
+This is where TenseiM keeps your bookmarks, history and settings, encrypted, so they're the same on all your computers.\r\nEach computer has its own file. Nobody can open it without the secret phrase or password.\r\nIf you don't need sync anymore, you can delete this folder. Everything stays on the computers themselves.\r\n
 
 Тестовое облако
 Тестова хмара
@@ -5275,9 +5275,9 @@ the phrase is too short. Check that you copied all of it
 потрібна фраза хоча б із 12 літер і цифр
 the phrase needs at least 12 letters and digits
 
-облако ещё скачивает сюда данные TenseiM. Подожди минуту и нажми ещё раз
-хмара ще завантажує сюди дані TenseiM. Зачекай хвилину й натисни ще раз
-the cloud is still downloading TenseiM data here. Wait a minute and click again
+облако ещё качает сюда данные TenseiM. Подожди минуту и нажми снова
+хмара ще завантажує сюди дані TenseiM. Зачекай хвилину й натисни знову
+the cloud is still downloading TenseiM data here. Wait a minute and press again
 
 почта или пароль не подошли к данным в этой папке
 пошта або пароль не підійшли до даних у цій папці
@@ -5287,9 +5287,9 @@ the email or password doesn't match the data in this folder
 фраза не підійшла. Перевір її та папку
 the phrase doesn't match. Check it and the folder
 
-в этой папке нет данных TenseiM. Если на другом компьютере они есть, подожди, пока облако их скачает. Если это первый компьютер, начни отсюда
-у цій папці немає даних TenseiM. Якщо на іншому комп'ютері вони є, зачекай, поки хмара їх завантажить. Якщо це перший комп'ютер, почни звідси
-this folder has no TenseiM data. If another computer has it, wait for the cloud to download it. If this is your first computer, start from here
+в этой папке нет данных TenseiM. Если они есть на другом компьютере, подожди, пока облако их скачает. А если это первый компьютер, начни отсюда
+у цій папці немає даних TenseiM. Якщо вони є на іншому комп'ютері, зачекай, поки хмара їх завантажить. А якщо це перший комп'ютер, почни звідси
+there's no TenseiM data in this folder. If it's on another computer, wait for the cloud to download it. If this is your first computer, start from here
 
 в этой папке уже есть синхронизация TenseiM с другим паролем или фразой. Если это твой второй компьютер, введи те же, что на первом
 у цій папці вже є синхронізація TenseiM з іншим паролем або фразою. Якщо це твій другий комп'ютер, введи ті самі, що на першому
@@ -5343,9 +5343,9 @@ no permission to write to the browser folder
 Не вдалося відкрити: 
 Couldn't open: 
 
-Страница упала, перезагружаю
-Сторінка впала, перезавантажую
-The page crashed, reloading
+Страница упала, открываю её заново
+Сторінка впала, відкриваю її знову
+The page crashed, opening it again
 
 Заблокировано всплывающее окно
 Заблоковано спливне вікно
@@ -5355,9 +5355,9 @@ Pop-up blocked
 Не вдалося відкрити вікно: 
 Couldn't open the window: 
 
-Движок неожиданно остановился. Вкладки сохранены — запусти TenseiM ещё раз.
-Рушій несподівано зупинився. Вкладки збережено — запусти TenseiM ще раз.
-The engine stopped unexpectedly. Your tabs are saved. Start TenseiM again.
+Движок внезапно остановился. Вкладки сохранились, просто запусти TenseiM ещё раз.
+Рушій раптово зупинився. Вкладки збереглися, просто запусти TenseiM ще раз.
+The engine stopped all of a sudden. Your tabs are saved, just start TenseiM again.
 
 Закрытых вкладок нет
 Закритих вкладок немає
@@ -5395,17 +5395,17 @@ the site is busy
 Звільняти нічого: у фоні лише вкладки зі звуком
 Nothing to free up: only tabs with sound are in the background
 
-Освобождать нечего: фон уже спит
-Звільняти нічого: фон уже спить
-Nothing to free up: background tabs are already asleep
+Освобождать нечего, фон и так спит
+Звільняти нічого, фон і так спить
+Nothing to free up, everything in the background is already asleep
 
 Память освобождена. 
 Пам'ять звільнено. 
 Memory freed. 
 
-Выгружено вкладок: 
-Вивантажено вкладок: 
-Tabs unloaded: 
+Убрано из памяти вкладок: 
+Прибрано з пам'яті вкладок: 
+Tabs taken out of memory: 
 
 , уснули: 
 , заснули: 
@@ -5703,13 +5703,13 @@ VPN не включился. Нажми кнопку VPN наверху.
 VPN не ввімкнувся. Натисни кнопку VPN угорі.
 The VPN didn't turn on. Click the VPN button at the top.
 
-нет файла tor.exe. Возможно, его удалил антивирус. Установи TenseiM заново.
-немає файлу tor.exe. Можливо, його видалив антивірус. Встанови TenseiM заново.
-tor.exe is missing. Your antivirus may have removed it. Reinstall TenseiM.
+нет файла tor.exe. Похоже, его удалил антивирус. Поставь TenseiM заново.
+немає файлу tor.exe. Схоже, його видалив антивірус. Постав TenseiM заново.
+tor.exe is missing. Looks like your antivirus deleted it. Install TenseiM again.
 
-сеть не пускает в Tor даже обходными путями
-мережа не пускає в Tor навіть обхідними шляхами
-the network blocks Tor, even through bridges
+сеть не пускает в Tor даже в обход
+мережа не пускає в Tor навіть в обхід
+your network blocks Tor, even the workarounds
 
 нет интернета
 немає інтернету
@@ -5739,9 +5739,9 @@ Tor несколько раз остановился
 Tor кілька разів зупинився
 Tor stopped several times
 
-Не получилось скопировать закладки и входы. Закрой прежний TenseiM и попробуй ещё раз. Прежние данные целы.
-Не вдалося скопіювати закладки та входи. Закрий попередній TenseiM і спробуй ще раз. Попередні дані цілі.
-Couldn't copy bookmarks and sign-ins. Close the old TenseiM and try again. Your old data is safe.
+Не получилось скопировать закладки и входы. Закрой прежний TenseiM и попробуй ещё раз. Старые данные целы.
+Не вийшло скопіювати закладки та входи. Закрий попередній TenseiM і спробуй ще раз. Старі дані цілі.
+Couldn't copy your bookmarks and sign-ins. Close the old TenseiM and try again. Your old data is safe.
 
 Укажи полный путь к папке, например D:\\TenseiM.
 Вкажи повний шлях до папки, наприклад D:\\TenseiM.
@@ -5751,13 +5751,13 @@ Enter the full folder path, for example D:\\TenseiM.
 Це файл, а потрібна папка.
 This is a file, and a folder is needed.
 
-Сюда браузер не сможет сохранять закладки и обновления. Выбери другую папку.
-Сюди браузер не зможе зберігати закладки та оновлення. Вибери іншу папку.
-The browser can't save bookmarks and updates here. Choose another folder.
+Сюда браузер не сможет ничего сохранять. Выбери другую папку.
+Сюди браузер не зможе нічого зберігати. Вибери іншу папку.
+The browser won't be able to save anything here. Choose another folder.
 
-В этой папке уже лежат другие файлы. Выбери пустую или новую.
-У цій папці вже лежать інші файли. Вибери порожню або нову.
-This folder already has other files. Choose an empty or new one.
+В этой папке уже что-то лежит. Выбери пустую или новую.
+У цій папці вже щось лежить. Вибери порожню або нову.
+There's already something in this folder. Choose an empty or a new one.
 
 Такого диска нет.
 Такого диска немає.
@@ -5767,16 +5767,16 @@ There's no such disk.
 На диску мало місця, потрібно хоча б 100 МБ.
 Not enough disk space. At least 100 MB is needed.
 
-К этой папке нет доступа. Выбери другую.
-До цієї папки немає доступу. Вибери іншу.
-No access to this folder. Choose another.
+Сюда нет доступа. Выбери другую папку.
+Сюди немає доступу. Вибери іншу папку.
+No access to this folder. Choose another one.
 
-Папка недоступна. Выбери другую.
-Папка недоступна. Вибери іншу.
-The folder isn't available. Choose another.
+Эта папка не открывается. Выбери другую.
+Ця папка не відкривається. Вибери іншу.
+This folder won't open. Choose another one.
 
-Установщик повреждён, скачай его заново.
-Інсталятор пошкоджено, завантаж його заново.
+Установщик повредился. Скачай его ещё раз.
+Інсталятор пошкодився. Завантаж його ще раз.
 The installer is damaged. Download it again.
 
 В этой папке нет TenseiM.
@@ -5787,9 +5787,9 @@ TenseiM isn't in this folder.
 Скасовую та повертаю все, як було…
 Canceling and putting everything back…
 
-Windows не дал записать файлы в эту папку. Выбери другую или закрой программы, которые её используют.
-Windows не дала записати файли в цю папку. Вибери іншу або закрий програми, які її використовують.
-Windows wouldn't let files be written to this folder. Choose another or close the programs using it.
+Windows не даёт записать файлы в эту папку. Выбери другую или закрой программы, которые её держат.
+Windows не дає записати файли в цю папку. Вибери іншу або закрий програми, які її тримають.
+Windows won't let us write to this folder. Choose another one or close the programs using it.
 
 Не получилось записать файлы: 
 Не вдалося записати файли: 
@@ -5807,21 +5807,21 @@ Erase personal data too
 Закладки, історія, входи на сайти, налаштування
 Bookmarks, history, site sign-ins, settings
 
-Браузер сейчас открыт. Закрой его и нажми ещё раз.
-Браузер зараз відкритий. Закрий його й натисни ще раз.
-The browser is open. Close it and click again.
+Браузер ещё открыт. Закрой его и нажми снова.
+Браузер ще відкрито. Закрий його й натисни знову.
+The browser is still open. Close it and press again.
 
-Закладки, история, сохранённые входы и настройки будут стёрты. Вернуть их не получится.\n\nСтереть?
-Закладки, історію, збережені входи та налаштування буде стерто. Повернути їх не вийде.\n\nСтерти?
-Bookmarks, history, saved sign-ins and settings will be erased. This can't be undone.\n\nErase?
+Закладки, история, входы на сайты и настройки сотрутся. Вернуть их не получится.\n\nСтереть?
+Закладки, історія, входи на сайти й налаштування зітруться. Повернути їх не вийде.\n\nСтерти?
+Bookmarks, history, sign-ins and settings will be erased. You won't be able to get them back.\n\nErase them?
 
 Удаляю файлы…
 Видаляю файли…
 Removing files…
 
-Удалить получилось не всё
-Видалити вийшло не все
-Some files couldn't be removed
+Удалилось не всё
+Видалилося не все
+Some things weren't removed
 
 TenseiM удалён.
 TenseiM видалено.
@@ -5855,12 +5855,12 @@ A browser that is reborn to fit you.\nVersion
 У тебе вже стоїть версія 
 You already have version 
 
-, она новее этой.\nУстанавливать ничего не нужно.
-, вона новіша за цю.\nВстановлювати нічого не потрібно.
-, which is newer than this one.\nThere's nothing to install.
+, она новее этой.\nСтавить ничего не нужно.
+, вона новіша за цю.\nСтавити нічого не треба.
+, which is newer than this one.\nNothing to install.
 
- уже установлена, можно поставить её заново.
- вже встановлено, можна поставити її заново.
+ уже стоит. Можно поставить её заново.
+ уже стоїть. Можна поставити її заново.
  is already installed. You can install it again.
 
 Обновлю версию 
@@ -5891,9 +5891,9 @@ There's no earlier TenseiM data here.
 З якої теми почати
 Choose a starting theme
 
-Потом её можно сменить в настройках браузера.
-Потім її можна змінити в налаштуваннях браузера.
-You can change it later in the browser settings.
+Потом её легко сменить в настройках.
+Потім її легко змінити в налаштуваннях.
+You can easily change it later in Settings.
 
 Обзор
 Огляд
@@ -5919,9 +5919,9 @@ Move earlier bookmarks and sign-ins
 Перенести дані з попереднього TenseiM
 Move data from an earlier TenseiM
 
-Настрой всё до первого запуска.
-Налаштуй усе до першого запуску.
-Set everything up before the first launch.
+Настрой всё под себя ещё до первого запуска.
+Налаштуй усе під себе ще до першого запуску.
+Make it yours before the first launch.
 
 Где будет жить TenseiM
 Де житиме TenseiM
@@ -5931,21 +5931,21 @@ Where TenseiM will live
 У цій папці вже стоїть новіша версія.
 This folder already has a newer version.
 
-Прежний TenseiM сейчас открыт. Закрой его и нажми ещё раз.
-Попередній TenseiM зараз відкритий. Закрий його й натисни ще раз.
-The earlier TenseiM is open. Close it and click again.
+Прежний TenseiM ещё открыт. Закрой его и нажми снова.
+Попередній TenseiM ще відкрито. Закрий його й натисни знову.
+The old TenseiM is still open. Close it and press again.
 
 Собираю твой мир…
 Збираю твій світ…
 Building your world…
 
-Установка отменена, всё осталось как было.
-Встановлення скасовано, усе залишилося як було.
-Installation canceled, nothing has changed.
+Установку отменил, всё осталось как было.
+Встановлення скасував, усе залишилося як було.
+Installation canceled, everything is as it was.
 
-Установка не удалась, изменения отменены.
-Встановити не вдалося, зміни скасовано.
-Installation failed, the changes were undone.
+Установить не получилось, вернул всё как было.
+Встановити не вийшло, повернув усе як було.
+Installation didn't work out, everything is back the way it was.
 
 Готово. Твоя новая жизнь начинается здесь.
 Готово. Твоє нове життя починається тут.
@@ -5994,4 +5994,3 @@ The background didn't download. Check your internet and pick the theme again.
 Пока включён встроенный VPN, спят: 
 Поки ввімкнено вбудований VPN, сплять: 
 Asleep while the built-in VPN is on: 
-

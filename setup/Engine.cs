@@ -92,7 +92,7 @@ namespace TenseiSetup
             {
                 int n = 0; string s;
                 while ((s = p.StandardOutput.ReadLine()) != null) { if (stop()) { try { p.Kill(); } catch { } p.WaitForExit(); throw new OperationCanceledException(); } if (s.Trim() == "") continue; n++; if (line != null) line(); }
-                p.WaitForExit(); if (p.ExitCode >= 8) throw new Halt("Не получилось скопировать закладки и входы. Закрой прежний TenseiM и попробуй ещё раз. Прежние данные целы."); return n;
+                p.WaitForExit(); if (p.ExitCode >= 8) throw new Halt("Не получилось скопировать закладки и входы. Закрой прежний TenseiM и попробуй ещё раз. Старые данные целы."); return n;
             }
         }
 
@@ -121,23 +121,23 @@ namespace TenseiSetup
             foreach (var s in new[] { Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 })
             {
                 string d = Environment.GetFolderPath(s);
-                if (d != "" && (full + "\\").StartsWith(d + "\\", StringComparison.OrdinalIgnoreCase)) throw new Halt("Сюда браузер не сможет сохранять закладки и обновления. Выбери другую папку.");
+                if (d != "" && (full + "\\").StartsWith(d + "\\", StringComparison.OrdinalIgnoreCase)) throw new Halt("Сюда браузер не сможет ничего сохранять. Выбери другую папку.");
             }
             try
             {
                 if (Directory.Exists(full) && !File.Exists(Path.Combine(full, "TenseiM.exe")))
                     foreach (string x in Directory.EnumerateFileSystemEntries(full))
-                        if (!Same(Path.GetFileName(x), "profile") && !Path.GetFileName(x).StartsWith("profile-old-")) throw new Halt("В этой папке уже лежат другие файлы. Выбери пустую или новую.");
+                        if (!Same(Path.GetFileName(x), "profile") && !Path.GetFileName(x).StartsWith("profile-old-")) throw new Halt("В этой папке уже что-то лежит. Выбери пустую или новую.");
                 DriveInfo drive = new DriveInfo(full.Substring(0, 3));
                 if (!drive.IsReady) throw new Halt("Такого диска нет.");
                 if (drive.AvailableFreeSpace < 100L << 20) throw new Halt("На диске мало места, нужно хотя бы 100 МБ.");
             }
-            catch (UnauthorizedAccessException) { throw new Halt("К этой папке нет доступа. Выбери другую."); }
-            catch (IOException) { throw new Halt("Папка недоступна. Выбери другую."); }
+            catch (UnauthorizedAccessException) { throw new Halt("Сюда нет доступа. Выбери другую папку."); }
+            catch (IOException) { throw new Halt("Эта папка не открывается. Выбери другую."); }
             return full;
         }
 
-        static Stream Res(string n) { Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(n); if (s == null) throw new Halt("Установщик повреждён, скачай его заново."); return s; }
+        static Stream Res(string n) { Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(n); if (s == null) throw new Halt("Установщик повредился. Скачай его ещё раз."); return s; }
         static void Retry(Action a) { for (int i = 0; ; i++) try { a(); return; } catch (Exception e) { if (i > 14 || !(e is IOException || e is UnauthorizedAccessException)) throw; Thread.Sleep(200); } }
 
         public static void Install(string root, bool desk, bool menu, string theme, string from, Action<int> step, Func<bool> stop)
@@ -160,9 +160,9 @@ namespace TenseiSetup
                     {
                         if (stop()) throw new OperationCanceledException();
                         string rel = e.FullName.Replace('/', '\\'); if (rel.EndsWith("\\")) continue;
-                        if (!rel.StartsWith("TenseiM\\")) throw new Halt("Установщик повреждён, скачай его заново.");
+                        if (!rel.StartsWith("TenseiM\\")) throw new Halt("Установщик повредился. Скачай его ещё раз.");
                         rel = rel.Substring(8);
-                        if (!Path.GetFullPath(Path.Combine(root, rel)).StartsWith(root + "\\") || rel.StartsWith("profile", StringComparison.OrdinalIgnoreCase)) throw new Halt("Установщик повреждён, скачай его заново.");
+                        if (!Path.GetFullPath(Path.Combine(root, rel)).StartsWith(root + "\\") || rel.StartsWith("profile", StringComparison.OrdinalIgnoreCase)) throw new Halt("Установщик повредился. Скачай его ещё раз.");
                         put(rel, to => e.ExtractToFile(to, true));
 #if TEST
                         if (Environment.GetEnvironmentVariable("TENSEIM_SLOW") != null) Thread.Sleep(40);

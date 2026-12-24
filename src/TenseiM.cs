@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("2.19.0.0")]
+[assembly: AssemblyVersion("2.20.0.0")]
 
 namespace TenseiM
 {
@@ -640,7 +640,7 @@ namespace TenseiM
             c.DownloadStarting += (s, a) => { a.Handled = true; Track(a.DownloadOperation, t.Private); };
             c.ProcessFailed += (s, a) =>
             {
-                if (a.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) { Toast("Страница упала, перезагружаю"); BeginInvoke((Action)(() => { try { c.Reload(); } catch { } })); }
+                if (a.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) { Toast("Страница упала, открываю её заново"); BeginInvoke((Action)(() => { try { c.Reload(); } catch { } })); }
                 else if (a.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) BeginInvoke((Action)Restart);
             };
         }
@@ -671,7 +671,7 @@ namespace TenseiM
         {
             if (restarting || IsDisposed) return;
             restarting = true;
-            MessageBox.Show(this, "Движок неожиданно остановился. Вкладки сохранены — запусти TenseiM ещё раз.", "TenseiM");
+            MessageBox.Show(this, "Движок внезапно остановился. Вкладки сохранились, просто запусти TenseiM ещё раз.", "TenseiM");
             Close();
         }
 
@@ -1058,7 +1058,7 @@ namespace TenseiM
                     case "sleepAll":
                         int n = 0, nap = 0, loud = 0;
                         foreach (Tab x in tabs.ToArray()) { bool slept = x.Asleep; await Sleep(x); if (CanUnload(x)) { Unload(x); n++; } else if (!slept && x.Asleep) nap++; else if (x != active && x.Audio) loud++; }
-                        Toast(n + nap == 0 ? loud > 0 ? "Освобождать нечего: в фоне только вкладки со звуком" : "Освобождать нечего: фон уже спит" : "Память освобождена. " + (n > 0 ? "Выгружено вкладок: " + n + (nap > 0 ? ", уснули: " + nap : "") : "Уснули вкладки: " + nap)); break;
+                        Toast(n + nap == 0 ? loud > 0 ? "Освобождать нечего: в фоне только вкладки со звуком" : "Освобождать нечего, фон и так спит" : "Память освобождена. " + (n > 0 ? "Убрано из памяти вкладок: " + n + (nap > 0 ? ", уснули: " + nap : "") : "Уснули вкладки: " + nap)); break;
                     case "reborn": Reborn(); break;
                     case "open": Internal(Str(m, "page", "settings")); break;
                     case "nav":
@@ -1569,7 +1569,7 @@ namespace TenseiM
 #endif
         }
 
-        void Toast(string text) { if (Regex.IsMatch(text, /*ru*/"ошибк|не удал|не запуст|не получилось|упала|не открыл|не готов|не установил|помилк|не вдал|не вийшло|не відкри|error|failed|couldn.t|didn.t|crashed", RegexOptions.IgnoreCase)) Fault(text); Post(new { t = "toast", text = text }); }
+        void Toast(string text) { if (Regex.IsMatch(text, /*ru*/"ошибк|не удал|не запуст|не получилось|упала|не открыл|не готов|не установил|помилк|впала|не вдал|не вийшло|не відкри|error|failed|couldn.t|didn.t|crashed", RegexOptions.IgnoreCase)) Fault(text); Post(new { t = "toast", text = text }); }
         void Dirty() { tabsDirty = true; saveSession = true; Kick(); }
         void Kick() { if (!flush.Enabled) flush.Start(); }
 

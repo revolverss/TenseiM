@@ -46,8 +46,8 @@ function dragSite(e) { // порядок меняется перетаскива
 function siteForm(btnEl, edit) {
   const r = btnEl.getBoundingClientRect(), t = cur(), have = new Set(S.sites.map(s => host(s.u)));
   const u = h('input', { class: 'field', type: 'text', spellcheck: false, placeholder: 'Адрес, например youtube.com', 'aria-label': 'Адрес сайта', value: edit?.u || '' }), n = h('input', { class: 'field', type: 'text', maxLength: 40, placeholder: 'Название, можно не писать', 'aria-label': 'Название', value: edit?.t || '' }), err = h('p', { class: 'sub err', role: 'alert' });
-  const put1 = (url, name) => { if (!edit && S.sites.some(s => s.u === url)) { err.textContent = 'Этот сайт уже на линии.'; return; } closePop(); saveSites(edit ? S.sites.map(s => s === edit ? { u: url, t: name } : s) : [...S.sites, { u: url, t: name }]); };
-  const ok = () => { const url = fixUrl(u.value); if (!url) { err.textContent = 'Проверь адрес: нужен вид «сайт.ru».'; u.focus(); return; } put1(url, n.value.trim() || host(url)); };
+  const put1 = (url, name) => { if (!edit && S.sites.some(s => s.u === url)) { err.textContent = 'Этот сайт уже есть на линии.'; return; } closePop(); saveSites(edit ? S.sites.map(s => s === edit ? { u: url, t: name } : s) : [...S.sites, { u: url, t: name }]); };
+  const ok = () => { const url = fixUrl(u.value); if (!url) { err.textContent = 'С адресом что-то не так. Нужен такой: сайт.ru'; u.focus(); return; } put1(url, n.value.trim() || host(url)); };
   for (const i of [u, n]) i.onkeydown = e => { if (e.key === 'Enter') ok(); };
   const seen = new Set(), ideas = edit ? [] : [...marks, ...top8].filter(m => { const k = host(m.u); return k && !have.has(k) && !seen.has(k) && seen.add(k); }).slice(0, 6);
   const now = !edit && !internal(t) && !have.has(host(t.url)) ? h('button', { type: 'button', class: 'mi g', onclick: () => put1(t.url, host(t.url)) }, fav(t.url, t.fav), h('span', {}, 'Открытый сайт: ' + host(t.url))) : null;
@@ -70,7 +70,7 @@ function shieldFor(h1, on, again) {
 }
 function shieldPop() {
   const t = cur(), h1 = host(t.url), on = S.shield && !offHere(h1), r = $('omni').getBoundingClientRect();
-  openPop('shield', { x: r.right - 300, y: r.bottom + 6 }, 300, [h('div', { class: 'sform' }, h('b', {}, on ? 'Реклама блокируется' : 'Реклама не блокируется'), h('p', { class: 'sub' }, on ? `Если ${h1} работает неправильно, отключи блокировку только для него.` : S.shield ? `Ты отключил блокировку для ${h1}.` : 'Блокировщик выключен в настройках.'),
+  openPop('shield', { x: r.right - 300, y: r.bottom + 6 }, 300, [h('div', { class: 'sform' }, h('b', {}, on ? 'Реклама блокируется' : 'Реклама не блокируется'), h('p', { class: 'sub' }, on ? `Если ${h1} ведёт себя странно, отключи блокировку только на нём.` : S.shield ? `На ${h1} блокировка отключена.` : 'Блокировщик выключен в настройках.'),
     btn(!S.shield ? 'Включить блокировщик' : on ? 'Отключить на этом сайте' : 'Включить на этом сайте', () => { closePop(); if (!S.shield) { set('shield', true, true); shieldSend(true); } else shieldFor(h1, !on, true); drawShield(); }))], 'site-pop');
 }
-const shieldList = () => S.shieldOff.length ? opt('Сайты без блокировки', 'Нажми на сайт, чтобы снова блокировать на нём рекламу.', h('div', { class: 'chips' }, S.shieldOff.map(d => h('button', { type: 'button', class: 'chip', onclick: () => { shieldFor(d, true); drawSettings(false); } }, d, icon('x'))))) : null;
+const shieldList = () => S.shieldOff.length ? opt('Сайты без блокировки', 'Нажми на сайт, и реклама на нём снова будет блокироваться.', h('div', { class: 'chips' }, S.shieldOff.map(d => h('button', { type: 'button', class: 'chip', onclick: () => { shieldFor(d, true); drawSettings(false); } }, d, icon('x'))))) : null;
