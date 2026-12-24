@@ -11,7 +11,7 @@ const greeted = () => { if (!greeted.done) { greeted.done = 1; send('greeted'); 
 function greetStart(fresh) { // fresh: true обычный запуск, false запуск по ссылке, null интерфейс перезагрузился
   const now = Date.now(), last = S.seen, sameDay = last && new Date(last).toDateString() === new Date(now).toDateString();
   if (fresh != null) { S.lives++; S.seen = now; clearTimeout(saveT); saveT = setTimeout(() => send('settings', { data: S }), 1500); }
-  if (!fresh || S.splash === 'off' || S.splash === 'day' && sameDay || S.anim === 'off') { $('splash').remove(); greeted(); return; }
+  if (!fresh || S.splash === 'off' || S.splash === 'day' && sameDay || S.anim === 'off') { $('splash')?.remove(); greeted(); return; }
   playSplash(last ? now - last : 0);
 }
 const bootColor = () => { const p = palette(); return game() ? p.base : mix(p.c[2], '#05070d', .6); };

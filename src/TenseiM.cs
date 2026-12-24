@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("2.18.0.0")]
+[assembly: AssemblyVersion("2.19.0.0")]
 
 namespace TenseiM
 {
@@ -560,7 +560,7 @@ namespace TenseiM
             if (t.Closed || t.View != null) return false; // уже создаётся
             if (!t.Private && spare != null)
             {
-                WebView2 s = spare; spare = null;
+                WebView2 s = spare; spare = null; try { s.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal; } catch { }
                 t.View = s; t.Ready = false;
                 s.Bounds = t.Dock ? Rectangle.Round(dockHole) : Part(PageRect(), t);
                 Wire(t, s);
@@ -870,10 +870,10 @@ namespace TenseiM
             slowTicks++;
             SaveAll(false); SyncTick(); if (slowTicks % 30 == 0) KeepCopy(false);
             string mode = Str(settings, "saver", "max");
-            double nap = mode == "max" ? 1 : 5, drop = mode == "max" ? 5 : 30;
+            double nap = mode == "max" ? .5 : 3, drop = mode == "max" ? 3 : 15;
             int keep = mode == "max" ? 2 : 5;
             DateTime now = DateTime.UtcNow;
-            await CheckPips(); await RestDocks(now); RestKeeper();
+            await CheckPips(); await RestDocks(now); RestKeeper(); if (mode != "off") StepAway(now);
             foreach (Tab t in tabs) if (!t.Slim && Quiet(t) && !t.Asleep && (now - t.Last).TotalSeconds >= 10) Thin(t, true);
             if (mode != "off")
             {
@@ -887,6 +887,28 @@ namespace TenseiM
             }
         }
         DateTime minimizedAt;
+
+        // Человек ушёл в другую программу: открытая страница и интерфейс отдают лишнюю память, видео обоев выгружается.
+        // Страницы со звуком и видео поверх окон не трогаем. При возврате всё становится как было.
+        DateTime leftAt = DateTime.MaxValue; bool away;
+        IEnumerable<Tab> Seen { get { return new[] { active, Other, dockOpen ? dock : null }.Where(x => x != null && x.Core != null).ToArray(); } }
+        void StepAway(DateTime now)
+        {
+#if TEST
+            if (File.Exists(Path.Combine(dir, "away.on"))) { if (leftAt == DateTime.MaxValue) { leftAt = now.AddMinutes(-1); Post(new { t = "focus", on = false }); } } else if (away) { ComeBack(); Post(new { t = "focus", on = true }); }
+#endif
+            if (leftAt == DateTime.MaxValue || ui == null || ui.CoreWebView2 == null || !uiReady || ActiveForm != null || !away && (now - leftAt).TotalSeconds < (WindowState == FormWindowState.Minimized ? 5 : 30)) return;
+            foreach (Tab t in Seen) Thin(t, !t.Audio && !t.Pip && !t.Loading && !t.Core.ContainsFullScreenElement);
+            if (away) return; away = true;
+            Post(new { t = "away", on = true }); UiLow(true);
+        }
+        void ComeBack()
+        {
+            leftAt = DateTime.MaxValue; if (!away) return; away = false;
+            foreach (Tab t in Seen) Thin(t, false);
+            UiLow(false); Post(new { t = "away", on = false });
+        }
+        void UiLow(bool on) { try { ui.CoreWebView2.MemoryUsageTargetLevel = on ? CoreWebView2MemoryUsageTargetLevel.Low : CoreWebView2MemoryUsageTargetLevel.Normal; } catch { } }
         // [память МБ, процессор %]
         async Task<double[]> Usage()
         {
@@ -941,7 +963,7 @@ namespace TenseiM
                 await v.EnsureCoreWebView2Async(env, env.CreateCoreWebView2ControllerOptions());
                 if (IsDisposed || !uiReady) { v.Dispose(); return; }
                 v.CoreWebView2.NewWindowRequested += (s, a) => { if (v == spare) Child(null, a); }; // новую вкладку от имени расширения движок может попросить и здесь
-                spare = v;
+                spare = v; try { v.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low; } catch { }
             }
             catch { }
             finally { warming = false; }
@@ -1460,17 +1482,18 @@ namespace TenseiM
             bool min = WindowState == FormWindowState.Minimized;
             if (min && active != null && active.Audio && !active.Pip && lastMin != min && Bool(settings, "pipAuto", true)) Pip(active, true);
             if (!min && lastMin && active != null && active.Pip) ClosePip(active);
-            lastMin = min;
+            bool back = lastMin && !min; lastMin = min;
             foreach (Tab x in new[] { active, Other, dockOpen ? dock : null }) if (x != null && x.View != null && x.Core != null && x.View.Visible == min) x.View.Visible = !min;
-            if (min) { ui.Visible = false; minimizedAt = DateTime.UtcNow; return; }
+            if (min) { ui.Visible = false; minimizedAt = DateTime.UtcNow; if (leftAt == DateTime.MaxValue) leftAt = minimizedAt; return; }
+            if (back) { ComeBack(); if (ActiveForm == null) leftAt = DateTime.UtcNow; }
             if (active != null && active.Asleep && active.View != null) { active.Asleep = false; active.Last = DateTime.UtcNow; Dirty(); }
             LayoutAll();
             bool mx = WindowState == FormWindowState.Maximized;
             if (mx != sentMax) { sentMax = mx; Post(new { t = "max", on = mx }); }
         }
 
-        protected override void OnActivated(EventArgs e) { base.OnActivated(e); ActiveMe(); EndGame(); Post(new { t = "focus", on = true }); }
-        protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); ExtShut(true); Post(new { t = "focus", on = false }); }
+        protected override void OnActivated(EventArgs e) { base.OnActivated(e); ActiveMe(); EndGame(); ComeBack(); Post(new { t = "focus", on = true }); }
+        protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); leftAt = DateTime.UtcNow; ExtShut(true); Post(new { t = "focus", on = false }); }
 
         protected override void WndProc(ref Message m)
         {

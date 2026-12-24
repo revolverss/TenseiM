@@ -201,8 +201,20 @@ const SCENES = {
   city: { p: 'ember', n: 16, w: [0, 1, .86, .97] }, volcano: { p: 'ember', n: 46, from: [.5, .4] }, synth: { p: 'star', n: 30, sky: .4, grid: .655 }, toxic: { p: 'fly', n: 40 }, storm: { p: 'rain', n: 90, bolt: 1 }, orbit: { p: 'star', n: 60, sky: .7 }, own: { p: 'dust', n: 24 }
 };
 let liveW = null, liveCv = null, liveKey = '', liveV = null;
+let farOff = false, liveAt = 0; // farOff: окно давно не активно, liveAt: где остановилось выгруженное видео
 let liveS = null, liveSlow = false; // liveS: дорисовка кадров, liveSlow: видеокарта не успевает, до перезапуска играет обычное видео
-function liveStop() { if (liveS) { liveS.off(); liveS = null; } if (liveV) { liveV.onerror = liveV.onplaying = null; liveV.pause(); liveV.removeAttribute('src'); liveV.load(); liveV = null; } if (liveW) { liveW.terminate(); liveW = null; } liveCv?.remove(); liveCv = null; liveKey = ''; }
+function liveStop() { if (liveS) { liveS.off(); liveS = null; } if (liveV) { liveV.onerror = liveV.onplaying = null; liveV.pause(); liveV.removeAttribute('src'); liveV.load(); liveV = null; } if (liveW) { liveW.terminate(); liveW = null; } liveCv?.remove(); liveCv = null; liveKey = ''; liveAt = 0; }
+// Окно давно не активно: видео выгружаем, на его месте остаётся последний кадр. При возврате ролик продолжится с того же места.
+function liveRest() {
+  const v = liveV, box = liveCv; if (!v?.videoWidth || v.readyState < 2) return; const q = Math.min(1, 1600 / v.videoWidth), c = h('canvas', { class: 'still', width: Math.round(v.videoWidth * q), height: Math.round(v.videoHeight * q) });
+  try { c.getContext('2d').drawImage(liveS?.last?.() || v, 0, 0, c.width, c.height); } catch { return; }
+  liveS?.off(); liveS = null; liveV = null; liveAt = v.currentTime || .001; v.onerror = v.onplaying = null; v.pause(); box.replaceChildren(c); v.removeAttribute('src'); v.load();
+}
+function liveGo(id, W, H) {
+  const box = liveCv, from = liveAt, old = box.querySelector('.still'), v = liveV = h('video', { muted: true, loop: true, playsInline: true, crossOrigin: 'anonymous', disablePictureInPicture: true, disableRemotePlayback: true }); v.muted = true; v.volume = 0; /* звук включает только liveSound */ liveAt = 0;
+  v.onplaying = () => { box.classList.add('on'); if (old) v.requestVideoFrameCallback(() => old.remove()); }; v.onerror = () => { console.error('Видео темы не играет: ' + v.error?.message); box.remove(); };
+  if (from) v.onloadedmetadata = () => { v.currentTime = from; }; v.src = picUrl(id).replace(/\.jpg$/, '.mp4'); box.prepend(v); if (S.liveSmooth && !liveSlow) smoothOn(v, box, Math.max(W / 1920, H / 1080) * devicePixelRatio); return livePlay();
+}
 function fx() {
   const home = cur()?.url === '', on = S.fx && S.anim !== 'off' && home && !splashOn, hero = game() ? document.querySelector('.hero') : $('fx');
   if (!on || !hero) { liveStop(); return; }
@@ -210,13 +222,12 @@ function fx() {
   if (key !== liveKey || !liveCv?.isConnected) {
     liveStop(); liveKey = key;
     if (LIVE[id] && animePics.has(id)) {
-      const v = liveV = h('video', { muted: true, loop: true, playsInline: true, crossOrigin: 'anonymous', disablePictureInPicture: true, disableRemotePlayback: true }); liveCv = h('div', { class: 'vlive' }, v); v.muted = true; v.volume = 0; /* звук включает только liveSound */
-      v.onplaying = () => { liveCv?.classList.add('on'); }; v.onerror = () => { console.error('Видео темы не играет: ' + v.error?.message); liveCv?.remove(); };
-      v.src = picUrl(id).replace(/\.jpg$/, '.mp4'); hero.prepend(liveCv); if (S.liveSmooth && !liveSlow) smoothOn(v, liveCv, Math.max(W / 1920, H / 1080) * devicePixelRatio); return livePlay();
+      liveCv = h('div', { class: 'vlive' }); hero.prepend(liveCv); return liveGo(id, W, H);
     }
     const q = Math.min(1, 1600 / W); liveCv = h('canvas', { class: 'live', width: Math.round(W * q), height: Math.round(H * q) }); hero.prepend(liveCv); liveW = new Worker('livew.js' + location.search); liveW.onerror = e => { console.error(e.message); liveStop(); };
     const off = liveCv.transferControlToOffscreen(); liveW.postMessage({ canvas: off, scene: animePics.has(id) ? { ...SCENES[id], w: null } : SCENES[id] || SCENES.own, wall: new URL(picUrl(id), location.href).href, c: palette().c, speed: S.speed / 100 }, [off]);
   }
+  if (liveAt && !liveV) { if (!farOff) liveGo(id, W, H); return; }
   if (liveV) return livePlay(); liveW?.postMessage({ run: focused && !document.hidden });
 }
 function livePlay() { const on = focused && !document.hidden, v = liveV; liveSound(); if (on) v.play().catch(e => { if (e.name === 'NotAllowedError' && v === liveV) { v.muted = true; v.play().catch(() => { }); } }); else v.pause(); liveS?.run(on); }
@@ -233,8 +244,9 @@ async function smoothOn(v, box, k) {
   try { sm = new Smooth(cv, v.videoWidth, v.videoHeight); } catch (e) { return fail(e); }
   cv.addEventListener('webglcontextlost', () => { if (!dead) fail('видеокарта сброшена'); });
   const got = (now, m) => { if (dead) return; if (m.mediaTime < was - 1) turn += v.duration; else if (was >= 0 && m.mediaTime > was) gap += (Math.min(.06, m.mediaTime - was) - gap) * .1; was = m.mediaTime; const at = was + turn, o = m.expectedDisplayTime / 1000 - at; off = off == null || Math.abs(o - off) > .1 ? o : off + (o - off) * .05; try { sm.push(v, at); } catch (e) { return fail(e); } vf = v.requestVideoFrameCallback(got); };
+  let shown = 0; me.last = () => shown && cv.isConnected && !dead && sm ? (sm.draw(shown), cv) : null; // кадр, который сейчас на экране
   const show = now => { // показ отстаёт на два кадра ролика: следующий кадр уже должен быть известен
-    if (dead || !on) return; raf = requestAnimationFrame(show); if (off == null || !sm.draw(now / 1000 - off - Math.max(.036, gap * 1.6))) return; if (!cv.isConnected) box.append(cv);
+    if (dead || !on) return; raf = requestAnimationFrame(show); const at = now / 1000 - off - Math.max(.036, gap * 1.6); if (off == null || !sm.draw(at)) return; shown = at; if (!cv.isConnected) box.append(cv);
     if (!n) since = now; if (++n > 300) { me.fps = 1000 * (n - 1) / (now - since); n = 0; if (me.fps < me.hz * .7) fail('видеокарта не успевает, ' + Math.round(me.fps) + ' кадров'); }
   };
   vf = v.requestVideoFrameCallback(got); if (on) raf = requestAnimationFrame(show);
@@ -255,7 +267,7 @@ Object.assign(ON, {
   palette() { palette_(); }, lookup(m) { palGot?.(m); }, dockKey: () => dockToggle(), splitKey: () => splitPick(),
   dock(m) { dockLive = m.live; if (!m.open && !dockBox.hidden && !dockMove) { dockBox.hidden = true; dockUrl = ''; bDock.classList.remove('lit'); document.body.classList.remove('dockpin'); sendLayout(); } if (m.open && m.ready && m.home === dockUrl && dockBody.firstChild) dockBody.replaceChildren(); if (!dockBox.hidden) dockHeadDraw(); },
   news(m) { news = m.list; newsFail = !!m.fail; fillCorner(); }, shot(m) { shotStart(m); }, notes(m) { notes = m.list; if (cur()?.url === 'tensei:notes') notesPage.fill?.(); },
-  liveReady: livePoster,
+  liveReady: livePoster, away(m) { farOff = m.on; if (farOff) liveRest(); else fx(); },
   async animePic(m) {
     animeWait.delete(m.name); if (m.ok) animePics.set(m.name, m.file); else if (!animeWait.size) toast(LIVE[m.name] ? 'Видео не скачалось. Проверь интернет и выбери тему ещё раз.' : 'Фон не скачался. Проверь интернет и выбери тему ещё раз.');
     if (m.ok && picId() === m.name) { await preload(picUrl(m.name)); morph('ink', () => restyle()); }
