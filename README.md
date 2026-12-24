@@ -2,13 +2,13 @@
 
 Браузер для Windows на движке Chromium (WebView2) с рисованными обоями, темами и Game-режимом.
 
-**[Скачать последнюю версию](https://github.com/revolverss/TenseiM/releases/latest)** · [Сайт](https://electrontweaks.shop/tenseim) · [Как установить](#установка) · [Частые вопросы](#частые-вопросы) · [Сообщить об ошибке](https://github.com/revolverss/TenseiM/issues/new)
+**[Скачать последнюю версию](https://github.com/revolverss/TenseiM/releases/latest)** · [Сайт](https://tenseim.aethron.fun/) · [Как установить](#установка) · [Частые вопросы](#частые-вопросы) · [Сообщить об ошибке](https://github.com/revolverss/TenseiM/issues/new)
 
 Windows 10 и 11, 64 бита. Бесплатно, аккаунт не нужен. Интерфейс на русском, украинском и английском.
 
 *Interface in English, Ukrainian and Russian: Settings → Language.*
 
-[![Страница TenseiM на сайте AETHRON](docs/site.jpg)](https://electrontweaks.shop/tenseim)
+[![Страница TenseiM на сайте AETHRON](docs/site.jpg)](https://tenseim.aethron.fun/)
 
 ## Как выглядит
 
