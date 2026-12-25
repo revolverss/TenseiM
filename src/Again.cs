@@ -58,7 +58,7 @@ namespace TenseiM
             t.Shooting = true; string u = t.Url;
             try
             {
-                if (await t.Core.ExecuteScriptAsync(SecretCode) == "1") { t.Shot = null; t.ShotUrl = u; t.ShotAt = DateTime.UtcNow; return; }
+                if (await Within(t.Core.ExecuteScriptAsync(SecretCode), 3000) == "1") { t.Shot = null; t.ShotUrl = u; t.ShotAt = DateTime.UtcNow; return; }
                 byte[] b = await Picture(t, new double[] { 0, 0, 1, 1 }, 480, 300);
                 if (b != null && t.Url == u) { t.Shot = b; t.ShotUrl = u; t.ShotAt = DateTime.UtcNow; }
             }
@@ -215,7 +215,7 @@ namespace TenseiM
             try
             {
                 object[] v = await AskVideo(t); if (v == null || t.Url != url || t.Closed || t.Core == null) return;
-                double at = D(v[0]), all = D(v[1]); var p = js.Deserialize<Dictionary<string, object>>(await t.Core.ExecuteScriptAsync(PageCode)); if (p == null || t.Url != url) return;
+                double at = D(v[0]), all = D(v[1]); var p = js.Deserialize<Dictionary<string, object>>(await Within(t.Core.ExecuteScriptAsync(PageCode), 3000)); if (p == null || t.Url != url) return;
                 int ep = (int)D(v[3]); if (ep == 0) ep = (int)Num(p, "e", 0);
                 string h = Host(url); if (ep == 0 && (all < 480 || NotSeries.IsMatch(h)) || at < 20) return;
                 string name = SeriesName(Str(p, "h", ""), Str(p, "o", ""), Str(p, "t", "")); if (name == "") return;
@@ -287,7 +287,7 @@ namespace TenseiM
         Park Unpack(Dictionary<string, object> d)
         {
             var p = new Park { Active = (int)Num(d, "active", 0) }; if (!d.ContainsKey("tabs")) return p;
-            foreach (object o in (System.Collections.IEnumerable)d["tabs"])
+            foreach (object o in News.L(d["tabs"]))
             {
                 var x = o as Dictionary<string, object>; if (x == null) continue;
                 Tab t = new Tab { Id = nextId++, Url = Str(x, "url", ""), Title = Str(x, "title", ""), Pinned = Bool(x, "pinned", false), Scroll = Num(x, "y", 0), Asleep = true }; Wear(t, x); t.Fav = FavFor(t.Url); if (t.Internal) t.Asleep = false; p.Tabs.Add(t);
@@ -326,10 +326,10 @@ namespace TenseiM
         {
             foreach (Tab t in list.ToArray())
             {
-                if (t.Core == null || tabs.Contains(t)) continue;
-                try { await Remember(t); } catch { }
+                if (tabs.Contains(t)) continue; if (t.Core == null) { if (t.View != null) { Drop(t); t.Loading = false; t.Asleep = true; } continue; } // страница ещё создавалась: без этого она открылась бы и заиграла там, где её не видно
+                for (int i = 0; i < 5 && t.Core != null && !tabs.Contains(t); i++) try { await Remember(t); break; } catch { } // страница занята: переспрашиваем, чтобы не потерять недописанное
                 if (tabs.Contains(t) || t.Closed) continue;
-                if (!t.Typed) Unload(t); else try { await t.Core.TrySuspendAsync(); t.Asleep = true; } catch { } // недописанный текст не теряем
+                if (!t.Typed) Unload(t); else try { await Within(t.Core.TrySuspendAsync(), 3000); t.Asleep = true; } catch { } // недописанный текст не теряем
             }
             if (uiReady) WorldsSave();
         }

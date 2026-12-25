@@ -295,14 +295,24 @@ function drawStage() {
   else if (key === 'web') st.replaceChildren(); // под сайтом ничего не рисуем и не крутим
   else st.replaceChildren(h('div', { class: 'wait' }, h('i'), host(t.url)));
 }
+// ---------- проверка настроек ----------
+// Файл настроек мог испортиться или прийти с другого устройства: берём только знакомое и того же вида, остальное будет как в начале
+const LISTS = { sites: 1, dockApps: 1, worlds: 0, barLooks: 0, shieldOff: 2, popOk: 2, tileHide: 2 }, isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+const sameKind = (k, v) => v != null && typeof v === typeof DEF[k] && Array.isArray(v) === Array.isArray(DEF[k]);
+function tidySet(o) {
+  const r = {}; for (const [k, v] of Object.entries(isObj(o) ? o : {})) if (!(k in DEF) || sameKind(k, v)) r[k] = v;
+  for (const [k, kind] of Object.entries(LISTS)) if (r[k]) r[k] = r[k].filter(x => kind === 2 ? typeof x === 'string' : isObj(x) && (!kind || typeof x.u === 'string'));
+  if (r.custom && (r.custom.length !== 3 || r.custom.some(c => !HEX6.test(c)))) delete r.custom; if (r.font && !Object.hasOwn(FONTS, r.font)) delete r.font; if (r.widFont && r.widFont !== 'theme' && !Object.hasOwn(FONTS, r.widFont)) delete r.widFont;
+  if (r.lineBy) r.lineBy = Object.fromEntries(Object.entries(r.lineBy).filter(([, v]) => Array.isArray(v))); return r;
+}
 // ---------- сообщения от браузера ----------
 const ON = {
   init(m) {
-    const old = m.settings;
+    const old = tidySet(m.settings);
     if (!old.v || old.v < 2) for (const k of ['theme', 'veil', 'gap', 'radius', 'anim', 'speed', 'flow', 'clock', 'wall', 'custom', 'customDark', 'angle']) delete old[k]; // оформление версии 1.0 начинаем заново
     S = { ...DEF, ...old, v: 8 }; upgrade(old); if (!old.homeSite && !old.sites?.length) S.sites = DEF.sites; /* сайт AETHRON ставим один раз и только на пустую линию: убрали, значит не нужен */ if ((old.v || 1) < 8) { if (!S.memLimit || S.memLimit > 512) S.memLimit = 512; if (S.saver === 'off') S.saver = 'max'; } // один раз: с выключенной экономией браузер занимал больше 800 МБ
     if ((old.v || 1) < 6) { S.fx = true; S.memLimit = 512; } delete S.sleepMin; if ((old.v || 1) < 4) S.rail = true; if ((old.v || 1) < 3) { S.clock = 'none'; if (/^\s*tenseim\s*$/i.test(S.greet)) S.greet = ''; } // время теперь показывает виджет в углу
-    S.custom = [...S.custom]; if (!FONTS[S.font]) S.font = DEF.font;
+    S.custom = [...S.custom];
     marks = m.bookmarks || []; if ((old.v || 1) < 7) pickTiles(); favs = new Set(m.favs); favSmall = new Set(m.favSmall); animePics = new Map(Object.entries(m.anime)); films = m.series || []; worldNow = m.world || 'main'; version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 8 || !old.homeSite) send('settings', { data: S }); animeAsk(picId()); greetStart(m.hello);
   },
   tabs(m) { if (m.active !== T.active && document.activeElement === addr) addr.blur(); /* вкладка сменилась: недописанный адрес к ней не относится */ const moved = m.active !== T.active; T = m; drawTabs(); drawAddr(); drawStage(); if (moved && internal(cur())) { let n = 5; const step = () => --n ? requestAnimationFrame(step) : send('shown', { id: m.active }); step(); } /* два кадра рисуем, ещё два они идут до экрана */ hereSites(); drawShield(); splitDraw(); bPip.hidden = !cur()?.audio; }, shield(m) { shieldId = m.id; if (m.fresh) { again = '?1'; apply(); } if (S.shieldOff.length || m.fresh) shieldSend(); },

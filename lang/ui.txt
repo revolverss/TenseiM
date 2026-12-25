@@ -5355,9 +5355,9 @@ Pop-up blocked
 Не вдалося відкрити вікно: 
 Couldn't open the window: 
 
-Движок внезапно остановился. Вкладки сохранились, просто запусти TenseiM ещё раз.
-Рушій раптово зупинився. Вкладки збереглися, просто запусти TenseiM ще раз.
-The engine stopped all of a sudden. Your tabs are saved, just start TenseiM again.
+Движок внезапно остановился. Вкладки на месте, сейчас TenseiM откроется заново.
+Рушій раптово зупинився. Вкладки на місці, зараз TenseiM відкриється знову.
+The engine stopped all of a sudden. Your tabs are safe, TenseiM will open again now.
 
 Закрытых вкладок нет
 Закритих вкладок немає
@@ -7518,3 +7518,19 @@ How many tabs
 Открывает сайт, меняет тему или мир, показывает часы, таймер и другое.
 Відкриває сайт, змінює тему або світ, показує годинник, таймер та інше.
 Opens a site, switches theme or world, shows a clock, a timer and more.
+
+Страница падает раз за разом, больше сам её не открываю. Попробуй кнопку «Обновить»
+Сторінка падає раз за разом, більше сам її не відкриваю. Спробуй кнопку «Оновити»
+The page keeps crashing, so I stopped reopening it. Try the Reload button
+
+Приватные вкладки падают раз за разом, больше сам их не открываю. Попробуй кнопку «Обновить»
+Приватні вкладки падають раз за разом, більше сам їх не відкриваю. Спробуй кнопку «Оновити»
+Private tabs keep crashing, so I stopped reopening them. Try the Reload button
+
+Приватные вкладки упали, открываю их заново
+Приватні вкладки впали, відкриваю їх знову
+Private tabs crashed, opening them again
+
+Что-то пошло не так, но браузер работает дальше. Если повторится, скопируй «Отчёт для поддержки» в настройках
+Щось пішло не так, але браузер працює далі. Якщо повториться, скопіюй «Звіт для підтримки» в налаштуваннях
+Something went wrong, but the browser keeps working. If it happens again, copy the Support report in settings

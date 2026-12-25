@@ -10,7 +10,7 @@ const WPICS = ['home', 'game', 'book', 'film', 'world', 'spark', 'sound', 'star'
 const WSETS = [['Игры', 'game', { mode: 'game', gTheme: 'neon', pic: '', accent: '' }], ['Учёба', 'book', { mode: 'normal', nTheme: 'lake', pic: '', accent: '' }], ['Аниме', 'film', { mode: 'normal', nTheme: 'mage', pic: '', accent: '' }]];
 const worldName = w => w.name || (w.id === 'main' ? 'Основной' : 'Без имени');
 function worldList() { // главный мир есть всегда; мир, о котором помнят только вкладки, тоже показываем, чтобы они не потерялись
-  const l = S.worlds.filter(w => w && /^[\w-]{1,40}$/.test(w.id)); if (!l.some(w => w.id === 'main')) l.unshift({ id: 'main', name: '', pic: 'home' });
+  const l = S.worlds.filter(w => w && typeof w.id === 'string' && /^[\w-]{1,40}$/.test(w.id)); if (!l.some(w => w.id === 'main')) l.unshift({ id: 'main', name: '', pic: 'home' });
   for (const id of [worldNow, ...Object.keys(T.worlds || {})]) if (!l.some(w => w.id === id)) l.push({ id, name: '', pic: 'world' }); return l;
 }
 const worldIcon = w => ICONS[w.pic] ? w.pic : 'world', lookOf = w => w.id === worldNow ? lookNow() : { ...lookNow(), ...(w.look || {}) };

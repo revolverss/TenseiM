@@ -236,6 +236,7 @@ namespace TenseiM
                     rel = rel.Substring(8);
                     string to = Path.GetFullPath(Path.Combine(fresh, rel));
                     if (!to.StartsWith(fresh + "\\") || rel.StartsWith("profile", StringComparison.OrdinalIgnoreCase)) throw new Exception("неожиданный файл в архиве");
+                    rel = to.Substring(fresh.Length + 1); if (rel.StartsWith("profile", StringComparison.OrdinalIgnoreCase)) throw new Exception("неожиданный файл в архиве");
                     Directory.CreateDirectory(Path.GetDirectoryName(to)); e.ExtractToFile(to, true); files.Add(rel);
                 }
             if (!files.Contains("TenseiM.exe") || !files.Contains("ui\\index.html")) throw new Exception("архив неполный");
@@ -275,6 +276,7 @@ namespace TenseiM
         public static void Clean(string root)
         {
             Mutex busy; try { if (Mutex.TryOpenExisting(Gate(root), out busy)) { busy.Dispose(); return; } } catch { } // другой профиль сейчас обновляется, прежние файлы ему ещё нужны
-            try { foreach (string x in new[] { root, Path.Combine(root, "tor", "bin") }.Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d, "*" + Tail))) try { File.Delete(x); } catch { } } catch { } }
+            // Компьютер выключился посреди замены: если нового файла ещё нет, прежний возвращаем на место, а не удаляем
+            try { foreach (string x in new[] { root, Path.Combine(root, "ui"), Path.Combine(root, "shield"), Path.Combine(root, "tor", "bin"), Path.Combine(root, "tor", "ext") }.Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d, "*" + Tail))) try { string to = x.Substring(0, x.Length - Tail.Length); if (File.Exists(to)) File.Delete(x); else File.Move(x, to); } catch { } } catch { } }
     }
 }

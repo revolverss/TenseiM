@@ -164,7 +164,7 @@ namespace TenseiM
             foreach (string href in list.OrderByDescending(x => x.Key).Select(x => x.Value).Distinct().Take(4).Concat(new[] { "/favicon.ico" }))
                 try
                 {
-                    Uri to, end; if (!Uri.TryCreate(home, href, out to) || to.Scheme != "https" && (to.Scheme != "http" || home.Scheme == "https") || mute.Contains(to.Host)) continue;
+                    Uri to, end; if (!Uri.TryCreate(home, href, out to) || to.Scheme != "https" && (to.Scheme != "http" || home.Scheme == "https") || mute.Contains(to.Host) || Safe.Local(to.AbsoluteUri) && !Safe.Local(home.AbsoluteUri)) continue; // сайт из интернета не должен нашими руками стучаться в домашнюю сеть
                     byte[] b = Fetch(to, 300000, false, out end); if (IsSvg(b)) return b; if (!Picture(b)) continue;
                     int w = Wide(b); if (w >= 48) return b; if (w > wide) { best = b; wide = w; }
                 }

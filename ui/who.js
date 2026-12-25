@@ -170,8 +170,8 @@ Object.assign(ON, {
   acc(m) { acc = m; if (m.step === 'form') accReg = m.mail ? m.reg : accReg; accDraw(); drawWho(); redrawTab('who'); if (popKey === 'who' && whoPage === 'main') whoFill(); },
   // Настройки с другого устройства: берём только знакомые и того же вида
   syncSet(m) {
-    let n = 0; for (const [k, v] of Object.entries(m.set)) if (k in DEF && typeof v === typeof DEF[k] && Array.isArray(v) === Array.isArray(DEF[k]) && v !== null) { S[k] = v; n++; }
-    if (!n) return; if (!FONTS[S.font]) S.font = DEF.font; if (S.custom.length !== 3 || S.custom.some(c => !/^#[0-9a-f]{6}$/i.test(c))) S.custom = [...DEF.custom]; animeAsk(picId()); restyle(); fillTiles(); shieldSend(); drawVpn(); sendLayout();
+    let n = 0; for (const [k, v] of Object.entries(tidySet(m.set))) if (k in DEF) { S[k] = v; n++; }
+    if (!n) return; animeAsk(picId()); restyle(); fillTiles(); shieldSend(); drawVpn(); sendLayout();
   }
 });
 drawWho();

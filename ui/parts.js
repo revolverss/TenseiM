@@ -104,14 +104,15 @@ function pinBtn(u) {
 let bookFill = null;
 function drawBookmarks() {
   if ($('books')) { bookFill(); return; } // страница уже открыта: поиск и место в списке сохраняются
-  let q = ''; const box = h('div', { class: 'bgrid', id: 'books' }), draw = () => {
-    const l = marks.filter(m => (m.u + ' ' + m.t + ' ' + (m.n || '')).toLowerCase().includes(q.toLowerCase()));
-    box.replaceChildren(...l.map(m => h('div', { class: 'bcard', tabIndex: 0, title: m.u, onclick: () => send('newTab', { url: m.u }), onkeydown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) send('newTab', { url: m.u }); } }, markIcon(m), h('div', { class: 'main' }, h('div', {}, m.n || m.t || m.u), h('div', { class: 'sub' }, host(m.u))), pinBtn(m.u), ib('brush', 'Изменить', e => { e.stopPropagation(); tileForm(e.currentTarget, m); }), ib('x', 'Удалить закладку', e => { e.stopPropagation(); unmark(m.u); }))));
-    box.querySelectorAll('.bcard .fav b:not(.own)').forEach(b => { const k = host(b.closest('.bcard').title); if (k) twoLetters(b, k); });
+  let q = '', upTo = 120, l = []; const box = h('div', { class: 'bgrid', id: 'books' }), card = m => { // тысячи закладок рисуем частями, по мере прокрутки: сразу все открывались бы полторы секунды
+    const e = h('div', { class: 'bcard', tabIndex: 0, title: m.u, onclick: () => send('newTab', { url: m.u }), onkeydown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) send('newTab', { url: m.u }); } }, markIcon(m), h('div', { class: 'main' }, h('div', {}, m.n || m.t || m.u), h('div', { class: 'sub' }, host(m.u))), pinBtn(m.u), ib('brush', 'Изменить', e => { e.stopPropagation(); tileForm(e.currentTarget, m); }), ib('x', 'Удалить закладку', e => { e.stopPropagation(); unmark(m.u); }));
+    const b = e.querySelector('.fav b:not(.own)'), k = b && host(m.u); if (k) twoLetters(b, k); return e;
+  }, more = () => { const p = box.closest('.page'); if (p && upTo < l.length && p.scrollTop + p.clientHeight > p.scrollHeight - 900) { box.append(...l.slice(upTo, upTo + 120).map(card)); upTo += 120; } }, draw = () => {
+    l = marks.filter(m => (m.u + ' ' + m.t + ' ' + (m.n || '')).toLowerCase().includes(q.toLowerCase())); box.replaceChildren(...l.slice(0, upTo).map(card));
     if (!l.length) box.replaceChildren(blank('star', marks.length ? 'Ничего не нашлось' : 'Закладок пока нет', marks.length ? 'Попробуй написать по-другому.' : 'Открой сайт и нажми на закладку в адресной строке. Или просто Ctrl+D.'));
   }, count = () => marks.length ? plural(marks.length, 'сайт', 'сайта', 'сайтов') : '';
   bookFill = () => { const p = box.closest('.page'), y = p.scrollTop; keepFocus(box, draw); p.scrollTop = y; put($('psub'), count()); }; draw();
-  $('stage').replaceChildren(h('div', { class: 'page sheet' }, h('div', { class: 'list' }, head('Закладки', count()), finder('Найти закладку', v => { q = v; draw(); }), box)));
+  $('stage').replaceChildren(h('div', { class: 'page sheet', onscroll: more }, h('div', { class: 'list' }, head('Закладки', count()), finder('Найти закладку', v => { q = v; upTo = 120; draw(); }), box))); const ro = new ResizeObserver(more); ro.observe(box); ro.observe(box.closest('.page')); // высокое окно тоже заполняется целиком
 }
 
 // ---------- загрузки ----------

@@ -60,7 +60,7 @@ namespace TenseiM
         {
             Row r = Rows.FirstOrDefault(x => x.Host == site && string.Equals(x.User, user, StringComparison.OrdinalIgnoreCase));
             if (r == null) { Rows.Add(new Row { Host = site, User = user, Word = Hide(pass), Plain = plain, At = now, Used = now }); return 1; }
-            r.Used = now; if (Safely(r) == pass) return 0; r.Word = Hide(pass); r.At = now; return 2;
+            r.Used = now; r.Plain = plain; if (Safely(r) == pass) return 0; r.Word = Hide(pass); r.At = now; return 2; // вошли по защищённому адресу: незащищённому пароль больше не отдаём
         }
         public static string Safely(Row r) { try { return Show(r.Word); } catch { return null; } }
 
@@ -228,7 +228,7 @@ document.addEventListener('click',e=>{if(!e.isTrusted)return;const b=e.composedP
             {
                 KeyValuePair<string, string> w; if (user == "" && named.TryGetValue(t, out w) && w.Key == site) user = w.Value;
                 var had = vault.For(site, https).FirstOrDefault(r => string.Equals(r.User, user, StringComparison.OrdinalIgnoreCase) || user == "" && PassBook.Safely(r) == pass);
-                if (had != null && PassBook.Safely(had) == pass) { had.Used = Now(); vault.Save(false); return; }
+                if (had != null && PassBook.Safely(had) == pass) { had.Used = Now(); if (https && !Safe.Local(c.Source)) had.Plain = false; vault.Save(false); return; }
                 var me = login = new Login { Host = site, User = user, Pass = pass, Plain = !https, Tab = t };
                 // Спрашиваем, когда вход удался: поле для пароля пропало. Пароль с ошибкой сохранять незачем
                 for (int i = 0; i < 12 && login == me; i++)

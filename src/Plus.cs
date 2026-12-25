@@ -138,7 +138,8 @@ namespace TenseiM
         async Task<bool> Evict(Tab t)
         {
             if (!Idle(t)) return false;
-            try { if (!t.Asleep) await Task.WhenAny(Remember(t), Task.Delay(300)); } catch { }
+            // Страница занята и не ответила, есть ли на ней недописанный текст: сейчас не трогаем, спросим в следующий раз
+            try { if (!t.Asleep) await Remember(t, 700); } catch (TimeoutException) { return false; } catch { }
             if (!Idle(t) || t.Typed) return false;
             await RestWorkers(t.Core);
             if (!Idle(t)) return false;
@@ -189,7 +190,7 @@ namespace TenseiM
                 double high = limit <= 512 ? .92 : .78, low = high - .1; if (m < limit * high) { over = 0; return; }
                 // Чем ближе предел, тем строже: запасная вкладка, спрятанное боковое окно, затем фон от самых давних.
                 DropSpare();
-                foreach (Tab d in docks.ToArray()) if (d != dock || !dockOpen) if (!d.Audio && !d.Pip) { if (d.Core != null && !d.Asleep) await Remember(d); if (!d.Typed && !d.Closed && (d != dock || !dockOpen)) CloseDock(d); }
+                foreach (Tab d in docks.ToArray()) if (d != dock || !dockOpen) if (!d.Audio && !d.Pip) { if (d.Core != null && !d.Asleep) try { await Remember(d); } catch { continue; } if (!d.Typed && !d.Closed && (d != dock || !dockOpen)) CloseDock(d); }
                 foreach (Tab t in tabs.Where(x => Idle(x)).OrderBy(x => x.Last).ToArray())
                 {
                     if (m < limit * low) break;
@@ -220,7 +221,7 @@ namespace TenseiM
             try
             {
                 c.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
-                await c.CallDevToolsProtocolMethodAsync("HeapProfiler.collectGarbage", "{}");
+                await Within(c.CallDevToolsProtocolMethodAsync("HeapProfiler.collectGarbage", "{}"), 3000);
                 c.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
             }
             catch { }
@@ -297,7 +298,7 @@ namespace TenseiM
 
         static void HideView(Tab t) { t.Last = DateTime.UtcNow; if (t.View != null) t.View.Visible = false; }
         void HideDock() { if (dock != null) HideView(dock); dockOpen = false; dockBox = dockHole = RectangleF.Empty; LayoutAll(); PostDock(); if (Drawn(active)) Focus(active.View); }
-        void CloseDock(Tab d) { docks.Remove(d); d.Closed = true; if (d == dock) { dock = null; dockOpen = false; } Drop(d); PostDock(); }
+        void CloseDock(Tab d) { docks.Remove(d); d.Closed = true; named.Remove(d); if (d == dock) { dock = null; dockOpen = false; } Drop(d); PostDock(); }
         void PostDock() { Post(new { t = "dock", open = dockOpen, home = dock == null ? "" : dock.Home, ready = Drawn(dock), title = dock == null ? "" : dock.Title, live = docks.Where(x => x.View != null).Select(x => x.Home).ToArray() }); }
 
         async Task RestDocks(DateTime now)
@@ -306,7 +307,7 @@ namespace TenseiM
             {
                 if (d == dock && dockOpen || d.Audio || d.Pip || d.Loading) continue;
                 double away = (now - d.Last).TotalMinutes;
-                if (away >= 1 && !d.Asleep && d.Core != null) try { d.View.Visible = false; await Remember(d); if (d == dock && dockOpen || d.Closed) continue; if (await d.Core.TrySuspendAsync()) d.Asleep = true; } catch { }
+                if (away >= 1 && !d.Asleep && d.Core != null) try { d.View.Visible = false; await Remember(d); if (d == dock && dockOpen || d.Closed) continue; if (await Within(d.Core.TrySuspendAsync(), 3000)) d.Asleep = true; } catch { }
                 if (away >= 5 && !d.Typed && !d.Closed && !(d == dock && dockOpen)) CloseDock(d); // недописанное сообщение не теряем
             }
         }
@@ -318,7 +319,7 @@ namespace TenseiM
 
         static async Task<string> Ask(CoreWebView2 c, string code)
         {
-            string r = await c.CallDevToolsProtocolMethodAsync("Runtime.evaluate", new JavaScriptSerializer().Serialize(new { expression = code, awaitPromise = true, userGesture = true, returnByValue = true }));
+            string r = await Within(c.CallDevToolsProtocolMethodAsync("Runtime.evaluate", new JavaScriptSerializer().Serialize(new { expression = code, awaitPromise = true, userGesture = true, returnByValue = true })), 5000);
             Match m = Regex.Match(r, "\"value\":\"?(\\w+)"); return m.Success ? m.Groups[1].Value : "error";
         }
 
@@ -342,7 +343,7 @@ namespace TenseiM
         async Task CheckPips()
         {
             foreach (Tab t in tabs.Concat(docks).Where(x => x.Pip).ToArray())
-                try { if (t.Core == null || await Ask(t.Core, "document.pictureInPictureElement?\"on\":\"off\"") != "on") t.Pip = false; } catch { t.Pip = false; }
+                try { if (t.Core == null || await Ask(t.Core, "document.pictureInPictureElement?\"on\":\"off\"") != "on") t.Pip = false; } catch (TimeoutException) { } catch { t.Pip = false; }
         }
 
         // ---------- ограничитель для игр ----------
@@ -391,7 +392,7 @@ namespace TenseiM
             if (gaming && !activeHeld && Drawn(a) && !a.Audio && !a.Pip && !a.Loading && Native.MonitorFromWindow(Handle, 2) == mon && WindowState != FormWindowState.Minimized)
             {
                 activeHeld = true; a.View.Visible = false;
-                try { await a.Core.TrySuspendAsync(); } catch { }
+                try { await Within(a.Core.TrySuspendAsync(), 3000); } catch { }
             }
         }
 

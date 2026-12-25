@@ -1,14 +1,14 @@
 'use strict';
-// Живые обои. Отдельный поток, 60 кадров в секунду в такт монитору, пауза, когда окно не активно.
-let cv, g, S, img = null, W, H, box, ps = [], run = false, timer = 0, due = 0, t = 0, last = 0, flash = 0, nextBolt = 4;
+// Живые обои. Отдельный поток, пауза, когда окно не активно. Быстрое движение рисуем 60 раз в секунду, медленные огоньки 30: на глаз то же самое, а работы вдвое меньше.
+let cv, g, S, img = null, W, H, box, ps = [], run = false, timer = 0, nap = 0, fps = 60, due = 0, t = 0, last = 0, flash = 0, nextBolt = 4;
 const R = Math.random, TAU = Math.PI * 2;
 onmessage = async ({ data }) => {
   if (data.canvas) {
-    cv = data.canvas; g = cv.getContext('2d'); S = data; W = cv.width; H = cv.height; box = { x: 0, y: 0, w: W, h: H };
+    cv = data.canvas; g = cv.getContext('2d'); S = data; fps = ['fly', 'star'].includes(S.scene.p) && !S.scene.grid && !S.scene.bolt ? 30 : 60; W = cv.width; H = cv.height; box = { x: 0, y: 0, w: W, h: H };
     ps = Array.from({ length: S.scene.n }, () => born({}, true));
     try { const b = await createImageBitmap(await (await fetch(data.wall)).blob()), k = Math.max(W / b.width, H / b.height); box = { x: (W - b.width * k) / 2, y: (H - b.height * k) / 2, w: b.width * k, h: b.height * k, k }; if (S.scene.w || S.scene.sway) img = b; else b.close(); } catch { }
   }
-  if ('run' in data && data.run !== run) { run = data.run; cancelAnimationFrame(timer); if (run) { last = due = performance.now(); timer = requestAnimationFrame(step); } }
+  if ('run' in data && data.run !== run) { run = data.run; cancelAnimationFrame(timer); clearTimeout(nap); if (run) { last = due = performance.now(); timer = requestAnimationFrame(step); } }
 };
 const X = f => box.x + box.w * f, Y = f => box.y + box.h * f;
 function born(p, first) {
@@ -19,8 +19,8 @@ function born(p, first) {
   return p;
 }
 function step(now) {
-  if (!run) return; timer = requestAnimationFrame(step);
-  if (now < due - 3) return; due = Math.max(due + 1000 / 60, now - 17); // на мониторах быстрее 60 Гц лишние кадры не рисуем
+  if (!run) return; const wait = due - now; if (wait > 3) { timer = requestAnimationFrame(step); return; }
+  due = Math.max(due + 1000 / fps, now); nap = setTimeout(() => { timer = requestAnimationFrame(step); }, Math.max(0, due - now - 9)); // между кадрами спим: на мониторах быстрее 60 Гц видеокарта не просыпается зря
   const dt = Math.max(0, Math.min(.06, (now - last) / 1000)) * S.speed; last = now; t += dt; if (g) draw(dt);
 }
 // Вода: полоски самой картинки чуть сдвигаются волной
