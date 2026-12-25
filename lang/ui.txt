@@ -7534,3 +7534,123 @@ Private tabs crashed, opening them again
 Что-то пошло не так, но браузер работает дальше. Если повторится, скопируй «Отчёт для поддержки» в настройках
 Щось пішло не так, але браузер працює далі. Якщо повториться, скопіюй «Звіт для підтримки» в налаштуваннях
 Something went wrong, but the browser keeps working. If it happens again, copy the Support report in settings
+
+С наступающим
+З прийдешнім
+Happy holidays
+
+С Новым годом
+З Новим роком
+Happy New Year
+
+С Новым {0} годом!
+З Новим {0} роком!
+Happy New Year {0}!
+
+До Нового года
+До Нового року
+New Year in
+
+Нажми, будет салют
+Натисни, буде салют
+Click for fireworks
+
+Браузер нарядился к Новому году
+Браузер прикрасився до Нового року
+The browser dressed up for New Year
+
+Новый год
+Новий рік
+New Year
+
+Новогоднее оформление
+Новорічне оформлення
+New Year look
+
+В праздники: само включится 20 декабря и уберётся после 14 января.
+У свята: саме ввімкнеться 20 грудня і зникне після 14 січня.
+On holidays: turns on by itself on December 20 and goes away after January 14.
+
+В праздники
+У свята
+On holidays
+
+Гирлянда
+Гірлянда
+Lights
+
+Гирлянда на верхней панели
+Гірлянда на верхній панелі
+Lights on the top bar
+
+Цвет огоньков
+Колір вогників
+Light colors
+
+Тёплые
+Теплі
+Warm
+
+Огоньки мигают
+Вогники блимають
+Twinkling lights
+
+Выключи, и они будут гореть ровно.
+Вимкни, і вони горітимуть рівно.
+Turn it off and they will just glow.
+
+Снег и шапки
+Сніг і шапки
+Snow and hats
+
+Снег на главном экране
+Сніг на головному екрані
+Snow on the home screen
+
+Падает поверх обоев и ложится на карточку. Если живые обои выключены, снег не идёт.
+Падає поверх шпалер і лягає на картку. Якщо живі шпалери вимкнені, снігу не буде.
+It falls over the wallpaper and settles on the card. No snow if live wallpaper is off.
+
+Праздничные шапки
+Святкові шапки
+Santa hats
+
+На логотипе и на персонаже верхней панели.
+На логотипі й на персонажі верхньої панелі.
+On the logo and on the character in the top bar.
+
+Отсчёт и салют
+Відлік і салют
+Countdown and fireworks
+
+На главном экране видно, сколько осталось до Нового года. В полночь будет салют, а если тебя не было, он дождётся.
+На головному екрані видно, скільки лишилося до Нового року. Опівночі буде салют, а якщо тебе не було, він дочекається.
+The home screen shows how long until New Year. Fireworks start at midnight, and if you were away they wait for you.
+
+Посмотреть салют
+Подивитися салют
+Watch the fireworks
+
+Сейчас выключены анимации, без них салюта не будет.
+Зараз вимкнені анімації, без них салюту не буде.
+Animations are off, and there are no fireworks without them.
+
+Гирлянда, снег, отсчёт до полуночи и салют.
+Гірлянда, сніг, відлік до півночі й салют.
+Lights, snow, a countdown to midnight and fireworks.
+
+праздник гирлянда снег ёлка салют шапка рождество
+свято гірлянда сніг ялинка салют шапка різдво
+holiday christmas lights snow tree fireworks hat
+
+Новогодняя ночь
+Новорічна ніч
+New Year’s Eve
+
+Всегда
+Завжди
+Always
+
+В цвет темы
+У колір теми
+Theme colors

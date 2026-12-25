@@ -12,7 +12,8 @@ const DEF = {
   saver: 'max', memLimit: 512, warm: true, shield: true, vpnBtn: true, httpsOnly: true, tracking: 'balanced', popups: true, popOk: [], askPw: true, fillPw: true, trOk: false, lang: LANG, autofill: true, scheme: 'dark', base: '#0d2031',
   wallCols: true, lineKind: 'auto', lineBy: {}, line: 'auto', lineAng: 118, lineStyle: 'flow', lineTime: 12, lineDir: 'cw', lineLen: 30, lineCount: 1, lineBase: 20, lineEco: false, lineEase: false, lineAll: true,
   fTab: 'cut', fBtn: 'cut', fIcon: 'cut', fPanel: 'cut', nTab: 'auto', nBtn: 'auto', nIcon: 'auto', nPanel: 'auto', fTile: 'auto', nTile: 'auto', bk: 8, tabFill: false, splash: 'on', splashSpeed: 100, splashHold: 500, hello: '', lives: 0, seen: 0, updates: true, tray: true,
-  ring: true, ringDays: 30, ringPics: true, series: true, rune: 'auto', rankSeen: -1, worlds: [], btnWorld: true, guideKey: 'ctrl', crow: true, crowCols: false, accentNow: '', bar: {}, barG: {}, barSplit: false, barLooks: [], tabOn: 'auto', tabOnCol: '', tabTint: 'fill', siteLooks: {}
+  ring: true, ringDays: 30, ringPics: true, series: true, rune: 'auto', rankSeen: -1, worlds: [], btnWorld: true, guideKey: 'ctrl', crow: true, crowCols: false, accentNow: '', bar: {}, barG: {}, barSplit: false, barLooks: [], tabOn: 'auto', tabOnCol: '', tabTint: 'fill', siteLooks: {},
+  year: 'auto', yearGar: true, yearCol: 'mix', yearGo: true, yearSnow: true, yearHat: true, yearBang: true, yearSeen: 0, yearSaid: 0
 };
 // id: название, три цвета, фон панелей, тёмные панели?, светлая карточка?, живые детали
 const THEMES = {

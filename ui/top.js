@@ -73,7 +73,7 @@ function tbArtUrl(b, p, hh) { // неподвижный узор одной ка
   return tbSvg('100%', hh, `<defs><pattern id="p" width="${t.w}" height="${t.h}" patternUnits="userSpaceOnUse">${t.body}</pattern><linearGradient id="f">${s(0, 1)}${s(.18, .6)}${s(.36, 0)}${s(.64, 0)}${s(.82, .6)}${s(1, 1)}</linearGradient><mask id="m"><rect width="100%" height="100%" fill="url(#f)"/></mask></defs><rect width="100%" height="100%" fill="url(#p)" opacity="${b.op / 100}"${b.wide ? '' : ' mask="url(#m)"'}/>`);
 }
 const tbArtNew = b => b.art !== 'theme' || b.size !== 100 || b.op !== TB0.op || b.wide || b.flow;
-const tbOwn = b => tbBg(b) !== 'theme' || b.fx !== 'none' || b.st.length > 0 || b.pet !== 'none' || S.barArt && tbArtNew(b);
+const tbOwn = b => tbBg(b) !== 'theme' || b.fx !== 'none' || b.st.length > 0 || b.pet !== 'none' || S.barArt && tbArtNew(b) || yearHas('yearGar');
 
 // Светлый или тёмный текст выбираем по тому, что действительно видно под кнопками
 const tbTones = new Map(); let tbToneRun = 0;

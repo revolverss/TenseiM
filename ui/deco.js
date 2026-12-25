@@ -203,9 +203,12 @@ const GHOST = [`
 .dgggggggggggg..
 ..gg.ggg.ggg.g..`];
 const PET_ART = { cat: CAT, shade: CAT, slime: SLIME, ember: EMBER, ghost: GHOST }, petSheets = {};
-function petSheet(k) { // все кадры одной полоской, клеточка в клеточку
-  if (petSheets[k]) return petSheets[k]; const c = document.createElement('canvas'), g = c.getContext('2d'), pal = PETS[k][1]; c.width = 64; c.height = 12;
-  PET_ART[k].forEach((f, n) => f.trim().split('\n').forEach((row, y) => [...row].forEach((ch, x) => { if (pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(n * 16 + x, y, 1, 1); } }))); return petSheets[k] = c.toDataURL();
+const PET_HAT = { cat: [[10, 1], [10, 2], [9, 2], [10, 6]], slime: [[5, 4], [5, 1], [5, 4], [5, 5]], ember: [[10, 1], [10, 2], [9, 2], [10, 6]], ghost: [[6, 0], [6, 1], [6, 0], [6, 3]] }; PET_HAT.shade = PET_HAT.cat; // где край шапки в каждом кадре
+function petSheet(k, hat) { // все кадры одной полоской, клеточка в клеточку. Шапке нужны ещё четыре ряда сверху
+  const key = k + (hat ? 1 : 0), up = hat ? 4 : 0; if (petSheets[key]) return petSheets[key]; const c = document.createElement('canvas'), g = c.getContext('2d'), pal = PETS[k][1]; c.width = 64; c.height = 12 + up;
+  PET_ART[k].forEach((f, n) => f.trim().split('\n').forEach((row, y) => [...row].forEach((ch, x) => { if (pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(n * 16 + x, y + up, 1, 1); } })));
+  if (hat) PET_HAT[k].forEach(([hx, hy], n) => ['..rr..', 'wrrrr.', '.rrrrR', '.wwwww'].forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') { g.fillStyle = { r: '#e03a48', R: '#a81f2e', w: '#ffffff' }[ch]; g.fillRect(n * 16 + hx - 1 + x, hy + up - 3 + y, 1, 1); } })));
+  return petSheets[key] = c.toDataURL();
 }
 
 // ---------- слой украшений ----------
@@ -258,8 +261,8 @@ document.addEventListener('visibilitychange', movRun);
 const petOk = b => b.pet !== 'none' && !(b.pet === 'pic' && (!TB_FILE.test(b.petV) || tbBad.has(b.petV)));
 function petDraw(b) {
   const ok = petOk(b); petBox.hidden = !ok; if (!ok) { petStop(); petSig = ''; return; } if (b.pet === 'pic') tbProbe(b.petV);
-  const sig = [b.pet, b.pet in PETS ? '' : b.petV].join('|'); if (sig !== petSig) {
-    petSig = sig; petBody.className = 'body ' + (b.pet in PETS ? 'px' : b.pet); petBody.style.backgroundImage = b.pet in PETS ? `url("${petSheet(b.pet)}")` : ''; petBody.replaceChildren(...(b.pet === 'pic' ? [h('img', { src: tbUrl(b.petV), alt: '', draggable: false })] : b.pet === 'emoji' ? [tbGlyphs(b.petV)[0] || '🐹'] : []));
+  const hat = yearHas('yearHat'), sig = [b.pet, b.pet in PETS ? '' : b.petV, hat].join('|'); if (sig !== petSig) {
+    petSig = sig; petBody.className = 'body ' + (b.pet in PETS ? hat ? 'px hat' : 'px' : b.pet); petBody.style.backgroundImage = b.pet in PETS ? `url("${petSheet(b.pet, hat)}")` : ''; petBody.replaceChildren(...(b.pet === 'pic' ? [h('img', { src: tbUrl(b.petV), alt: '', draggable: false })] : b.pet === 'emoji' ? [tbGlyphs(b.petV)[0] || '🐹', ...(hat ? [yearHatEl()] : [])] : []));
   }
   petSize(b); if (!petWalk && !petT) petLife();
 }

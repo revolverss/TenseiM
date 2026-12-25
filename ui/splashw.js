@@ -38,6 +38,17 @@ function makeLogo(w, line) {
 function makeWord(text, px, weight, alpha) {
   let [s, x] = sheet(10, 10); const f = `${weight} ${px * D}px ${o.font}`; x.font = f; const w = x.measureText(text).width; [s, x] = sheet(w + 24 * D, px * 1.7 * D); x.font = f; x.fillStyle = `rgba(255,255,255,${alpha})`; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText(text, s.width / 2, s.height / 2); return s;
 }
+// ---------- Новый год: по верху загораются огоньки и идёт снег ----------
+let flakes = null;
+function year(x, t, a) {
+  if (!o.year || a <= 0) return; const n = Math.max(4, Math.round(W / (190 * D))), m = 6, q = W / n;
+  if (o.year.snow) { let s = 23; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647; flakes ||= Array.from({ length: 80 }, () => ({ x: rnd(), y: rnd(), z: .4 + rnd() * .9, p: rnd() * TAU })); x.fillStyle = '#fff'; for (const f of flakes) { x.globalAlpha = a * (.3 + .5 * Math.min(1, f.z)) * seg(t, 0, .5); x.beginPath(); x.arc(f.x * W + Math.sin(t * 1.3 + f.p) * 16 * D, (f.y + t * .09 * f.z) % 1 * (H + 12 * D) - 6 * D, 2.5 * D * f.z, 0, TAU); x.fill(); } }
+  if (o.year.gar) {
+    x.lineWidth = 2 * D; x.strokeStyle = '#2c4a39'; x.globalAlpha = a; x.beginPath(); for (let i = 0; i < n; i++) { x.moveTo(i * q, 0); x.quadraticCurveTo((i + .5) * q, 46 * D, (i + 1) * q, 0); } x.stroke();
+    for (let i = 0; i < n * m; i++) { const w = (i % m + .5) / m, bx = (Math.floor(i / m) + w) * q, by = 92 * D * w * (1 - w) + 9 * D, on = seg(t, .15 + i / (n * m) * .8, .3 + i / (n * m) * .8), col = o.year.cols[i % o.year.cols.length]; x.globalAlpha = a * .3; x.fillStyle = col; x.beginPath(); x.ellipse(bx, by, 4.5 * D, 7 * D, 0, 0, TAU); x.fill(); if (on > 0) { const lit = on * (.72 + .28 * Math.sin(t * 5 + i * 2.1)); x.globalAlpha = a * lit; x.fill(); x.globalAlpha = a * lit * .22; x.beginPath(); x.arc(bx, by, 17 * D, 0, TAU); x.fill(); } }
+  }
+  x.globalAlpha = 1;
+}
 function reveal(s, cx, y, k, a = 1) { if (k <= 0 || a <= 0) return; const w = s.width * k; c.globalAlpha = a; if (w >= 1) c.drawImage(s, 0, 0, w, s.height, cx - s.width / 2, y, w, s.height); c.globalAlpha = 1; }
 
 // ---------- обычный режим: огонёк души рисует кистью круг, в нём рождается мир темы ----------
@@ -72,6 +83,7 @@ function ink(t, now) {
   if (fade > 0) { c.fillStyle = `rgba(246,243,236,${fade})`; for (const d of dots) { const k = out(seg(t, .95 + d.d, 1.2 + d.d)); if (k > 0) { const r = R * (1 + (d.r - 1) * k) * z; c.beginPath(); c.arc(cx + r * Math.cos(d.a), cy + r * Math.sin(d.a), d.s * k, 0, TAU); c.fill(); } } }
   const fly = io(seg(t, 0, .34)), gone = seg(t, 1, 1.3); // огонёк прилетает снизу и ведёт за собой кисть
   if (gone < 1) { const a = start + sweep, hx = cx + R * Math.cos(a), hy = cy + R * Math.sin(a), x = cx - W * .34 + (hx - cx + W * .34) * fly, y = H * 1.02 + (hy - H * 1.02) * out(fly), s = soul.width * (.8 + gone * 1.6) * (1 + .12 * Math.sin(t * 22)); c.globalAlpha = (1 - gone) * fade; c.globalCompositeOperation = 'lighter'; c.drawImage(soul, x - s / 2, y - s / 2, s, s); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
+  year(c, t, 1 - clamp(e * 1.4));
   const y = cy + R * 1.17 + 14 * D; reveal(logoS, cx, y, out(seg(t, .85, 1.3)), fade); reveal(wordS[0], cx, y + logoS.height + 2 * D, out(seg(t, 1, 1.4)), fade); reveal(wordS[1], cx, y + logoS.height + 2 * D + wordS[0].height * .9, out(seg(t, 1.1, 1.5)), fade);
   return e < 1;
 }
@@ -83,16 +95,16 @@ function prepGame() {
   const g = x.createRadialGradient(cx, cy, 0, cx, cy, W * .45); g.addColorStop(0, tint(o.c1, .2)); g.addColorStop(1, tint(o.c1, 0)); x.fillStyle = g; x.fillRect(0, 0, W, H);
   prepRune(Math.min(H * .4, W * .34)); logoS = makeLogo(Math.min(470 * D, W * .6), 5.6); wordS = [makeWord(o.words[0].toUpperCase(), 24, 700, 1), makeWord(o.words[1], 14, 400, .8)]; sl = [3, 1, 5, 0, 6, 2, 4];
 }
-function scene(x, t) {
+function scene(x, t, at = t) {
   x.drawImage(back0, 0, 0); { const w = c; c = x; rune(Math.min(t, 3), .42 * out(seg(t, .2, .9)), 1); c = w; } const lw = logoS.width, lh = logoS.height, lx = cx - lw / 2, ly = cy - lh, n = 7, lean = lh * .55;
   for (let i = 0; i < n; i++) { const k = back(seg(t, .08 + sl[i] * .05, .5 + sl[i] * .05)); if (t < .08 + sl[i] * .05) continue; const up = i % 2 ? 1 : -1, d = (1 - k) * H * .6 * up, a = lx + (lw + lean) * i / n, b = lx + (lw + lean) * (i + 1) / n + .6; x.save(); x.translate(-d * .15, d); x.beginPath(); x.moveTo(a, ly); x.lineTo(b, ly); x.lineTo(b - lean, ly + lh); x.lineTo(a - lean, ly + lh); x.clip(); x.drawImage(logoS, lx, ly); x.restore(); }
   const q = seg(t, .5, .85); if (q > 0) { const p = back(q), m = 46 * D + (1 - p) * W * .3, L = 34 * D, X = [lx - m, lx + lw + m], Y = [ly - m * .7, ly + lh + 150 * D + m * .5]; x.lineWidth = 4 * D; x.globalAlpha = q; for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { x.strokeStyle = (i ^ j) ? o.c2 : o.c1; x.beginPath(); x.moveTo(X[i] + (i ? -L : L), Y[j]); x.lineTo(X[i], Y[j]); x.lineTo(X[i], Y[j] + (j ? -L : L)); x.stroke(); } x.globalAlpha = 1; }
   const bw = lw / 28, by = ly + lh + 22 * D, on = Math.floor(28 * out(seg(t, .55, 1.15))); for (let i = 0; i < 28; i++) { x.fillStyle = i < on ? (i < 14 ? o.c1 : o.c2) : 'rgba(255,255,255,.09)'; const px = lx + i * bw; x.beginPath(); x.moveTo(px + 6 * D, by); x.lineTo(px + bw + 2 * D, by); x.lineTo(px + bw - 4 * D, by + 12 * D); x.lineTo(px, by + 12 * D); x.fill(); }
-  const w = c; c = x; reveal(wordS[0], cx, by + 34 * D, out(seg(t, .8, 1.15))); reveal(wordS[1], cx, by + 34 * D + wordS[0].height * .95, out(seg(t, .95, 1.3))); c = w;
+  const w = c; c = x; reveal(wordS[0], cx, by + 34 * D, out(seg(t, .8, 1.15))); reveal(wordS[1], cx, by + 34 * D + wordS[0].height * .95, out(seg(t, .95, 1.3))); c = w; year(x, at, 1);
 }
 function game(t, now) {
   if (!stage && t > .05) { stage = 1; say({ m: 'open' }); } // сайт грузится, пока идёт приветствие
-  if (!cutAt && (t > 1.35 + o.hold || skip)) { cutAt = now; let x; [snap, x] = sheet(W, H); scene(x, 9); }
+  if (!cutAt && (t > 1.35 + o.hold || skip)) { cutAt = now; let x; [snap, x] = sheet(W, H); scene(x, 9, t); }
   if (!cutAt) { scene(c, t); return true; }
   const k = (now - cutAt) / 1000 * o.speed, line = seg(k, 0, .13), go = io(seg(k, .1, .62)), top = W * .62, bot = W * .38; c.clearRect(0, 0, W, H);
   for (const s of [-1, 1]) { c.save(); c.translate(s * W * .68 * go, -s * H * .13 * go); c.beginPath(); if (s < 0) { c.moveTo(-9, 0); c.lineTo(top, 0); c.lineTo(bot, H); c.lineTo(-9, H); } else { c.moveTo(top, 0); c.lineTo(W + 9, 0); c.lineTo(W + 9, H); c.lineTo(bot, H); } c.clip(); c.drawImage(snap, 0, 0); c.restore(); }

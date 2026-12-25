@@ -2,7 +2,7 @@
 // Приветствие при запуске. Сам рисунок живёт в splashw.js, в отдельном потоке.
 
 let splashOn = null, splashStat = null; // пока идёт приветствие, окно под сайт закрыто
-const helloText = () => { const H = new Date().getHours(), t = H < 5 ? 'Доброй ночи' : H < 12 ? 'Доброе утро' : H < 18 ? 'Добрый день' : H < 23 ? 'Добрый вечер' : 'Доброй ночи'; return t + (S.hello ? ', ' + S.hello : ''); };
+const helloText = () => { const name = S.hello ? ', ' + S.hello : '', y = yearHello(); if (y) return y + name; const H = new Date().getHours(), t = H < 5 ? 'Доброй ночи' : H < 12 ? 'Доброе утро' : H < 18 ? 'Добрый день' : H < 23 ? 'Добрый вечер' : 'Доброй ночи'; return t + name; };
 function awayText(ms) {
   const m = ms / 6e4; if (!ms || m < 2) return '';
   return m < 60 ? plural(Math.round(m), 'минуту', 'минуты', 'минут') : m < 1440 ? plural(Math.round(m / 60), 'час', 'часа', 'часов') : plural(Math.round(m / 1440), 'день', 'дня', 'дней');
@@ -33,7 +33,7 @@ function playSplash(away) {
     w.onmessage = ({ data }) => { if (data.m === 'first') { greetStart.first = performance.now(); requestAnimationFrame(() => { box.style.background = 'none'; }); } else if (data.m === 'open') greeted(); else if (data.m === 'end') { splashStat = data; end(); } };
     const off = cv.transferControlToOffscreen(), id = picId();
     w.postMessage({ canvas: off, dpr: D, game: g, bg: bootColor(), c1: p.c[0], c2: p.c[1], accent: p.dark ? p.accent : p.c[0], font: FONTS[S.font][1] + ', "Segoe UI", sans-serif', wall: new URL(picUrl(id), location.href).href, dim: S.dim / 100, glyphs, logoW: x - 12, speed: S.splashSpeed / 100, hold: S.splashHold / 1000,
-      rune: runeNow(), words: [helloText(), (g ? 'Жизнь № ' : 'Перерождение № ') + S.lives + (S.rune === 'off' ? '' : ' · ' + RANKS[rankNow()][1].toLowerCase()) + (a ? (g ? ' · тебя не было ' : ' · мир ждал тебя ') + a : '')] }, [off]);
+      rune: runeNow(), year: yearOn() ? { cols: yearCols(), snow: S.yearSnow, gar: S.yearGar } : null, words: [helloText(), (g ? 'Жизнь № ' : 'Перерождение № ') + S.lives + (S.rune === 'off' ? '' : ' · ' + RANKS[rankNow()][1].toLowerCase()) + (a ? (g ? ' · тебя не было ' : ' · мир ждал тебя ') + a : '')] }, [off]);
   });
 }
 const splashSect = () => [sub('Приветствие', 'spark'), seg('splash', 'Показывать приветствие', 'У обычного режима и у Game рисунок свой. Пропустить можно любой клавишей или щелчком.', { on: 'Каждый раз', day: 'Раз в день', off: 'Выключено' }),

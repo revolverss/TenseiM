@@ -1,0 +1,15 @@
+/* Новый год: гирлянда, снег, шапки, отсчёт и салют */
+#garland { position: fixed; top: 0; left: 0; right: 0; height: 26px; z-index: 1; pointer-events: none; overflow: hidden; contain: strict; }
+#garland i { position: absolute; inset: 0; background: repeat-x 0 0; } #garland .lit { opacity: .12; transition: opacity .5s; }
+#garland[data-n=all] .lit, #garland[data-n="0"] .lit:nth-child(2), #garland[data-n="1"] .lit:nth-child(3), #garland[data-n="2"] .lit:nth-child(4) { opacity: 1; }
+.ysnow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .game .hero > .ysnow { margin-block: 0; }
+.yboom { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; background: linear-gradient(rgba(4,8,22,.78), rgba(4,8,22,.45)); animation: ynight .7s ease both; } @keyframes ynight { from { opacity: 0; } }
+.ybig { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; pointer-events: none; font: 800 min(15rem, 34vh)/1 var(--display); color: #fff; text-shadow: 0 0 2.5rem rgba(0,0,0,.55), 0 .2rem .6rem rgba(0,0,0,.5); animation: ycount 1s cubic-bezier(.2,1.3,.4,1) both; }
+.ybig.say { place-items: start center; padding: 7vh 1rem 0; font-size: clamp(1.8rem, 5.2vw, 4.2rem); text-align: center; animation: ysay 9s ease both; }
+@keyframes ycount { from { opacity: 0; transform: scale(1.7); } 30%, 75% { opacity: 1; transform: none; } to { opacity: 0; transform: scale(.85); } }
+@keyframes ysay { from { opacity: 0; transform: translateY(1.5rem) scale(.9); } 8%, 88% { opacity: 1; transform: none; } to { opacity: 0; } }
+.ychip { display: inline-flex; align-items: center; gap: .45rem; padding: .4rem .95rem; border-radius: 99px; background: var(--fill2); color: var(--ink); font: 500 .92rem/1.2 var(--text); transition: transform .2s; } .ychip:hover { transform: translateY(-1px); } .ychip b { font-weight: 700; font-variant-numeric: tabular-nums; } .ychip b:empty { display: none; }
+.card.bare .ychip, .photo .card.bare .ychip { background: rgba(10,14,22,.55); color: #fff; } .game .ychip { border-radius: 0; clip-path: polygon(.55rem 0, 100% 0, 100% calc(100% - .55rem), calc(100% - .55rem) 100%, 0 100%, 0 .55rem); }
+.ydrift { position: absolute; left: calc(var(--radius) * .7); right: 4.2rem; bottom: calc(100% - 7px); height: 24px; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(20,40,70,.35)); } .ydrift svg { width: 100%; height: 100%; display: block; }
+.card .logo .yhat path, .card .logo .yhat :is(rect, circle) { stroke: none !important; stroke-dasharray: none; animation: none; } .card .logo .yhat path:first-child { fill: #d8313f; } .card .logo .yhat path:nth-child(2) { fill: #a81f2e; }
+#pet .px.hat { height: 133.334%; margin-top: calc(var(--ph) / -3); } #pet .emoji { position: relative; } #pet .yhat { position: absolute; left: 14%; top: -34%; width: 78%; transform: rotate(-8deg); } #pet .yhat svg { width: 100%; display: block; }
