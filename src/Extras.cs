@@ -171,6 +171,8 @@ namespace TenseiM
     static class Updater
     {
         const string Repo = "revolverss/TenseiM", Tail = ".old~";
+        // С третьей версии номер всегда из трёх чисел: большое обновление меняет среднее, маленькое последнее
+        public static string Say(Version v) { return v.Major > 2 || v.Build > 0 ? v.ToString(3) : v.ToString(2); }
         public class Found { public string Ver, Url, Sha; public long Size; }
 
         public static Version Mine
@@ -205,7 +207,7 @@ namespace TenseiM
                 if ((string)a["name"] != "TenseiM.zip") continue;
                 object h; string sha = a.TryGetValue("digest", out h) ? h as string ?? "" : "", url = (string)a["browser_download_url"];
                 if (!Regex.IsMatch(sha, "^sha256:[0-9a-f]{64}$") || !url.StartsWith("https://github.com/" + Repo + "/releases/download/")) throw new Exception("у архива нет отпечатка для проверки");
-                return new Found { Ver = v.Build > 0 ? v.ToString(3) : v.ToString(2), Url = url, Sha = sha.Substring(7), Size = Convert.ToInt64(a["size"]) };
+                return new Found { Ver = Say(v), Url = url, Sha = sha.Substring(7), Size = Convert.ToInt64(a["size"]) };
             }
             throw new Exception("в выпуске нет архива");
         }

@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("2.26.0.0")]
+[assembly: AssemblyVersion("3.0.0.0")]
 
 namespace TenseiM
 {
@@ -111,7 +111,7 @@ namespace TenseiM
                 const string entry = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\TenseiM"; string home = Get(entry, "InstallLocation") as string;
                 if (home != null && string.Equals(home.TrimEnd('\\'), Path.GetDirectoryName(Exe), StringComparison.OrdinalIgnoreCase))
                 {
-                    Version v = Updater.Mine; string now = v.Build > 0 ? v.ToString(3) : v.ToString(2);
+                    Version v = Updater.Mine; string now = Updater.Say(v);
                     if (Get(entry, "DisplayVersion") as string != now) Put(entry, "DisplayVersion", now);
                     if (Get(entry, "Publisher") as string != "AETHRON") Put(entry, "Publisher", "AETHRON");
                 }
@@ -431,7 +431,7 @@ namespace TenseiM
         async void syncSoon() { await Task.Delay(6000); if (!IsDisposed) SyncNow(false); } // после приветствия
 
         // Другой профиль мог уже поставить новую версию: тогда нужен только перезапуск
-        static string OnDisk() { try { Version v = AssemblyName.GetAssemblyName(Application.ExecutablePath).Version; v = new Version(v.Major, v.Minor, v.Build); return v > Updater.Mine ? v.Build > 0 ? v.ToString(3) : v.ToString(2) : null; } catch { return null; } }
+        static string OnDisk() { try { Version v = AssemblyName.GetAssemblyName(Application.ExecutablePath).Version; v = new Version(v.Major, v.Minor, v.Build); return v > Updater.Mine ? Updater.Say(v) : null; } catch { return null; } }
 
         async void CheckUpdate(bool quiet)
         {
@@ -516,7 +516,7 @@ namespace TenseiM
             Post(new { t = "imported", id = id, marks = nm, hist = nh, full = full, error = r.Error });
         }
 
-        void SendSys() { Post(new { t = "sys", known = true, ver = Updater.Mine.Build > 0 ? Updater.Mine.ToString(3) : Updater.Mine.ToString(2), lang = engineLang, def = WinLink.IsDefault(), auto = WinLink.AutoRun() }); }
+        void SendSys() { Post(new { t = "sys", known = true, ver = Updater.Say(Updater.Mine), lang = engineLang, def = WinLink.IsDefault(), auto = WinLink.AutoRun() }); }
 
         object InitData(object hello) { return new { t = "init", hello = hello, settings = settings, bookmarks = bookmarks, favs = favHosts, favSmall = FavSmall(), anime = AnimePics(), series = SeriesList(), world = world, version = CoreWebView2Environment.GetAvailableBrowserVersionString(), max = WindowState == FormWindowState.Maximized }; }
         void SendInit() { Post(InitData(null)); tabsDirty = true; Flush(); }

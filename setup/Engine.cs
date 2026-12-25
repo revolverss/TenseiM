@@ -49,7 +49,7 @@ namespace TenseiSetup
             catch { return null; }
         }
         public static Version Mine { get { Version v = Assembly.GetExecutingAssembly().GetName().Version; return new Version(v.Major, v.Minor, v.Build); } }
-        public static string Short(Version v) { return v.Build > 0 ? v.ToString(3) : v.ToString(2); }
+        public static string Short(Version v) { return v.Major > 2 || v.Build > 0 ? v.ToString(3) : v.ToString(2); }
         public static bool HasProfile(string root) { try { return File.Exists(Path.Combine(root, "profile", "settings.json")); } catch { return false; } }
 
         public static bool Running(string root)
