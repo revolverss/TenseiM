@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("3.3.0.0")]
+[assembly: AssemblyVersion("3.3.1.0")]
 
 namespace TenseiM
 {
@@ -886,10 +886,16 @@ namespace TenseiM
         }
         static bool Deaf(Tab t) { return t.DeafAt != DateTime.MinValue && (DateTime.UtcNow - t.DeafAt).TotalSeconds > 60; } // молчит больше минуты: зависла совсем
 
+        // Запрос в строке поиска не черновик: терять там нечего, а на Ютубе он висит всегда, и вкладка из-за него никогда не выгружалась.
+        // Поиск узнаём по полю, по его имени и подписи или по тому, что этот же текст уже есть в адресе страницы.
+        const string Draft = "(()=>{const u=[...new URLSearchParams(location.search).values()].map(x=>x.trim()),"
+            + "find=(e,v)=>u.includes(v)||e.closest('[role=search]')||e.tagName==='INPUT'&&(e.type==='search'||e.getAttribute('role')==='searchbox'||/^(q|query|keywords?|search([_-]?\\w+)?)$/i.test(e.name)||/^(search|\\u043f\\u043e\\u0438\\u0441\\u043a|\\u043f\\u043e\\u0448\\u0443\\u043a)(?![\\w\\u0400-\\u04ff])/i.test((e.getAttribute('aria-label')||e.placeholder).trim())),"
+            + "draft=e=>{if(!e.offsetHeight)return false;const v=(e.isContentEditable?e.textContent:e.value).trim();return v&&(e.isContentEditable||/^(text|search|email|url|tel|number|textarea)$/.test(e.type)&&e.value!==e.defaultValue)&&!find(e,v)};"
+            + "return [Math.round(scrollY),[...document.querySelectorAll('input,textarea,[contenteditable=true]')].some(draft)?1:0]})()";
         async Task Remember(Tab t, int ms = 1500)
         {
                 // Запоминаем место на странице и недописанный текст: спящую вкладку потом можно выгрузить без потерь.
-                string st; try { st = await Within(t.Core.ExecuteScriptAsync("[Math.round(scrollY),[...document.querySelectorAll('input,textarea,[contenteditable=true]')].some(e=>e.offsetHeight>0&&(e.isContentEditable?e.textContent.trim():/^(text|search|email|url|tel|number|)$/.test(e.type==='textarea'?'':e.type)&&e.value!==e.defaultValue&&e.value.trim()))?1:0]"), ms); }
+                string st; try { st = await Within(t.Core.ExecuteScriptAsync(Draft), ms); }
                 catch (TimeoutException) { if (t.DeafAt == DateTime.MinValue) t.DeafAt = DateTime.UtcNow; if (Deaf(t)) return; throw; }
                 t.DeafAt = DateTime.MinValue;
                 double[] v = js.Deserialize<double[]>(st);
