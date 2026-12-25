@@ -30,7 +30,7 @@ function palette_() {
   const draw = () => {
     const q = input.value.trim().toLowerCase(), words = q.split(/\s+/), hit = s => words.every(w => s.toLowerCase().includes(w)); rows = []; const out = [];
     const group = (name, list) => { if (!list.length) return; out.push(h('h4', {}, name)); for (const o of list) { const r = { f: o.f }; r.e = h('button', { type: 'button', class: 'mi g', role: 'option', onclick: () => run(r), onpointermove: () => { const i = rows.indexOf(r); if (i !== pick) { pick = i; mark1(); } } }, o.fav || icon(o.ic), h('span', {}, o.t), h('small', {}, o.s || '')); rows.push(r); out.push(r.e); } };
-    group('Открытые вкладки', T.list.filter(t => t.id !== T.active && (!q || hit(nameOf(t) + ' ' + t.url))).slice(0, q ? 5 : 6).map(t => ({ fav: fav(t.url, t.fav), t: nameOf(t), s: host(t.url), f: () => send('activate', { id: t.id }) })));
+    group('Открытые вкладки', T.list.filter(t => t.id !== T.active && (!q || hit(tabName(t) + ' ' + nameOf(t) + ' ' + t.url))).slice(0, q ? 5 : 6).map(t => ({ fav: tabIcon(t), t: tabName(t), s: host(t.url), f: () => send('activate', { id: t.id }) })));
     if (q) {
       const seen = new Set(T.list.map(t => t.url)), site = m => ({ fav: fav(m.u), t: m.t || m.u, s: host(m.u), f: () => send('newTab', { url: m.u }) });
       group('Настройки', settingsList().filter(o => hit(o.t + ' ' + o.w)).sort((a, b) => b.t.toLowerCase().includes(q) - a.t.toLowerCase().includes(q)).slice(0, 5));
@@ -63,7 +63,7 @@ function splitPick() {
   if (T.pair?.on) return send('split', { act: 'end' });
   if (internal(cur())) return toast('Сначала открой первый сайт');
   const input = h('input', { type: 'text', spellcheck: false, placeholder: 'Адрес или запрос', 'aria-label': 'Что открыть рядом', onkeydown: e => { if (e.key === 'Enter' && input.value.trim()) { closePop(); send('split', { act: 'url', url: input.value.trim() }); } } }), seen = new Set([cur().url]);
-  const tabs1 = T.list.filter(t => t.id !== T.active && !internal(t)).slice(0, 7).map(t => { seen.add(t.url); return h('button', { type: 'button', class: 'mi g', onclick: () => { closePop(); send('split', { act: 'tab', id: t.id }); } }, fav(t.url, t.fav), h('span', {}, nameOf(t)), h('small', {}, 'вкладка')); });
+  const tabs1 = T.list.filter(t => t.id !== T.active && !internal(t)).slice(0, 7).map(t => { seen.add(t.url); return h('button', { type: 'button', class: 'mi g', onclick: () => { closePop(); send('split', { act: 'tab', id: t.id }); } }, tabIcon(t), h('span', {}, tabName(t)), h('small', {}, 'вкладка')); });
   const sites = [...S.sites, ...marks, ...top8].filter(m => !seen.has(m.u) && seen.add(m.u)).slice(0, 9 - Math.min(tabs1.length, 4)).map(m => h('button', { type: 'button', class: 'mi g', onclick: () => { closePop(); send('split', { act: 'url', url: m.u }); } }, fav(m.u), h('span', {}, m.t || host(m.u)), h('small', {}, host(m.u))));
   if (openPop('splitPick', { x: (innerWidth - 420) / 2, y: innerHeight * .16 }, 420, [h('div', { class: 'qh' }, h('b', {}, 'Открыть рядом')), h('label', { class: 'finder' }, icon('search'), input), h('div', { class: 'plist short' }, tabs1, sites)], 'pal')) input.focus();
 }

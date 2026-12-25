@@ -1,0 +1,54 @@
+/* Свои вкладки, группы, вид открытой вкладки, наклейки, персонаж и виджеты верхней панели. */
+
+/* ---------- значок и цвет вкладки ---------- */
+.fav.em { font: 1rem/1 "Segoe UI Emoji", "Segoe UI Symbol"; } .fav.own img { object-fit: contain; border-radius: .2rem; }
+.tab.tuck { display: none; }
+body[data-dye=fill] .tab.dye { background: linear-gradient(color-mix(in srgb, var(--tc) 26%, transparent), color-mix(in srgb, var(--tc) 26%, transparent)); } body[data-dye=fill] .tab.dye.on { background: color-mix(in srgb, var(--tc) 44%, transparent); }
+body[data-dye=line] .tab.dye::after { content: ""; position: absolute; left: 0; right: auto; top: 22%; bottom: 22%; width: 3px; height: auto; margin: 0; border-radius: 3px; background: var(--tc); } body.ptop[data-dye=line] .tab.dye::after { left: 18%; right: 18%; top: auto; bottom: 0; width: auto; height: 3px; }
+
+/* ---------- группы ---------- */
+.tgrp { flex: none; position: relative; height: calc(var(--tabh) * .8); min-width: 0; padding: 0 .5rem 0 .6rem; border-radius: .65rem; display: flex; align-items: center; gap: .45rem; font-size: .84rem; font-weight: 600; color: var(--ink); background: color-mix(in srgb, var(--gc) 22%, transparent); white-space: nowrap; touch-action: none; transition: background .2s; }
+.tgrp:hover { background: color-mix(in srgb, var(--gc) 36%, transparent); } .tgrp > b { font: 1rem/1 "Segoe UI Emoji"; flex: none; } .tgrp > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .tgrp > small { color: var(--ink2); font-weight: 500; }
+.tgrp > .dot, .gdot { flex: none; width: .7rem; height: .7rem; border-radius: 50%; background: var(--gc); position: static; } .gdot:not(:empty) { width: 1.3rem; height: 1.3rem; display: grid; place-items: center; background: color-mix(in srgb, var(--gc) 45%, transparent); font: normal .85rem/1 "Segoe UI Emoji"; }
+.tgrp > svg { width: .75rem; height: .75rem; margin-left: auto; opacity: .7; transform: rotate(90deg); transition: transform calc(.25s / var(--t)) var(--out); } .tgrp.shut > svg { transform: none; }
+.tgrp.drag, .tab.drag { z-index: 3; } .tgrp.drag { background: color-mix(in srgb, var(--gc) 55%, var(--base)); }
+body:not(.ptop) .tab.ing { margin-left: .7rem; } body:not(.ptop) .tab.ing::before { content: ""; position: absolute; z-index: 0; inset: -.1rem auto -.1rem -.45rem; width: 2px; border-radius: 2px; background: var(--gc); clip-path: none; }
+body.ptop .tgrp { align-self: center; max-width: 11rem; } body.ptop .tgrp > svg { margin-left: 0; } body.ptop .tab.ing { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--gc) 80%, transparent); }
+body.compact:not(.ptop) .tgrp { justify-content: center; padding: 0; gap: 0; } body.compact:not(.ptop) .tgrp > :is(span, small, svg) { display: none; } body.compact:not(.ptop) .tab.ing { margin-left: 0; } body.compact:not(.ptop) .tab.ing::before { left: 0; }
+body.sliding .tgrp > :is(span, small, svg), body.fold:not(.ptop) .tgrp > :is(span, small, svg) { opacity: 0; } body.sliding .tgrp { overflow: hidden; }
+.game .tgrp { border-radius: 0; clip-path: var(--cut); --k: 7px; }
+
+/* ---------- вид открытой вкладки ---------- */
+body[data-ton] #mark#mark { box-shadow: none; } body[data-ton=fill] #mark#mark { background: var(--ton); } body[data-ton=grad] #mark#mark { background: linear-gradient(100deg, var(--ton), var(--ton2)); }
+body:is([data-ton=fill], [data-ton=grad]) .tab.on:not(.dye) { color: var(--tonk); --ink: var(--tonk); --ink2: var(--tonk); --accent: var(--tonk); --fill2: color-mix(in srgb, var(--tonk) 18%, transparent); }
+/* у открытой вкладки со своим цветом заливка тоже своя, иначе надпись теряется на чужом фоне */
+body:is([data-ton=fill], [data-ton=grad])[data-dye=fill] .tab.dye.on { background: var(--tc); color: var(--tk); --ink: var(--tk); --ink2: var(--tk); --accent: var(--tk); --fill2: color-mix(in srgb, var(--tk) 18%, transparent); }
+body:is([data-ton=fill], [data-ton=grad])[data-dye=line] .tab.dye.on { color: var(--tonk); --ink: var(--tonk); --ink2: var(--tonk); --accent: var(--tonk); }
+body[data-ton=line] #mark#mark { background: none; } body[data-ton=line] #mark#mark::before { display: block; background: var(--ton); clip-path: none; border-radius: 3px; }
+body[data-ton=out] #mark#mark { background: none; box-shadow: inset 0 0 0 1.5px var(--ton); } body[data-ton=glow] #mark#mark { background: color-mix(in srgb, var(--ton) 20%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ton) 70%, transparent), inset 0 0 14px color-mix(in srgb, var(--ton) 55%, transparent); }
+
+/* ---------- окошки правки ---------- */
+.tform { display: grid; gap: .65rem; padding: .3rem .8rem .8rem; } .tform .seg { justify-self: start; } .tform summary { cursor: pointer; color: var(--ink2); font-size: .82rem; } .tform .tpicks { max-height: 9.5rem; overflow: auto; margin-top: .4rem; }
+.sws { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; } .sws button, .sws input { width: 1.45rem; height: 1.45rem; border-radius: 50%; padding: 0; } .sws button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--base), 0 0 0 4px var(--accent); } .sws .no { border: 1.5px dashed var(--ink2); }
+.sws input { appearance: none; border: 0; overflow: hidden; cursor: pointer; background: conic-gradient(#f55, #fd5, #5d8, #5bf, #a6f, #f55); } .sws input::-webkit-color-swatch-wrapper { padding: .38rem; } .sws input::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.set .field.emo::placeholder { font-size: .8rem; }
+.epick { display: flex; gap: .5rem; align-items: flex-start; } .epick .field.emo { width: 3.1rem; text-align: center; flex: none; } .epick .temo { flex: 1; max-height: 6.6rem; overflow: auto; } .epick .temo button { width: 1.9rem; height: 1.9rem; }
+.set .chips .chip { --n: 0; display: inline-flex; align-items: center; gap: .45rem; max-width: 17rem; } .set .chips .chip > span:not(.fav) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .set .chips .chip :is(.fav, .fav svg, .fav img) { width: 1.05rem; height: 1.05rem; } .set .chips .chip .ib { width: 1.5rem; height: 1.5rem; margin-right: -.4rem; } .tnow { padding: .3rem 0 .7rem; }
+
+/* ---------- наклейки ---------- */
+#topdeco { position: fixed; top: 0; left: 0; right: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.stk { position: absolute; display: grid; place-items: center; line-height: 1; font-family: "Segoe UI Emoji", "Segoe UI Symbol"; user-select: none; } .stk img { width: 100%; height: 100%; object-fit: contain; }
+#topdeco.edit { z-index: 3; } #topdeco.edit .stk { pointer-events: auto; cursor: grab; touch-action: none; outline: 1.5px dashed color-mix(in srgb, var(--accent) 80%, transparent); outline-offset: 2px; border-radius: .3rem; } #topdeco.edit .stk.on { outline-style: solid; } #topdeco.edit .stk:active { cursor: grabbing; }
+
+/* ---------- персонаж ---------- */
+#pet { position: absolute; left: 0; bottom: 1px; width: var(--pw); height: var(--ph); will-change: transform; } #pet .turn, #pet .body { width: 100%; height: 100%; } #pet .body { transform-origin: 50% 100%; }
+.px { image-rendering: pixelated; background-size: 400% 100%; background-repeat: no-repeat; } #pet .px { background-position-x: 66.667%; } #pet[data-p=nap] .px { background-position-x: 100%; } #pet[data-p=go] .px { background-position-x: 0; } #pet[data-p=go][data-f="1"] .px { background-position-x: 33.333%; }
+@keyframes petgo { 0% { background-position-x: 0; } 50% { background-position-x: 33.333%; } }
+#pet .pic img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; } #pet .emoji { font: calc(var(--ph) * .8)/1.2 "Segoe UI Emoji"; text-align: center; } #pet[data-p=go] :is(.pic, .emoji) { transform: rotate(-5deg); } #pet[data-p=go][data-f="1"] :is(.pic, .emoji) { transform: rotate(5deg) translateY(-5%); } #pet[data-p=nap] .emoji { opacity: .75; transform: rotate(80deg); transform-origin: 50% 60%; }
+#pet .love { position: absolute; left: calc(100% + .3rem); top: 35%; font: .8rem/1 "Segoe UI Emoji"; }
+.tpets { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.6rem, 1fr)); gap: .6rem; margin: .4rem 0 .8rem; } .tpets button { display: grid; gap: .35rem; justify-items: center; } .pbox { width: 100%; height: 3.8rem; border-radius: .8rem; background: var(--fill); display: grid; place-items: center; font: 1.6rem/1 "Segoe UI Emoji"; } .tpets button:hover .pbox { background: var(--fill2); } .tpets .on .pbox { box-shadow: inset 0 0 0 2px var(--accent); } .pbox .px { width: 48px; height: 36px; background-position-x: 66.667%; } .tpets button:hover .px { animation: petgo .42s step-end infinite; } .pbox img { max-width: 80%; max-height: 80%; } .pbox svg { width: 1.3rem; height: 1.3rem; }
+
+/* ---------- виджеты панели ---------- */
+.ib.wid1 { width: auto !important; padding: 0 .55rem; display: flex; align-items: center; gap: .4rem; flex: none; } .ib.wid1 > svg { width: 1rem; height: 1rem; } .wv { font: 600 .84rem/1 var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; padding: .15rem 0; } #bar.tuned .wv { zoom: var(--bz); } .ib.wid1.run { color: var(--accent); }
+.ib.wid1[data-ico]:not([data-is=stop]) > .wv { display: block !important; } #bar.names .ib.wid1 { height: 2.6rem; }
+.wpop { display: grid; justify-items: center; gap: .3rem; padding: .8rem; } .wpop .sub { margin: 0; } .wid.inpop { position: static; margin: 0; --ws: .8; }

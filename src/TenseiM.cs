@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("3.1.0.0")]
+[assembly: AssemblyVersion("3.2.0.0")]
 
 namespace TenseiM
 {
@@ -151,6 +151,7 @@ namespace TenseiM
 
     class Tab
     {
+        public Dictionary<string, object> Look, Group; // свой вид и группа, разбор в Tabs.cs
         public int Id;
         public string Url = "", Title = "", Fav = "", CertOk = ""; // CertOk: сайт, сертификат которого движок подтвердил для открытой страницы
         public bool Loading, Pinned, Private, Muted, Audio, Ready, Asleep, Closed, Typed, Dock, Pip, Popup, Slim, Blocked; public string Home = "", Guard; // Typed: на странице есть недописанный текст, её не выгружаем
@@ -414,6 +415,7 @@ namespace TenseiM
                     var d = o as Dictionary<string, object>;
                     if (d == null || (!all && !Bool(d, "pinned", false))) continue;
                     Tab t = new Tab { Id = nextId++, Url = Str(d, "url", ""), Title = Str(d, "title", ""), Pinned = Bool(d, "pinned", false), Asleep = true };
+                    Wear(t, d);
                     t.Fav = FavFor(t.Url);
                     if (t.Internal) t.Asleep = false;
                     tabs.Add(t);
@@ -687,7 +689,7 @@ namespace TenseiM
             try
             {
                 Tab n = new Tab { Id = nextId++, Private = t != null && t.Private, Url = "about:blank", Popup = true, Loading = true }; // адрес покажем, когда сайт действительно откроется: иначе страница могла бы прикрыться чужим
-                int at = t == null || ext ? tabs.IndexOf(active) : tabs.IndexOf(t); tabs.Insert(at < 0 || t != null && t.Dock ? tabs.Count : Math.Max(at + 1, tabs.Count(x => x.Pinned)), n);
+                int at = t == null || ext ? tabs.IndexOf(active) : tabs.IndexOf(t); tabs.Insert(at < 0 || t != null && t.Dock ? tabs.Count : Math.Max(at + 1, tabs.Count(x => x.Pinned)), n); if (t != null && !ext && !t.Dock) n.Group = t.Group; // ссылка из группы открывается в ней же
                 if (await MakeView(n)) a.NewWindow = n.Core; // сначала связь с открывшим сайтом, потом показ: на ней держится вход через Google и другие сервисы
                 if (!n.Closed) Activate(n);
             }
@@ -1073,7 +1075,10 @@ namespace TenseiM
                         tabs.Insert(tabs.Count(x => x.Pinned), t);
                         Dirty(); break;
                     case "mute": t.Muted = !t.Muted; if (t.Core != null) t.Core.IsMuted = t.Muted; Dirty(); break;
-                    case "dup": NewTab(t.Url, t.Private, true, t); break;
+                    case "dup": Tab twin = NewTab(t.Url, t.Private, false, t); twin.Look = t.Look; twin.Group = t.Group; Activate(twin); break;
+                    case "tabLook": t.Look = LookOf(Part(m, "look")); Dirty(); break;
+                    case "order": OrderTabs(m); break;
+                    case "group": GroupCommand(m); break;
                     case "sleep":
                         await Sleep(t);
                         if (!t.Asleep) Toast("Вкладка не уснула: " + (t.Audio ? "в ней играет звук" : t.Loading ? "она ещё открывается" : OnView(t) ? "она на экране" : t.Pip ? "её видео открыто поверх окон" : "сайт сейчас занят")); break;
@@ -1226,7 +1231,7 @@ namespace TenseiM
             {
                 string folder = Path.Combine(dir, "wall", "bar"), main = Path.Combine(dir, "settings.json"); if (!Directory.Exists(folder) || !File.Exists(main)) return;
                 lock (lost) if (lost.Contains("settings.json")) return;
-                string all = ""; foreach (string f in new[] { main, main + ".bak", Path.Combine(dir, "worlds.json") }) if (File.Exists(f)) all += File.ReadAllText(f);
+                string all = ""; foreach (string f in new[] { main, main + ".bak", Path.Combine(dir, "worlds.json"), Path.Combine(dir, "session.json"), Path.Combine(dir, "ring.json") }) if (File.Exists(f)) all += File.ReadAllText(f);
                 foreach (string f in Directory.GetFiles(folder, "bar-*")) if (!all.Contains(Path.GetFileName(f)) && File.GetCreationTimeUtc(f) < DateTime.UtcNow.AddDays(-7)) File.Delete(f);
             }
             catch { }
@@ -1643,7 +1648,7 @@ namespace TenseiM
             if (dockOpen) SideTell();
             if (tabsDirty && uiReady)
             {
-                tabsDirty = false;
+                tabsDirty = false; Regroup();
                 Post(new
                 {
                     t = "tabs",
@@ -1652,7 +1657,7 @@ namespace TenseiM
                     list = tabs.Select(x => new
                     {
                         id = x.Id, url = x.Url, title = x.Title, fav = x.Fav, loading = x.Loading, pinned = x.Pinned, priv = x.Private, bad = x.Url.StartsWith("https:") && badCert.Contains(FullHost(x.Url)) && x.CertOk != FullHost(x.Url),
-                        muted = x.Muted, audio = x.Audio, ready = x.Ready, asleep = x.Asleep,
+                        muted = x.Muted, audio = x.Audio, ready = x.Ready, asleep = x.Asleep, look = x.Look, group = x.Group,
                         pw = x == active ? PwCount(x) : 0, back = x.Core != null && x.Core.CanGoBack, fwd = x.Core != null && x.Core.CanGoForward
                     }).ToArray()
                 });
@@ -1779,7 +1784,7 @@ namespace TenseiM
             {
                 saveSession = false;
                 var keep = tabs.Where(x => !x.Private).ToList();
-                Save("session.json", new { world = world, active = Math.Max(0, keep.IndexOf(active)), tabs = keep.Select(x => new { url = x.Url, title = x.Title, pinned = x.Pinned }).ToArray() });
+                Save("session.json", new { world = world, active = Math.Max(0, keep.IndexOf(active)), tabs = keep.Select(x => new { url = x.Url, title = x.Title, pinned = x.Pinned, look = x.Look, group = x.Group }).ToArray() });
             }
             if (saveHistory && (all || slowTicks % 3 == 0)) { saveHistory = false; Save("history.json", history.ToArray()); }
         }

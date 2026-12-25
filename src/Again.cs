@@ -98,7 +98,7 @@ namespace TenseiM
             if (t.Private || t.Internal || t.Url == "about:blank") return;
             foreach (var x in closed.Where(x => Str(x, "url", "") == t.Url).ToArray()) { closed.Remove(x); PicDrop(x); }
             string id = DateTime.UtcNow.Ticks + "-" + ringNo++;
-            var d = new Dictionary<string, object> { { "id", id }, { "url", t.Url }, { "title", t.Title }, { "at", at }, { "d", Now() }, { "y", t.Scroll }, { "pic", "" } };
+            var d = new Dictionary<string, object> { { "id", id }, { "url", t.Url }, { "title", t.Title }, { "at", at }, { "d", Now() }, { "y", t.Scroll }, { "pic", "" } }; if (t.Look != null) d["look"] = t.Look; if (t.Group != null) d["group"] = t.Group;
             if (t.Shot != null && t.ShotUrl == t.Url && Bool(settings, "ring", true)) { d["pic"] = id + ".jpg"; PicSave(id + ".jpg", t.Shot); }
             closed.Add(d); RingTrim(); RingSave(); RingPost();
             if (t.Core != null && !t.Asleep) RingPlace(d, t.Core);
@@ -154,7 +154,7 @@ namespace TenseiM
         void Reborn(Dictionary<string, object> d, bool back)
         {
             closed.Remove(d); PicDrop(d); RingSave();
-            Tab t = NewTab(Str(d, "url", ""), false, false); t.Title = Str(d, "title", ""); t.Scroll = Num(d, "y", 0);
+            Tab t = NewTab(Str(d, "url", ""), false, false); t.Title = Str(d, "title", ""); t.Scroll = Num(d, "y", 0); Wear(t, d);
             tabs.Remove(t);
             tabs.Insert(Math.Max(tabs.Count(x => x.Pinned), Math.Min(tabs.Count, (int)Num(d, "at", 0))), t);
             if (!back) Activate(t); else RingPost();
@@ -290,11 +290,11 @@ namespace TenseiM
             foreach (object o in (System.Collections.IEnumerable)d["tabs"])
             {
                 var x = o as Dictionary<string, object>; if (x == null) continue;
-                Tab t = new Tab { Id = nextId++, Url = Str(x, "url", ""), Title = Str(x, "title", ""), Pinned = Bool(x, "pinned", false), Scroll = Num(x, "y", 0), Asleep = true }; t.Fav = FavFor(t.Url); if (t.Internal) t.Asleep = false; p.Tabs.Add(t);
+                Tab t = new Tab { Id = nextId++, Url = Str(x, "url", ""), Title = Str(x, "title", ""), Pinned = Bool(x, "pinned", false), Scroll = Num(x, "y", 0), Asleep = true }; Wear(t, x); t.Fav = FavFor(t.Url); if (t.Internal) t.Asleep = false; p.Tabs.Add(t);
             }
             return p;
         }
-        void WorldsSave() { Save("worlds.json", parked.ToDictionary(k => k.Key, k => (object)new { active = k.Value.Active, tabs = k.Value.Tabs.Select(x => new { url = x.Url, title = x.Title, pinned = x.Pinned, y = x.Scroll }).ToArray() })); }
+        void WorldsSave() { Save("worlds.json", parked.ToDictionary(k => k.Key, k => (object)new { active = k.Value.Active, tabs = k.Value.Tabs.Select(x => new { url = x.Url, title = x.Title, pinned = x.Pinned, y = x.Scroll, look = x.Look, group = x.Group }).ToArray() })); }
         Dictionary<string, int> WorldCount() { var d = parked.ToDictionary(k => k.Key, k => k.Value.Tabs.Count(x => x.Url != "")); d[world] = tabs.Count(x => x.Url != "" && !x.Private); return d; }
 
         void WorldCommand(Dictionary<string, object> m)

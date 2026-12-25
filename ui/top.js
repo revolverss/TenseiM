@@ -7,7 +7,8 @@ const TB0 = {
   bg: 'theme', c1: '', c2: '', c3: '', ang: 90, img: '', ar: 1.8, px: 50, py: 50, zoom: 100, blur: 0, dim: 25, ink: 'auto', h: 48,
   art: 'theme', em: '🌙⭐✨', size: 100, gap: 45, tilt: 0, mess: true, op: 30, wide: false, flow: false, fx: 'none', fxN: 45, fxV: 100,
   left: [], right: [], stash: [], own: [], ic: {}, btn: 100, col: '', glow: false, names: false,
-  om: 'center', omW: 38, omForm: 'auto', omFill: 'auto', omCol: '#101722', omOp: 70, omLine: 'auto', omLineCol: '#8fd0ff', omSay: '', omText: 'center'
+  om: 'center', omW: 38, omForm: 'auto', omFill: 'auto', omCol: '#101722', omOp: 70, omLine: 'auto', omLineCol: '#8fd0ff', omSay: '', omText: 'center',
+  st: [], pet: 'none', petV: '', petS: 100, petGo: true
 };
 const TB_FILE = /^[\w-]{1,40}\.(webp|gif|png|jpe?g|bmp)$/, TB_ID = /^[\w-]{1,40}$/, tbCol = v => v === '' || HEX6.test(v), tbStr = n => v => typeof v === 'string' && v.length <= n;
 const tbIds = v => Array.isArray(v) && v.length <= 40 && v.every(x => typeof x === 'string' && TB_ID.test(x));
@@ -18,12 +19,14 @@ const TB_ACTS = {
   shot: ['shot', 'Снимок страницы', () => send('shot')], guide: ['book', 'Гайд поверх игры', () => guideGo()], sleep: ['moon', 'Освободить память', () => send('sleepAll')], gear: ['gear', 'Настройки', () => send('open', { page: 'settings' })]
 };
 const tbIco = v => !!v && (v.k === 'e' ? typeof v.v === 'string' && !!v.v && v.v.length <= 24 : v.k === 'p' ? TB_FILE.test(v.v) : v.k === 'i' && Object.hasOwn(ICONS, v.v));
-const tbOwnOk = o => o && TB_ID.test(o.id) && o.id.startsWith('o') && typeof o.v === 'string' && tbStr(30)(o.n) && (o.k === 'site' ? !!fixUrl(o.v) : o.k === 'theme' ? !!(THEMES[o.v] || GAMES[o.v]) : o.k === 'world' ? TB_ID.test(o.v) : o.k === 'do' && Object.hasOwn(TB_ACTS, o.v));
+const TB_WID = { clock: ['clock', 'Часы'], date: ['clock', 'Дата'], focus: ['clock', 'Таймер'], load: ['gauge', 'Нагрузка'], tabs: ['side', 'Сколько вкладок'], text: ['type', 'Надпись'] }; // виджеты панели, рисует deco.js
+const tbStkOk = x => !!x && (x.k === 'e' || x.k === 'p') && tbIco(x) && [[x.x, 0, 100], [x.y, -30, 130], [x.s, 12, 140], [x.r, -180, 180]].every(([n, a, z]) => Number.isFinite(n) && n >= a && n <= z);
+const tbOwnOk = o => o && TB_ID.test(o.id) && o.id.startsWith('o') && typeof o.v === 'string' && tbStr(30)(o.n) && (o.k === 'site' ? !!fixUrl(o.v) : o.k === 'theme' ? !!(THEMES[o.v] || GAMES[o.v]) : o.k === 'world' ? TB_ID.test(o.v) : o.k === 'wid' ? Object.hasOwn(TB_WID, o.v) : o.k === 'do' && Object.hasOwn(TB_ACTS, o.v));
 // Числу нужны границы, списку варианты, остальное проверяет функция. Чужие данные (код, синхронизация) проходят тот же отбор
 const TB_OK = {
   bg: ['theme', 'color', 'grad', 'photo', 'wall'], c1: tbCol, c2: tbCol, c3: tbCol, ang: [0, 360], img: v => TB_FILE.test(v), ar: [.05, 40], px: [0, 100], py: [0, 100], zoom: [100, 500], blur: [0, 30], dim: [0, 90], ink: ['auto', 'light', 'dark'], h: [40, 84],
   art: v => v === 'theme' || v === 'emoji' || Object.hasOwn(ART, v), em: v => typeof v === 'string' && !!v && v.length <= 80, size: [50, 260], gap: [0, 100], tilt: [-90, 90], op: [5, 100], fx: Object.keys(TB_FX), fxN: [5, 100], fxV: [40, 250],
-  left: tbIds, right: tbIds, stash: tbIds, own: v => Array.isArray(v) && v.length <= 12 && v.every(tbOwnOk), ic: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([k, x]) => TB_ID.test(k) && tbIco(x)), btn: [80, 135], col: tbCol,
+  left: tbIds, right: tbIds, stash: tbIds, own: Array.isArray, st: Array.isArray, pet: v => v === 'none' || v === 'pic' || v === 'emoji' || Object.hasOwn(PETS, v), petV: v => v === '' || TB_FILE.test(v) || tbStr(24)(v), petS: [50, 220], ic: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([k, x]) => TB_ID.test(k) && tbIco(x)), btn: [80, 135], col: tbCol,
   om: ['left', 'center', 'right', 'fill'], omW: [14, 80], omForm: ['auto', 'pill', 'soft', 'square', 'line'], omFill: ['auto', 'own', 'none'], omCol: v => HEX6.test(v), omOp: [5, 100], omLine: ['auto', 'own', 'none'], omLineCol: v => HEX6.test(v), omSay: tbStr(60), omText: ['center', 'left']
 };
 function tbClean(o) {
@@ -32,6 +35,7 @@ function tbClean(o) {
     if (!Object.hasOwn(o, k)) continue; const v = o[k], rule = TB_OK[k];
     if (typeof TB0[k] === 'boolean' ? typeof v === 'boolean' : typeof TB0[k] === 'number' ? Number.isFinite(v) && v >= rule[0] && v <= rule[1] : typeof rule === 'function' ? rule(v) : rule.includes(v)) r[k] = v;
   }
+  if (r.own) r.own = r.own.filter(tbOwnOk).slice(0, 12); if (r.st) r.st = r.st.filter(tbStkOk).slice(0, 16); // одна испорченная запись не должна уносить остальные
   return r;
 }
 const tbKey = () => game() && S.barSplit ? 'barG' : 'bar'; // у Game может быть своя панель
@@ -69,7 +73,7 @@ function tbArtUrl(b, p, hh) { // неподвижный узор одной ка
   return tbSvg('100%', hh, `<defs><pattern id="p" width="${t.w}" height="${t.h}" patternUnits="userSpaceOnUse">${t.body}</pattern><linearGradient id="f">${s(0, 1)}${s(.18, .6)}${s(.36, 0)}${s(.64, 0)}${s(.82, .6)}${s(1, 1)}</linearGradient><mask id="m"><rect width="100%" height="100%" fill="url(#f)"/></mask></defs><rect width="100%" height="100%" fill="url(#p)" opacity="${b.op / 100}"${b.wide ? '' : ' mask="url(#m)"'}/>`);
 }
 const tbArtNew = b => b.art !== 'theme' || b.size !== 100 || b.op !== TB0.op || b.wide || b.flow;
-const tbOwn = b => tbBg(b) !== 'theme' || b.fx !== 'none' || S.barArt && tbArtNew(b);
+const tbOwn = b => tbBg(b) !== 'theme' || b.fx !== 'none' || b.st.length > 0 || b.pet !== 'none' || S.barArt && tbArtNew(b);
 
 // Светлый или тёмный текст выбираем по тому, что действительно видно под кнопками
 const tbTones = new Map(); let tbToneRun = 0;
@@ -118,11 +122,11 @@ const TB_SET = { mode: 'btnMode', world: 'btnWorld', dock: 'btnDock', vpn: 'vpnB
 const TB_ORDER = [...$('tools').children].map(e => Object.keys(TB_BTN).find(k => TB_BTN[k] === e)).filter(Boolean);
 const tbOwnEls = new Map(); let tbOwnSig = '';
 const tbOwnGo = async o => {
-  if (o.k === 'site') return send('newTab', { url: fixUrl(o.v) }); if (o.k === 'do') return TB_ACTS[o.v][2](); if (o.k === 'world') return worldList().some(w => w.id === o.v) ? goWorld(o.v) : toast('Этого мира больше нет');
+  if (o.k === 'wid') return widGo(o); if (o.k === 'site') return send('newTab', { url: fixUrl(o.v) }); if (o.k === 'do') return TB_ACTS[o.v][2](); if (o.k === 'world') return worldList().some(w => w.id === o.v) ? goWorld(o.v) : toast('Этого мира больше нет');
   if (game() ? !GAMES[o.v] : !THEMES[o.v]) await setMode(game() ? 'normal' : 'game'); pickTheme(o.v);
 };
-const tbOwnName = o => o.n || (o.k === 'site' ? host(o.v) : o.k === 'do' ? TB_ACTS[o.v][1] : o.k === 'world' ? worldName(worldList().find(w => w.id === o.v) || { id: o.v, name: 'Мир' }) : (THEMES[o.v] || GAMES[o.v])[0]);
-const tbOwnPic = o => o.k === 'site' ? fav(o.v) : icon(o.k === 'do' ? TB_ACTS[o.v][0] : o.k === 'world' ? worldIcon(worldList().find(w => w.id === o.v) || {}) : 'brush');
+const tbOwnName = o => o.n || (o.k === 'wid' ? TB_WID[o.v][1] : o.k === 'site' ? host(o.v) : o.k === 'do' ? TB_ACTS[o.v][1] : o.k === 'world' ? worldName(worldList().find(w => w.id === o.v) || { id: o.v, name: 'Мир' }) : (THEMES[o.v] || GAMES[o.v])[0]);
+const tbOwnPic = o => o.k === 'site' ? fav(o.v) : icon(o.k === 'wid' ? TB_WID[o.v][0] : o.k === 'do' ? TB_ACTS[o.v][0] : o.k === 'world' ? worldIcon(worldList().find(w => w.id === o.v) || {}) : 'brush');
 const tbHidden = (id, b = tb()) => TB_SET[id] ? !S[TB_SET[id]] : b.stash.includes(id);
 function tbZones(b = tb()) { // новая кнопка, о которой в сохранённом порядке ещё нет ни слова, встаёт рядом со своей обычной соседкой
   const all = [...TB_ORDER, ...b.own.map(o => o.id)], left = b.left.filter(x => all.includes(x)), right = b.right.filter(x => all.includes(x) && !left.includes(x));
@@ -132,13 +136,13 @@ const tbEl = id => TB_BTN[id] || TB_FIX[id] || tbOwnEls.get(id);
 function tbDress(e, id, b) { // свой значок поверх обычного: обычный остаётся в кнопке, потому что его меняет сам браузер
   const x = b.ic[id], bad = x?.k === 'p' && tbBad.has(x.v), kind = !x || bad ? '' : x.k; if (kind) e.dataset.ico = kind; else delete e.dataset.ico;
   if (kind === 'e') e.dataset.em = x.v; else delete e.dataset.em; tbPut(e, '--pic', kind === 'p' ? `url("${tbUrl(x.v)}")` : kind === 'i' ? tbLine(x.v) : null);
-  const name = b.names && !TB_FIX[id] ? id.startsWith('o') && !TB_BTN[id] ? tbOwnName(b.own.find(o => o.id === id)) : id === 'vpn' && !kind ? '' : TB_NAME[id] : ''; if (name) e.dataset.lb = name; else delete e.dataset.lb;
+  const name = b.names && !TB_FIX[id] && !tbOwnEls.get(id)?.matches('.wid1') ? id.startsWith('o') && !TB_BTN[id] ? tbOwnName(b.own.find(o => o.id === id)) : id === 'vpn' && !kind ? '' : TB_NAME[id] : ''; if (name) e.dataset.lb = name; else delete e.dataset.lb;
 }
 const tbLine = n => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n].split('|').map(d => `<path d="${d}"/>`).join('')}</svg>`)}")`;
 function tbButtons(b) {
   const sig = JSON.stringify([b.own, [...favs].length, b.own.map(o => tbOwnName(o)), worldNow]); if (sig !== tbOwnSig) {
     tbOwnSig = sig; for (const [id, e] of tbOwnEls) if (!b.own.some(o => o.id === id)) { e.remove(); tbOwnEls.delete(id); }
-    for (const o of b.own) { let e = tbOwnEls.get(o.id); if (!e) { e = h('button', { type: 'button', class: 'ib g own', onclick: () => tbOwnGo(tb().own.find(x => x.id === o.id)) }); tbOwnEls.set(o.id, e); } e.title = tbOwnName(o); e.setAttribute('aria-label', e.title); e.replaceChildren(tbOwnPic(o)); }
+    for (const o of b.own) { let e = tbOwnEls.get(o.id); if (!e) { e = h('button', { type: 'button', class: 'ib g own', onclick: () => tbOwnGo(tb().own.find(x => x.id === o.id)) }); tbOwnEls.set(o.id, e); } e.title = tbOwnName(o); e.setAttribute('aria-label', e.title); e.classList.toggle('wid1', o.k === 'wid'); if (o.k === 'wid') widFill(e, o); else e.replaceChildren(tbOwnPic(o)); }
   }
   const z = tbZones(b), put1 = (box, ids, last) => { const want = ids.map(tbEl), have = [...box.children].filter(e => e !== last); if (want.length !== have.length || want.some((e, i) => e !== have[i])) want.forEach(e => box.insertBefore(e, last)); }; put1(tbLeft, z.left, null); put1($('tools'), z.right, bMenu);
   tbLeft.hidden = !z.left.length; for (const id of [...z.left, ...z.right]) { const e = tbEl(id); e.classList.toggle('stash', !TB_SET[id] && b.stash.includes(id)); tbDress(e, id, b); } for (const id of Object.keys(TB_FIX)) tbDress(TB_FIX[id], id, b);
@@ -169,7 +173,7 @@ const tbShade = () => {
 };
 function tbPlace() {
   const b = tb(); if (tbBox.hidden) return; const w = innerWidth, hh = tbHigh(), m = Math.round(b.blur * 2), p = palette(), bg = tbBg(b); if (!hh) return; tbPut(tbBox, 'height', hh + 'px');
-  if (bg === 'photo') { tbPic.style.inset = -m + 'px'; Object.assign(tbPic.style, tbCover(b, w + 2 * m, hh + 2 * m)); } tbArtDraw(b, p, hh); tbFlyDraw(b, p, hh); tbInkRun(b, p, w, Math.round(hh)); tbShade();
+  if (bg === 'photo') { tbPic.style.inset = -m + 'px'; Object.assign(tbPic.style, tbCover(b, w + 2 * m, hh + 2 * m)); } tbArtDraw(b, p, hh); tbFlyDraw(b, p, hh); tbInkRun(b, p, w, Math.round(hh)); tbShade(); decoPlace(b);
 }
 let tbHigh0 = '';
 function tbDraw() {
@@ -180,7 +184,7 @@ function tbDraw() {
     tbPic.className = 'pic ' + bg; tbPic.style.cssText = bg === 'color' ? `background:${tbC(b, p)[0]}` : bg === 'grad' ? `background:${tbGrad(b, p)}` : bg === 'photo' ? `background-image:url("${tbUrl(b.img)}")${b.blur ? `;filter:blur(${b.blur}px)` : ''}` : ''; tbDim.style.opacity = bg === 'photo' || bg === 'wall' ? b.dim / 100 : 0;
     if (bg === 'photo') tbProbe(b.img); tbPlace();
   }
-  for (const x of Object.values(b.ic)) if (x.k === 'p') tbProbe(x.v); barFit(); if (tbHigh0 !== '') requestAnimationFrame(() => { mark(); sendLayout(); });
+  decoDraw(b); for (const x of [...Object.values(b.ic), ...b.st]) if (x.k === 'p') tbProbe(x.v); barFit(); if (tbHigh0 !== '') requestAnimationFrame(() => { mark(); sendLayout(); });
 }
 const tbTried = new Set(); // настройки приехали с другого компьютера, а картинка осталась там: рисуем обычную панель
 function tbProbe(n) { if (tbTried.has(n)) return; tbTried.add(n); const i = new Image(); i.onerror = () => { tbBad.add(n); tbDraw(); if (tab === 'top') redrawTab('top'); }; i.src = tbUrl(n); }
@@ -194,21 +198,22 @@ new MutationObserver(barFit).observe(tbLeft, { subtree: true, childList: true, a
 const tbPick = (to, key = '') => send('barPic', { to, key });
 ON.barPic = async m => { // большое фото уменьшаем: в памяти оно заняло бы сотни мегабайт
   try {
-    if (!TB_FILE.test(m.name)) return; const max = m.to === 'ic' ? 128 : 2560, gif = m.name.endsWith('.gif'), bmp = await createImageBitmap(await (await fetch(tbUrl(m.name))).blob()), w = bmp.width, hh = bmp.height, k = Math.min(1, max / w, max / hh);
-    if (gif || k === 1 && m.to !== 'ic') { bmp.close(); return tbPicked(m, m.name, w / hh); }
+    if (!TB_FILE.test(m.name)) return; const max = { bg: 2560, st: 256, pet: 256 }[m.to] || 128, gif = m.name.endsWith('.gif'), bmp = await createImageBitmap(await (await fetch(tbUrl(m.name))).blob()), w = bmp.width, hh = bmp.height, k = Math.min(1, max / w, max / hh);
+    if (gif || k === 1 && m.to === 'bg') { bmp.close(); return tbPicked(m, m.name, w / hh); }
     const c = new OffscreenCanvas(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(hh * k))), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
     const u = new Uint8Array(await (await c.convertToBlob({ type: 'image/webp', quality: .9 })).arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); send('barSave', { name: m.name, to: m.to, key: m.key, ar: w / hh, data: btoa(s) });
   } catch { toast('Эту картинку открыть не получилось. Попробуй другую: JPG, PNG, WEBP или GIF'); }
 };
 ON.barSaved = m => tbPicked(m, m.name, m.ar);
 function tbPicked(m, name, ar) {
-  if (m.to === 'ic') { tbSetIco(m.key, { k: 'p', v: name }); return; }
+  if (m.to === 'ic') { tbSetIco(m.key, { k: 'p', v: name }); return; } if (m.to === 'tab' || m.to === 'site') { lookPicked(m, name); return; } if (m.to === 'st') { stkAdd('p', name); return; } if (m.to === 'pet') { tbSet({ pet: 'pic', petV: name }, false); return; }
   tbKeep(); tbSet({ bg: 'photo', img: name, ar: Math.min(40, Math.max(.05, ar)), px: 50, py: 50, zoom: 100 }, false); toast('Фото на панели. Подвинь его мышью, чтобы выбрать место');
 }
 const tbSetIco = (id, x) => { const ic = { ...tb().ic }; if (x) ic[id] = x; else delete ic[id]; tbSet({ ic }, false); };
 
 // ---------- виды: готовые, свои и код ----------
-const TB_VIEW = Object.keys(TB0).filter(k => !['left', 'right', 'stash', 'own', 'ic', 'img', 'ar', 'px', 'py', 'zoom', 'omSay'].includes(k)); // остальное личное: кнопки, фото и подпись
+const TB_DECO = ['st', 'pet', 'petV', 'petS', 'petGo']; // наклейки и персонаж: готовый вид их не трогает, а в коде они есть
+const TB_VIEW = Object.keys(TB0).filter(k => !['left', 'right', 'stash', 'own', 'ic', 'img', 'ar', 'px', 'py', 'zoom', 'omSay', ...TB_DECO].includes(k)); // остальное личное: кнопки, фото и подпись
 const TB_SETS = [['Как в теме', {}, true], ['Звёздная ночь', { bg: 'grad', c1: '#0b1030', c2: '#1d2b64', c3: '#0b1030', art: 'emoji', em: '🌙⭐✨', op: 55, fx: 'star', fxN: 60 }], ['Сакура', { bg: 'grad', c1: '#5a2340', c2: '#a8577e', c3: '#5a2340', art: 'petal', op: 45, fx: 'petal', omForm: 'pill' }],
   ['Логово дракона', { bg: 'grad', c1: '#2a0808', c2: '#7a1f12', c3: '#2a0808', art: 'emoji', em: '🐉🔥', size: 120, gap: 60, op: 60, fx: 'spark' }], ['Снегопад', { bg: 'grad', c1: '#14304a', c2: '#4b7fa6', art: 'snow', op: 35, wide: true, fx: 'snow', omForm: 'soft' }], ['Обои насквозь', { bg: 'wall', dim: 30, omFill: 'own', omCol: '#0b0f18', omOp: 55 }, false],
   ['Котики', { bg: 'color', c1: '#ffe3cf', art: 'emoji', em: '🐱🐾🧶', op: 70, gap: 55, wide: true, omForm: 'pill', omFill: 'own', omCol: '#ffffff', omOp: 80 }], ['Аркада', { bg: 'color', c1: '#120a24', art: 'emoji', em: '👾🎮🕹️', op: 60, flow: true, wide: true, omForm: 'square', glow: true }], ['Магия', { bg: 'grad', c1: '#160b33', c2: '#4a2a8a', c3: '#160b33', art: 'rune', op: 45, flow: true, glow: true, omForm: 'pill' }], ['Чистый лист', { bg: 'color', c1: '#eef1f5', omForm: 'soft', omFill: 'own', omCol: '#ffffff', omOp: 100 }, false]];
@@ -219,8 +224,8 @@ function tbWear(view, art, say, whole) { // whole: свой сохранённы
   if (typeof art === 'boolean') S.barArt = art; set(tbKey(), next); toast(say, 'Вернуть как было', tbBack);
 }
 const tbLooks = () => (Array.isArray(S.barLooks) ? S.barLooks : []).filter(x => x && TB_ID.test(x.id) && typeof x.n === 'string');
-async function tbCode() { const now = tbClean(S[tbKey()]), o = { a: S.barArt }; for (const k of TB_VIEW) if (k in now) o[k] = now[k]; return 'TB1' + b64(await press(new TextEncoder().encode(JSON.stringify(o)), CompressionStream)); }
-async function tbRead(s) { const m = /TB1([\w-]{2,4000})/.exec(s.replace(/\s+/g, '')); if (!m) return null; try { const u = await press(un64(m[1]), DecompressionStream); if (u.length > 20000) return null; const o = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(u)); if (!o || typeof o !== 'object' || Array.isArray(o)) return null; const c = tbClean(o), view = Object.fromEntries(Object.entries(c).filter(([k]) => TB_VIEW.includes(k))); return typeof o.a === 'boolean' || Object.keys(view).length ? { view, art: typeof o.a === 'boolean' ? o.a : true } : null; } catch { return null; } }
+async function tbCode() { const now = tbClean(S[tbKey()]), o = { a: S.barArt }; for (const k of TB_VIEW) if (k in now) o[k] = now[k]; if (now.pet && now.pet !== 'pic') for (const k of TB_DECO) if (k !== 'st' && k in now) o[k] = now[k]; const st = (now.st || []).filter(x => x.k === 'e'); if (st.length) o.st = st; return 'TB1' + b64(await press(new TextEncoder().encode(JSON.stringify(o)), CompressionStream)); }
+async function tbRead(s) { const m = /TB1([\w-]{2,4000})/.exec(s.replace(/\s+/g, '')); if (!m) return null; try { const u = await press(un64(m[1]), DecompressionStream); if (u.length > 20000) return null; const o = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(u)); if (!o || typeof o !== 'object' || Array.isArray(o)) return null; const c = tbClean(o), view = Object.fromEntries(Object.entries(c).filter(([k]) => TB_VIEW.includes(k) || k !== 'st' && TB_DECO.includes(k) && c.pet && c.pet !== 'pic')); if (c.st) view.st = c.st.filter(x => x.k === 'e'); return typeof o.a === 'boolean' || Object.keys(view).length ? { view, art: typeof o.a === 'boolean' ? o.a : true } : null; } catch { return null; } }
 async function tbUse(s) { const c = await tbRead(s); if (!c) { toast('Код не подошёл. Проверь, что он скопирован целиком'); return; } tbCodeText = ''; tbWear(c.view, c.art, 'Панель поменялась'); }
 { const was = useCode; useCode = s => /TB1[\w-]/.test(s) && !/TM[12][\w-]/.test(s) ? tbUse(s) : was(s); } // eslint-disable-line no-func-assign
 
@@ -269,11 +274,11 @@ function tbChip(id, fixed) {
   }; return e;
 }
 const tbZoneRow = (k, ids) => h('div', { class: 'tzone', 'data-z': k }, h('b', {}, TB_ZONE[k][0], h('small', {}, TB_ZONE[k][1])), h('div', { class: 'tchips' }, ids.map(id => tbChip(id))));
-const tbPicks = (id, now) => h('div', { class: 'tpicks' }, Object.keys(ICONS).filter(n => !['wx', 'x', 'min', 'max', 'unmax'].includes(n)).map(n => h('button', { type: 'button', class: 'ib' + (now?.k === 'i' && now.v === n ? ' on' : ''), 'aria-label': 'Значок', onclick: () => tbSetIco(id, { k: 'i', v: n }) }, icon(n))));
+const tbPicks = (id, now, fn = v => tbSetIco(id, { k: 'i', v })) => h('div', { class: 'tpicks' }, Object.keys(ICONS).filter(n => !['wx', 'x', 'min', 'max', 'unmax'].includes(n)).map(n => h('button', { type: 'button', class: 'ib' + (now?.k === 'i' && now.v === n ? ' on' : ''), 'aria-label': 'Значок', onclick: () => fn(n) }, icon(n))));
 function tbCard(id) { // карточка одной кнопки
   const b = tb(), now = b.ic[id], o = b.own.find(q => q.id === id), l = tbSplit(), z = Object.keys(l).find(k => l[k].includes(id)), at = z ? l[z].indexOf(id) : -1, fixed = !!TB_FIX[id];
   return h('div', { class: 'tcard' }, h('header', {}, tbLook(id), h('b', {}, tbSayName(id)), fixed ? h('small', {}, 'Эту кнопку убрать нельзя, но значок поменять можно.') : h('div', { class: 'btns' }, h('button', { type: 'button', class: 'ib g', 'aria-label': 'Левее', title: 'Левее', disabled: at <= 0, onclick: () => tbMove(id, z, at - 1) }, icon('back')), h('button', { type: 'button', class: 'ib g', 'aria-label': 'Правее', title: 'Правее', disabled: at >= l[z].length - 1, onclick: () => tbMove(id, z, at + 1) }, icon('fwd')), Object.entries(TB_ZONE).filter(([k]) => k !== z).map(([k, [n]]) => btn(n, () => tbMove(id, k))))),
-    o ? h('label', { class: 'tline' }, h('span', {}, 'Название'), h('input', { class: 'field', type: 'text', maxLength: 30, value: o.n, placeholder: tbOwnName({ ...o, n: '' }), 'aria-label': 'Название', onchange: e => tbSet({ own: b.own.map(q => q.id === id ? { ...q, n: e.target.value.trim() } : q) }, false) })) : null,
+    o ? h('label', { class: 'tline' }, h('span', {}, o.k === 'wid' && o.v === 'text' ? 'Текст' : 'Название'), h('input', { class: 'field', type: 'text', maxLength: 30, value: o.n, placeholder: tbOwnName({ ...o, n: '' }), 'aria-label': 'Название', onchange: e => tbSet({ own: b.own.map(q => q.id === id ? { ...q, n: e.target.value.trim() } : q) }, false) })) : null,
     h('div', { class: 'tline' }, h('span', {}, 'Эмодзи'), tbEmField(now?.k === 'e' ? now.v : '', 1, v => tbSetIco(id, v ? { k: 'e', v } : null), 'Эмодзи'), h('div', { class: 'temo' }, tEmoji.slice(0, 24).map(x => h('button', { type: 'button', class: now?.k === 'e' && now.v === x ? 'on' : '', onclick: () => tbSetIco(id, { k: 'e', v: x }) }, x)))),
     h('div', { class: 'tline' }, h('span', {}, 'Рисунок'), tbPicks(id, now)), h('div', { class: 'btns' }, btn('Своя картинка', () => tbPick('ic', id)), now ? btn('Вернуть обычный значок', () => tbSetIco(id, null)) : null, o ? twice('Удалить кнопку', () => { const ic = { ...b.ic }; delete ic[id]; tbEdit = ''; tbSet({ own: b.own.filter(q => q.id !== id), left: b.left.filter(x => x !== id), right: b.right.filter(x => x !== id), stash: b.stash.filter(x => x !== id), ic }, false); }) : null));
 }
@@ -281,10 +286,10 @@ function tbNew(k, v) {
   const b = tb(); if (b.own.length >= 12) { toast('Больше двенадцати своих кнопок не поместится'); return; } const id = 'o' + Date.now().toString(36), z = tbZones(b); tbAdd = null; tbEdit = id; tbSet({ own: [...b.own, { id, k, v, n: '' }], left: z.left, right: [id, ...z.right] }, false);
 }
 function tbAddCard() {
-  const kinds = { site: 'Сайт', do: 'Действие', theme: 'Тема', world: 'Мир' }, pick = (list, f) => h('div', { class: 'chips' }, list.map(([v, n, pic]) => h('button', { type: 'button', class: 'chip', onclick: () => f(v) }, pic || null, n))); let body;
+  const kinds = { site: 'Сайт', do: 'Действие', theme: 'Тема', world: 'Мир', wid: 'Виджет' }, pick = (list, f) => h('div', { class: 'chips' }, list.map(([v, n, pic]) => h('button', { type: 'button', class: 'chip', onclick: () => f(v) }, pic || null, n))); let body;
   if (tbAdd === 'site') { const u = h('input', { class: 'field', type: 'text', spellcheck: false, placeholder: 'Адрес, например youtube.com', 'aria-label': 'Адрес сайта' }), ok = () => { const x = fixUrl(u.value); x ? tbNew('site', x) : toast('С адресом что-то не так. Нужен такой: сайт.ru'); }; u.onkeydown = e => { if (e.key === 'Enter') ok(); }; const seen = new Set(), l = [...S.sites, ...marks].filter(m => { const k = host(m.u); return k && !seen.has(k) && seen.add(k); }).slice(0, 10); body = [h('div', { class: 'btns codes' }, u, btn('Добавить', ok)), l.length ? pick(l.map(m => [m.u, m.t || host(m.u), fav(m.u)]), v => tbNew('site', fixUrl(v) || '')) : null]; }
   else if (tbAdd === 'do') body = [pick(Object.entries(TB_ACTS).map(([k, [ic, n]]) => [k, n, icon(ic)]), v => tbNew('do', v))]; else if (tbAdd === 'theme') body = [pick([...new Set([...Object.keys(THEMES), ...Object.keys(GAMES)])].map(k => [k, (THEMES[k] || GAMES[k])[0]]), v => tbNew('theme', v))];
-  else body = [pick(worldList().map(w => [w.id, worldName(w), icon(worldIcon(w))]), v => tbNew('world', v))];
+  else if (tbAdd === 'wid') body = [pick(Object.entries(TB_WID).map(([k, [ic, n]]) => [k, n, icon(ic)]), v => tbNew('wid', v))]; else body = [pick(worldList().map(w => [w.id, worldName(w), icon(worldIcon(w))]), v => tbNew('world', v))];
   return h('div', { class: 'tcard' }, h('header', {}, h('b', {}, 'Что делает кнопка'), h('div', { class: 'seg gb' }, Object.entries(kinds).map(([k, n]) => h('button', { type: 'button', class: 'g' + (tbAdd === k ? ' on' : ''), 'aria-pressed': String(tbAdd === k), onclick: () => { tbAdd = k; redrawTab('top'); } }, n)))), ...body.filter(Boolean));
 }
 const tbLookCard = (n, b, art, fn, more) => h('div', { class: 'tview' }, h('button', { type: 'button', onclick: fn }, tbSmall(b, art), h('span', {}, n)), more);
@@ -307,8 +312,8 @@ function topSect() {
     b.art === 'emoji' ? h('div', { class: 'tline' }, h('span', {}, 'Эмодзи'), tbEmField(b.em, 12, v => tbSet({ em: v || TB0.em }, false), 'Эмодзи для узора'), h('div', { class: 'temo' }, tEmoji.map(x => h('button', { type: 'button', class: tbGlyphs(b.em).includes(x) ? 'on' : '', 'aria-pressed': String(tbGlyphs(b.em).includes(x)), onclick: () => { const g = tbGlyphs(b.em), n = g.includes(x) ? g.filter(q => q !== x) : [...g, x]; if (n.length > 12) { toast('Двенадцати эмодзи хватит'); return; } tbSet({ em: n.join('') || x }, false); } }, x)))) : null,
     tRng('op', 'Насколько видно узор', '', 5, 100, 5), tRng('size', 'Размер рисунка', '', 50, 260, 10), b.art === 'emoji' ? tRng('gap', 'Расстояние между эмодзи', '', 0, 100, 5) : null, b.art === 'emoji' ? tRng('tilt', 'Наклон', '', -90, 90, 5, v => v + '°') : null, b.art === 'emoji' ? tSw('mess', 'Вразнобой', 'Каждый чуть повёрнут и своего размера.') : null, tSw('wide', 'Узор на всю ширину', 'Иначе под адресной строкой его нет, чтобы не мешал читать.'),
     sub('Движение', 'play'), S.anim === 'off' ? opt('Анимации выключены', 'Поэтому на панели ничего не двигается.', btn('К анимациям', () => { tab = 'motion'; drawSettings(true); })) : null, tSw('flow', 'Узор медленно плывёт', ''), tSeg('fx', 'Что летает по панели', 'Когда ты в другом окне или в игре, всё замирает.', TB_FX), b.fx !== 'none' ? tRng('fxN', 'Сколько', '', 5, 100, 5) : null, b.fx !== 'none' || b.flow ? tRng('fxV', 'Скорость движения', '', 40, 250, 10) : null,
-    sub('Кнопки', 'layout'), h('p', { class: 'sub' }, 'Перетащи кнопку туда, где ей место. Нажми на неё, чтобы поменять значок.'), h('div', { class: 'tzones' }, tbZoneRow('left', z.left), tbZoneRow('right', z.right), tbZoneRow('menu', z.menu), h('div', { class: 'tzone' }, h('b', {}, 'Стоят на месте', h('small', {}, 'у них меняется только значок')), h('div', { class: 'tchips' }, Object.keys(TB_FIX).map(id => tbChip(id, true))))),
-    tbEdit && tbEl(tbEdit) ? tbCard(tbEdit) : null, tbAdd ? tbAddCard() : opt('Своя кнопка', 'Открывает сайт, меняет тему или мир, делает снимок и другое.', btn('Добавить кнопку', () => { tbAdd = 'site'; tbEdit = ''; redrawTab('top'); })),
+    ...decoRows(b), sub('Кнопки', 'layout'), h('p', { class: 'sub' }, 'Перетащи кнопку туда, где ей место. Нажми на неё, чтобы поменять значок.'), h('div', { class: 'tzones' }, tbZoneRow('left', z.left), tbZoneRow('right', z.right), tbZoneRow('menu', z.menu), h('div', { class: 'tzone' }, h('b', {}, 'Стоят на месте', h('small', {}, 'у них меняется только значок')), h('div', { class: 'tchips' }, Object.keys(TB_FIX).map(id => tbChip(id, true))))),
+    tbEdit && tbEl(tbEdit) ? tbCard(tbEdit) : null, tbAdd ? tbAddCard() : opt('Своя кнопка', 'Открывает сайт, меняет тему или мир, показывает часы, таймер и другое.', btn('Добавить кнопку', () => { tbAdd = 'site'; tbEdit = ''; redrawTab('top'); })),
     tRng('btn', 'Размер кнопок', '', 80, 135, 5), opt('Цвет значков', b.col ? 'Свой.' : 'Сейчас как в теме.', h('div', { class: 'cols' }, tCol('col', 'Цвет значков', p.dark ? '#ffffff' : '#1a1d26'), b.col ? btn('Как в теме', () => tbSet({ col: '' }, false)) : null)), tSw('glow', 'Свечение значков', ''), tSw('names', 'Подписи под значками', 'Лучше вместе с панелью повыше.'), seg('wins', 'Кнопки окна', 'Свернуть, развернуть и закрыть.', { capsule: 'Капсула', lights: 'Огоньки', plain: 'Во всю высоту' }),
     sub('Адресная строка', 'search'), tSeg('om', 'Где стоит', '', { left: 'Слева', center: 'По центру', right: 'Справа', fill: 'Во всю ширину' }), b.om === 'fill' ? null : tRng('omW', 'Ширина', '', 14, 80, 1, v => Math.round(v * 16) + ' px'), tSeg('omForm', 'Форма', '', { auto: 'Как в теме', pill: 'Капсула', soft: 'Мягкая', square: 'Прямоугольная', line: 'Черта снизу' }), tSeg('omText', 'Адрес внутри', '', { center: 'По центру', left: 'Слева' }),
     tSeg('omFill', 'Заливка', '', { auto: 'Как в теме', own: 'Своя', none: 'Без неё' }), b.omFill === 'own' ? opt('Цвет строки', '', h('div', { class: 'cols' }, tCol('omCol', 'Цвет строки', b.omCol))) : null, b.omFill === 'own' ? tRng('omOp', 'Плотность строки', '', 5, 100, 5) : null, tSeg('omLine', 'Рамка строки', '', { auto: 'Как в теме', own: 'Своя', none: 'Без неё' }), b.omLine === 'own' ? opt('Цвет рамки', '', h('div', { class: 'cols' }, tCol('omLineCol', 'Цвет рамки', b.omLineCol))) : null, opt('Подпись в пустой строке', 'Видна на новой вкладке.', say)

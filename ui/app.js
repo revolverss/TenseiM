@@ -205,26 +205,27 @@ function mark() {
 const mateOf = id => !!T.pair && (T.pair.a === id || T.pair.b === id);
 function drawTabs() {
   if (drag) { late = true; return; }
-  const order = T.list.map(t => t.id + (t.pinned ? 'p' : '')).join(), same = order === drawTabs.order; drawTabs.order = order;
-  const move = S.anim !== 'off' && !same, ms = 320 / (S.speed / 100), was = move ? new Map([...els].map(([id, e]) => [id, [e.offsetLeft, e.offsetTop, e.offsetWidth]])) : null;
+  const order = T.list.map(t => t.id + (t.pinned ? 'p' : '') + (t.group ? t.group.id + (t.group.shut ? '-' + (t.id === T.active) : '') : '')).join(), same = order === drawTabs.order; drawTabs.order = order;
+  const move = S.anim !== 'off' && !same, ms = 320 / (S.speed / 100), was = move ? new Map([...els, ...grpEls].map(([id, e]) => [id, [e.offsetLeft, e.offsetTop, e.offsetWidth]])) : null;
   const ids = new Set(T.list.map(t => t.id));
   for (const [id, e] of els) if (!ids.has(id)) {
     els.delete(id);
-    if (!move) { e.remove(); continue; }
+    if (!move || !e.offsetWidth) { e.remove(); continue; }
     const [x, y, w] = was.get(id); e.classList.add('ghost'); e.style.cssText = `left:${x}px;top:${y}px;width:${w}px`;
     e.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 100% 0 0)', opacity: .4 }], { duration: ms * .6, easing: 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' }).onfinish = () => e.remove();
   }
   if (drawTabs.seen) { const now = T.list.length; if (now !== drawTabs.seen) snd(now > drawTabs.seen ? 'open' : 'close'); } drawTabs.seen = T.list.length;
-  let prev = $('mark');
+  let prev = $('mark'), gNow = ''; grpClean();
   T.list.forEach(t => {
+    const g = t.group, gid = g ? g.id : ''; if (g && gid !== gNow) { const e = grpHead(g); if (prev.nextSibling !== e) prev.after(e); prev = e; } gNow = gid;
     let e = els.get(t.id); const fresh = !e;
     if (fresh) { e = makeTab(t.id); els.set(t.id, e); }
-    const sig = [t.url, t.title, t.fav, t.loading, t.pinned, t.priv, t.muted, t.audio, t.asleep, t.id === T.active, mateOf(t.id)].join('|');
+    const sig = [t.url, t.title, t.fav, t.loading, t.pinned, t.priv, t.muted, t.audio, t.asleep, t.id === T.active, mateOf(t.id), JSON.stringify([tabLook(t), g])].join('|');
     if (e.sig !== sig) {
       e.sig = sig;
-      e.className = ['tab g', t.id === T.active && 'on', t.loading && 'load', t.pinned && 'pin', t.priv && 'priv', t.asleep && 'asleep', mateOf(t.id) && 'mate'].filter(Boolean).join(' ');
+      e.className = ['tab g', t.id === T.active && 'on', t.loading && 'load', t.pinned && 'pin', t.priv && 'priv', t.asleep && 'asleep', mateOf(t.id) && 'mate', ...tabDress(e, t)].filter(Boolean).join(' ');
       e.setAttribute('aria-selected', t.id === T.active); e.title = nameOf(t) + (t.asleep ? '\nСпит и почти не занимает память' : '') + '\nЗакрывается двойным щелчком';
-      e.replaceChildren(fav(t.url, t.fav), h('span', { class: 'name' }, nameOf(t)),
+      e.replaceChildren(tabIcon(t), h('span', { class: 'name' }, tabName(t)),
         t.audio || t.muted ? h('button', { class: 'mini', type: 'button', title: t.muted ? 'Включить звук' : 'Выключить звук', onclick: () => send('mute', { id: t.id }) }, icon(t.muted ? 'mute' : 'sound')) : '',
         t.pinned ? '' : h('button', { class: 'mini x', type: 'button', tabIndex: -1, title: 'Закрыть вкладку', 'aria-label': 'Закрыть вкладку', onclick: () => { xAt = Date.now(); send('close', { id: t.id }); } }, icon('x')));
     }
@@ -234,8 +235,9 @@ function drawTabs() {
   });
   if (same && drawTabs.active === T.active) return;
   mark(); if (move) { clearTimeout(drawTabs.fix); drawTabs.fix = setTimeout(mark, ms + 60); } // размер берём до анимации появления, потом сверяем
-  if (move) for (const [id, e] of els) {
-    if (e.fresh) { if (S.tabsPos === 'top') e.animate([{ maxWidth: 0, minWidth: 0, opacity: 0 }, { maxWidth: '12rem', opacity: 1 }], { duration: ms, easing: 'cubic-bezier(.2,.8,.25,1)' }); else e.animate([{ opacity: 0, transform: 'translateX(-1rem)' }, { opacity: 1, transform: 'none' }], { duration: ms * 1.1, easing: 'cubic-bezier(.2,.9,.25,1)' }); }
+  if (move) for (const [id, e] of [...els, ...grpEls]) {
+    if (!e.offsetWidth) continue;
+    if (e.fresh || !was.get(id)?.[2]) { if (S.tabsPos === 'top') e.animate([{ maxWidth: 0, minWidth: 0, opacity: 0 }, { maxWidth: '12rem', opacity: 1 }], { duration: ms, easing: 'cubic-bezier(.2,.8,.25,1)' }); else e.animate([{ opacity: 0, transform: 'translateX(-1rem)' }, { opacity: 1, transform: 'none' }], { duration: ms * 1.1, easing: 'cubic-bezier(.2,.9,.25,1)' }); }
     else { const [x, y] = was.get(id), dx = x - e.offsetLeft, dy = y - e.offsetTop; if (dx || dy) e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.2,.9,.25,1)' }); }
   }
   if (drawTabs.active !== T.active) { drawTabs.active = T.active; els.get(T.active)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
@@ -252,33 +254,14 @@ function makeTab(id) {
   e.onpointerdown = p => {
     if (p.button || p.target.closest('.mini')) return;
     if (id !== T.active) { send('activate', { id }); quickMark(id); }
-    const hor = S.tabsPos === 'top', from = T.list.findIndex(t => t.id === id), start = hor ? p.clientX : p.clientY, order = T.list.map(t => els.get(t.id));
-    const pos = x => hor ? x.offsetLeft : x.offsetTop, len = x => hor ? x.offsetWidth : x.offsetHeight, tr = v => hor ? `translateX(${v}px)` : `translateY(${v}px)`;
-    let to = from; stopDrag?.();
-    const lo = pos(order[0]) - pos(e), hi = pos(order[order.length - 1]) + len(order[order.length - 1]) - pos(e) - len(e); // дальше края полосы вкладка не уезжает, иначе её не видно
-    const mv = q => {
-      if (!(q.buttons & 1)) return up(); // кнопку отпустили, а событие до нас не дошло
-      const raw = (hor ? q.clientX : q.clientY) - start, d = Math.max(lo, Math.min(hi, raw));
-      if (!drag) { if (Math.abs(raw) < 6) return; drag = id; e.classList.add('drag'); e.setPointerCapture(p.pointerId); $('mark').style.opacity = 0; }
-      e.style.transform = tr(d);
-      const c = pos(e) + len(e) / 2 + raw; to = order.filter((o, i) => i !== from && pos(o) + len(o) / 2 < c).length;
-      order.forEach((o, i) => { if (i === from) return; const s = i > from && i <= to ? -1 : i < from && i >= to ? 1 : 0; o.style.transition = 'transform .2s'; o.style.transform = s ? tr(s * (len(e) + 3)) : ''; });
-    };
-    const up = () => {
-      removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (stopDrag === up) stopDrag = null;
-      if (!drag) return;
-      drag = null; order.forEach(o => { o.style.transition = ''; o.style.transform = ''; }); e.classList.remove('drag'); $('mark').style.opacity = '';
-      if (to !== from) { const [t] = T.list.splice(from, 1); T.list.splice(to, 0, t); send('move', { id, index: to }); late = true; }
-      if (late) { late = false; drawTabs(); }
-    };
-    stopDrag = up; addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    tabDrag(p, e, [e]);
   };
   return e;
 }
 function tabMenu(id, x, y) {
   const t = T.list.find(q => q.id === id); if (!t) return; closePop();
   openPop('tab' + id, { x, y }, 260, [
-    item('pin', t.pinned ? 'Открепить' : 'Закрепить', () => send('pin', { id })), item('copy', 'Дублировать', () => send('dup', { id })), T.pair?.on && mateOf(id) ? item('split', 'Оставить один сайт', () => send('split', { act: 'end' })) : id !== T.active && !internal(t) && !internal(cur()) ? item('split', 'Открыть рядом', () => send('split', { act: 'tab', id })) : null, !internal(t) && !S.sites.some(s => s.u === t.url) ? item('side', 'На боковую линию', () => { saveSites([...S.sites, { u: t.url, t: host(t.url) }]); if (S.tabsPos === 'top' && !S.rail) toggleSide(); }) : null,
+    item('pin', t.pinned ? 'Открепить' : 'Закрепить', () => send('pin', { id })), ...tabItems(t, x, y), item('copy', 'Дублировать', () => send('dup', { id })), T.pair?.on && mateOf(id) ? item('split', 'Оставить один сайт', () => send('split', { act: 'end' })) : id !== T.active && !internal(t) && !internal(cur()) ? item('split', 'Открыть рядом', () => send('split', { act: 'tab', id })) : null, !internal(t) && !S.sites.some(s => s.u === t.url) ? item('side', 'На боковую линию', () => { saveSites([...S.sites, { u: t.url, t: host(t.url) }]); if (S.tabsPos === 'top' && !S.rail) toggleSide(); }) : null,
     item(t.muted ? 'sound' : 'mute', t.muted ? 'Включить звук' : 'Выключить звук', () => send('mute', { id })),
     id !== T.active && !t.asleep && !internal(t) ? item('moon', 'Усыпить', () => send('sleep', { id })) : null, sep(),
     !internal(t) && !t.priv ? item('book', 'Гайд поверх игры', () => send('guide', { act: 'open', url: t.url })) : null, item('reborn', 'Вернуть закрытую вкладку', () => send('reborn')), item('ring', 'Круг перерождений', () => send('open', { page: 'ring' })), item('x', 'Закрыть остальные', () => send('closeOthers', { id })), item('x', 'Закрыть', () => send('close', { id }), 'Ctrl+W')].filter(Boolean));
