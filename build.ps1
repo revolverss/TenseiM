@@ -25,7 +25,9 @@ foreach ($d in 'ui', 'shield', 'tor') {
     New-Item -ItemType Directory -Force "$out\$d" | Out-Null
     Copy-Item "$r\$d\*" "$out\$d" -Recurse -Force -Exclude get.ps1
 }
+Remove-Item "$out\ui\all*.js", "$out\ui\all*.css" -ErrorAction SilentlyContinue # склеенные файлы прошлой сборки
 & "$r\lang\make.ps1" -Ui "$out\ui" -Src "$r\src" -Cs $cs; Remove-Item -LiteralPath $cs -Recurse -Force
+& "$r\pack.ps1" -Ui "$out\ui"
 # В адреса скриптов и стилей добавляется версия, иначе после обновления браузер может взять старые из кэша
 $v = [regex]::Match([IO.File]::ReadAllText("$r\src\TenseiM.cs"), "AssemblyVersion\(""([\d.]+)").Groups[1].Value
 foreach ($page in Get-ChildItem "$out\ui\index*.html" | ForEach-Object FullName) {

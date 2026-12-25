@@ -21,16 +21,23 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("3.0.0.0")]
+[assembly: AssemblyVersion("3.0.1.0")]
 
 namespace TenseiM
 {
     static class Program
     {
+        // Засечки запуска: только в проверочной сборке, в обычной этих вызовов нет
+        static readonly StringBuilder trace = new StringBuilder(); static string traceTo;
+        [Conditional("TEST")]
+        public static void Mark(string what)
+        {
+            lock (trace) { trace.AppendLine(what + " " + (long)(DateTime.Now - Process.GetCurrentProcess().StartTime).TotalMilliseconds); traceTo = traceTo ?? Environment.GetEnvironmentVariable("TENSEIM_TRACE"); if (traceTo != null) try { File.WriteAllText(traceTo, trace.ToString()); } catch { } }
+        }
         [STAThread]
         static void Main(string[] args)
         {
-            Safe.Harden();
+            Mark("main"); Safe.Harden();
             string root = AppDomain.CurrentDomain.BaseDirectory;
             string profile = null;
             string url = null;
@@ -44,6 +51,8 @@ namespace TenseiM
             }
             url = Safe.Outside(link ?? url); if (url == "") url = null;
             if (profile == null) profile = People.Last(Path.Combine(root, "profile")); // без указания открывается тот профиль, которым пользовались последним
+            // Windows запоминает, какой код нужен при запуске, и в следующий раз готовит его заранее на свободных ядрах
+            try { string warm = Path.Combine(profile, "engine"); if (Directory.Exists(warm)) { System.Runtime.ProfileOptimization.SetProfileRoot(warm); System.Runtime.ProfileOptimization.StartProfile("start.jit"); } } catch { }
             Lang.Read(profile); string key = People.Key(profile);
             bool first;
             using (Mutex m = new Mutex(true, key, out first))
@@ -52,6 +61,7 @@ namespace TenseiM
                 Updater.Clean(root);
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
+                Mark("beforeShell");
                 Application.Run(new Shell(root, profile, key, url));
             }
         }
@@ -197,23 +207,21 @@ namespace TenseiM
 
         public Shell(string root, string profile, string key, string url)
         {
+            Program.Mark("c:start");
             this.root = root; this.dir = profile; this.key = key; startUrl = url;
             Directory.CreateDirectory(dir);
+            pastTask = Task.Run(() => Read<List<Dictionary<string, object>>>("history.json")); // самый большой файл
             Directory.CreateDirectory(Path.Combine(dir, "wall"));
-            settings = Read<Dictionary<string, object>>("settings.json") ?? settings;
-            bookmarks = Read<List<Dictionary<string, object>>>("bookmarks.json") ?? bookmarks;
-            marksLost = lost.Contains("bookmarks.json"); if (lost.Contains("settings.json") && settings.Count == 0) settings["v"] = 8;
-            history = Read<List<Dictionary<string, object>>>("history.json") ?? history; RingRead();
-            settings["lang"] = Lang.Code; vault = new PassBook(dir); LoadFavs(); ReadMe(); ReadAcc(); ReadSync();
-            foreach (var d in Read<List<Dictionary<string, object>>>("downloads.json") ?? new List<Dictionary<string, object>>())
-                downloads.Add(new Download { Id = nextId++, File = Str(d, "f", ""), Host = Str(d, "h", ""), Size = Num(d, "s", 0), Date = Num(d, "d", 0) });
+            settings = Read<Dictionary<string, object>>("settings.json") ?? settings; Program.Mark("c:settings");
+            lock (lost) if (lost.Contains("settings.json") && settings.Count == 0) settings["v"] = 8;
+            settings["lang"] = Lang.Code;
 
             Text = "TenseiM";
             AutoScaleMode = AutoScaleMode.None;
             StartPosition = FormStartPosition.Manual;
             BackColor = Hex(Str(settings, "boot", Str(settings, "base", "#120f17"))); // тот же цвет, с которого начинается приветствие
             MinimumSize = new Size(620, 420);
-            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            Program.Mark("c:text"); try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { } Program.Mark("c:icon");
             Rectangle wa = Screen.PrimaryScreen.WorkingArea;
             Size sz = new Size(Math.Min(1360, wa.Width * 9 / 10), Math.Min(860, wa.Height * 9 / 10));
             Bounds = new Rectangle(wa.X + (wa.Width - sz.Width) / 2, wa.Y + (wa.Height - sz.Height) / 2, sz.Width, sz.Height);
@@ -227,9 +235,25 @@ namespace TenseiM
 #if TEST
             WindowState = FormWindowState.Normal; Bounds = TestBounds;
 #endif
+            Program.Mark("c:window");
             flush.Tick += delegate { flush.Stop(); Flush(); };
             slow.Tick += delegate { SlowTick(); };
-            guard.Tick += delegate { Guard(); };
+            guard.Tick += delegate { Guard(); }; Program.Mark("shellReady");
+        }
+
+        // История, закладки и остальное: читаем, пока движок поднимается, чтобы запуск этого не ждал
+        bool readRest, bootMax; string bootData; Task<List<Dictionary<string, object>>> pastTask;
+        void ReadRest()
+        {
+            if (readRest) return; readRest = true;
+            bookmarks = Read<List<Dictionary<string, object>>>("bookmarks.json") ?? bookmarks;
+            marksLost = lost.Contains("bookmarks.json");
+            history = pastTask.Result ?? history; pastTask = null; RingRead();
+            vault = new PassBook(dir); LoadFavs(); ReadMe(); ReadAcc(); ReadSync();
+            foreach (var d in Read<List<Dictionary<string, object>>>("downloads.json") ?? new List<Dictionary<string, object>>())
+                downloads.Add(new Download { Id = nextId++, File = Str(d, "f", ""), Host = Str(d, "h", ""), Size = Num(d, "s", 0), Date = Num(d, "d", 0) });
+            bootMax = WindowState == FormWindowState.Maximized; bootData = js.Serialize(InitData(startUrl == null));
+            Program.Mark("readRest");
         }
 
 #if TEST
@@ -264,10 +288,11 @@ namespace TenseiM
 #if TEST
                 opt.AdditionalBrowserArguments = "--remote-debugging-port=" + (Environment.GetEnvironmentVariable("TENSEIM_PORT") ?? "9333") + " " + Environment.GetEnvironmentVariable("TENSEIM_FLAGS");
 #endif
-                env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(dir, "engine"), opt);
+                Program.Mark("onLoad");
+                env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(dir, "engine"), opt); Program.Mark("env");
 
-                CleanShots();
-                await MakeUi();
+                Task built = MakeUi(); ReadRest(); CleanShots(); // движок поднимается около полусекунды, за это время читаем свои файлы
+                await built;
                 slow.Start(); guard.Start(); TrayShow();
             }
             catch (Exception ex)
@@ -293,6 +318,7 @@ namespace TenseiM
                 if (shield == null) { shield = await prof.AddBrowserExtensionAsync(from); File.WriteAllText(stampFile, stamp); }
                 await ApplyShield();
                 shieldReady = true;
+                Program.Mark("shieldReady");
                 Post(new { t = "shield", id = ShieldId, fresh = fresh }); adTask = SetupAd();
             }
             catch (Exception ex) { Toast("Блокировка рекламы не запустилась: " + ex.Message); }
@@ -375,6 +401,7 @@ namespace TenseiM
         {
             UiAnswered();
             if (uiReady) { SendInit(); SendSys(); if (shieldReady) Post(new { t = "shield", id = ShieldId }); PostDock(); PostVpn(); PostExt(); SendWho(); PostAcc(); PostSync(); GuidePost(); CrowCommand("say"); dlDirty = true; Kick(); Unhold(0); LayoutAll(); return; }
+            Program.Mark("uiReady");
             uiReady = true;
             ReadVpn(); ReadExt(); PostExt(); shieldTask = SetupShield(); vpnSetup = SetupVpn(); StartExt();
             held = startUrl == null; // сайт начнёт открываться, когда приветствие уже нарисовано
@@ -409,7 +436,7 @@ namespace TenseiM
         }
 
         readonly List<string> early = new List<string>(); // ссылки из других программ, пришедшие во время запуска
-        async void LostToast(string what) { await Task.WhenAny(greetedTask.Task, Task.Delay(8000)); await Task.Delay(600); if (!IsDisposed) Toast("Файл испортился (" + what + "). TenseiM взял запасную копию, если она была, а сам файл отложил рядом"); }
+        async void LostToast(string what) { await Task.WhenAny(greetedTask.Task, Task.Delay(8000)); await Task.Delay(1500); if (!IsDisposed) Toast("Файл испортился (" + what + "). TenseiM взял запасную копию, если она была, а сам файл отложил рядом"); }
         bool held; Tab waitOpen;
         async void Unhold(int ms)
         {
@@ -598,7 +625,7 @@ namespace TenseiM
             c.NavigationStarting += (s, a) => { t.Loading = true; if (t.Private && privBlock != null) { var set = PrivBlocks(t, c, Bool(settings, "shield", true) && !Spared(Host(a.Uri))); } Dirty(); };
             // Пока сайт не нарисовался, вместо белого листа виден цвет темы. Страницам без своего фона белый вернём, когда они загрузятся.
             v.DefaultBackgroundColor = BackColor;
-            c.ContentLoading += (s, a) => { v.DefaultBackgroundColor = BackColor; t.Paint++; if (!t.Dock) Reveal(t); };
+            c.ContentLoading += (s, a) => { Program.Mark("siteContent"); v.DefaultBackgroundColor = BackColor; t.Paint++; if (!t.Dock) Reveal(t); };
             c.DOMContentLoaded += (s, a) => Painted(t, c);
             c.SourceChanged += (s, a) => { if (c.Source != "about:blank" || t.Url == "" || t.Popup) t.Url = c.Source; t.Fav = FavFor(t.Url); Dirty(); };
             c.HistoryChanged += (s, a) => Dirty();
@@ -704,6 +731,7 @@ namespace TenseiM
         {
             if (t.Ready) return;
             t.Ready = true;
+            Program.Mark("siteShown");
             if (OnView(t)) LayoutAll();
             if (t == active && t.View != null) Focus(t.View);
             if (t.Dock) PostDock();
@@ -975,7 +1003,7 @@ namespace TenseiM
                 {
                     case "ready": Boot(); break;
                     case "sys": SendSys(); break;
-                    case "greeted": greetedTask.TrySetResult(true); Unhold(0); break;
+                    case "greeted": Program.Mark("greeted"); greetedTask.TrySetResult(true); Unhold(0); break;
                     case "updCheck": CheckUpdate(false); break;
                     case "updGo": InstallUpdate(); break;
                     case "updRestart": if (installed) RestartNew(); break;
@@ -1552,7 +1580,7 @@ namespace TenseiM
         void Fault(string s)
         {
             s = Regex.Replace(s ?? "", @"[a-z][a-z0-9+.-]*://\S+", "[адрес]", RegexOptions.IgnoreCase); s = Regex.Replace(s, @"[^\s@]+@[^\s@]+", "[почта]"); s = Regex.Replace(s, @"(?:[A-Za-z]:|\\)\\[^""«»\r\n]*", "[путь]"); s = Regex.Replace(s, @"\b(?:[\w-]+\.)+[a-zа-я]{2,}\b", "[имя]", RegexOptions.IgnoreCase);
-            faults.Add(DateTime.Now.ToString("HH:mm:ss ") + (s.Length > 200 ? s.Substring(0, 200) : s)); if (faults.Count > 30) faults.RemoveAt(0);
+            lock (faults) { faults.Add(DateTime.Now.ToString("HH:mm:ss ") + (s.Length > 200 ? s.Substring(0, 200) : s)); if (faults.Count > 30) faults.RemoveAt(0); }
         }
         async void Report()
         {

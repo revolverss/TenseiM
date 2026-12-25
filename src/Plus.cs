@@ -35,7 +35,7 @@ namespace TenseiM
             v.Bounds = ClientRectangle;
             v.BringToFront();
             CoreWebView2ControllerOptions own = env.CreateCoreWebView2ControllerOptions(); own.ProfileName = "ui"; // свой профиль: расширения, которые ставит человек, в интерфейс не попадают
-            await v.EnsureCoreWebView2Async(env, own);
+            await v.EnsureCoreWebView2Async(env, own); Program.Mark("uiCore");
             CoreWebView2 c = v.CoreWebView2;
             // Интерфейс лежит на этом же компьютере и другие адреса не открывает. Проверка его «репутации» задерживала запуск на секунду. На сайтах во вкладках она включена.
             c.Settings.IsReputationCheckingRequired = false;
@@ -54,7 +54,7 @@ namespace TenseiM
             c.NavigationStarting += (s, a) => { if (!a.Uri.StartsWith(UiHome) && !lostNavigation) a.Cancel = true; };
             c.NewWindowRequested += (s, a) => { a.Handled = true; };
             c.WebMessageReceived += OnUi;
-            c.ContentLoading += (s, a) => { if (c.Source.StartsWith(UiHome)) uiLoaded = true; };
+            c.ContentLoading += (s, a) => { if (c.Source.StartsWith(UiHome)) uiLoaded = true; Program.Mark("uiContent"); };
             c.NavigationCompleted += (s, a) => { if (!a.IsSuccess && !uiAlive && v == ui) BeginInvoke((Action)(() => OpenUi())); };
             c.ProcessFailed += (s, a) =>
             {
@@ -65,9 +65,11 @@ namespace TenseiM
             v.KeyDown += OnKeys;
             ApplyProfile(c.Profile);
             // Настройки приходят вместе со страницей: первый же кадр уже приветствие, а не пустой браузер.
-            hello = uiReady ? null : await c.AddScriptToExecuteOnDocumentCreatedAsync("window.BOOT=" + js.Serialize(InitData(startUrl == null)) + ";document.documentElement&&(document.documentElement.style.background=BOOT.settings.boot||BOOT.settings.base||\"#120f17\")");
+            ReadRest(); if (!uiReady && (bootData == null || bootMax != (WindowState == FormWindowState.Maximized))) bootData = js.Serialize(InitData(startUrl == null));
+            hello = uiReady ? null : await c.AddScriptToExecuteOnDocumentCreatedAsync("window.BOOT=" + bootData + ";document.documentElement&&(document.documentElement.style.background=BOOT.settings.boot||BOOT.settings.base||\"#120f17\")"); bootData = null;
             OpenUi();
             WatchUi();
+            if (!uiReady) try { var early1 = Keep(); } catch { } // страница для расширений нужна блокировщику: готовим её, пока интерфейс загружается
         }
 
         bool lostNavigation; // только в проверочной сборке: первая загрузка интерфейса «теряется»

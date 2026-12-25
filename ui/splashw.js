@@ -61,7 +61,7 @@ function world(rad, zoom) {
 }
 function ink(t, now) {
   const start = -96 * Math.PI / 180, sweep = io(seg(t, .3, 1)) * 352 * Math.PI / 180, bloom = out(seg(t, .85, 1.35)), ready = 1.45;
-  if (!stage && t > .9) { stage = 1; say({ m: 'open' }); }
+  if (!stage && t > .05) { stage = 1; say({ m: 'open' }); } // сайт грузится, пока идёт приветствие
   if (!cutAt && (t > ready + o.hold || skip)) cutAt = now;
   const e = cutAt ? io(clamp((now - cutAt) / 620 * o.speed)) : 0, far = Math.hypot(W / 2, Math.max(cy, H - cy)) + 20;
   c.fillStyle = o.bg; c.fillRect(0, 0, W, H);
@@ -91,7 +91,7 @@ function scene(x, t) {
   const w = c; c = x; reveal(wordS[0], cx, by + 34 * D, out(seg(t, .8, 1.15))); reveal(wordS[1], cx, by + 34 * D + wordS[0].height * .95, out(seg(t, .95, 1.3))); c = w;
 }
 function game(t, now) {
-  if (!stage && t > .9) { stage = 1; say({ m: 'open' }); }
+  if (!stage && t > .05) { stage = 1; say({ m: 'open' }); } // сайт грузится, пока идёт приветствие
   if (!cutAt && (t > 1.35 + o.hold || skip)) { cutAt = now; let x; [snap, x] = sheet(W, H); scene(x, 9); }
   if (!cutAt) { scene(c, t); return true; }
   const k = (now - cutAt) / 1000 * o.speed, line = seg(k, 0, .13), go = io(seg(k, .1, .62)), top = W * .62, bot = W * .38; c.clearRect(0, 0, W, H);
