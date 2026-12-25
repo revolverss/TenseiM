@@ -33,7 +33,7 @@ function playSplash(away) {
     w.onmessage = ({ data }) => { if (data.m === 'first') { greetStart.first = performance.now(); requestAnimationFrame(() => { box.style.background = 'none'; }); } else if (data.m === 'open') greeted(); else if (data.m === 'end') { splashStat = data; end(); } };
     const off = cv.transferControlToOffscreen(), id = picId();
     w.postMessage({ canvas: off, dpr: D, game: g, bg: bootColor(), c1: p.c[0], c2: p.c[1], accent: p.dark ? p.accent : p.c[0], font: FONTS[S.font][1] + ', "Segoe UI", sans-serif', wall: new URL(picUrl(id), location.href).href, dim: S.dim / 100, glyphs, logoW: x - 12, speed: S.splashSpeed / 100, hold: S.splashHold / 1000,
-      words: [helloText(), (g ? 'Жизнь № ' : 'Перерождение № ') + S.lives + (a ? (g ? ' · тебя не было ' : ' · мир ждал тебя ') + a : '')] }, [off]);
+      rune: runeNow(), words: [helloText(), (g ? 'Жизнь № ' : 'Перерождение № ') + S.lives + (S.rune === 'off' ? '' : ' · ' + RANKS[rankNow()][1].toLowerCase()) + (a ? (g ? ' · тебя не было ' : ' · мир ждал тебя ') + a : '')] }, [off]);
   });
 }
 const splashSect = () => [sub('Приветствие', 'spark'), seg('splash', 'Показывать приветствие', 'У обычного режима и у Game рисунок свой. Пропустить можно любой клавишей или щелчком.', { on: 'Каждый раз', day: 'Раз в день', off: 'Выключено' }),

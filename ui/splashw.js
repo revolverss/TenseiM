@@ -51,7 +51,7 @@ function prepInk() {
   }
   [soul, x] = sheet(R * .5, R * .5); const g = x.createRadialGradient(R * .25, R * .25, 0, R * .25, R * .25, R * .25); g.addColorStop(0, '#fff'); g.addColorStop(.22, '#fff'); g.addColorStop(.4, tint(o.c1, .55)); g.addColorStop(1, tint(o.c1, 0)); x.fillStyle = g; x.fillRect(0, 0, R, R);
   dots = Array.from({ length: 16 }, () => ({ a: (244 + rnd() * 42) * Math.PI / 180, r: 1.1 + rnd() * .32, s: R * (.006 + rnd() * .018), d: rnd() * .18 }));
-  logoS = makeLogo(210 * D, 5); wordS = [makeWord(o.words[0], 25, 600, 1), makeWord(o.words[1], 14, 400, .8)];
+  prepRune(R * 1.46); logoS = makeLogo(210 * D, 5); wordS = [makeWord(o.words[0], 25, 600, 1), makeWord(o.words[1], 14, 400, .8)];
 }
 function world(rad, zoom) {
   if (rad < 1) return; c.save(); c.beginPath(); c.arc(cx, cy, rad, 0, TAU); c.clip();
@@ -65,6 +65,7 @@ function ink(t, now) {
   if (!cutAt && (t > ready + o.hold || skip)) cutAt = now;
   const e = cutAt ? io(clamp((now - cutAt) / 620 * o.speed)) : 0, far = Math.hypot(W / 2, Math.max(cy, H - cy)) + 20;
   c.fillStyle = o.bg; c.fillRect(0, 0, W, H);
+  if (e < .5) rune(t, out(seg(t, .55, 1.25)) * (1 - e * 2), 1 + e * 2, cy + R * 1.02, cy + R * 1.3);
   world(R * .985 * bloom + (far - R * .985 * bloom) * e, 1.16 - .1 * out(seg(t, .85, 2.2)) - .06 * e);
   const fade = 1 - clamp(e * 2.2), z = 1 + e * 2.6;
   if (sweep > 0 && fade > 0) { c.save(); c.globalAlpha = fade; c.translate(cx, cy); c.scale(z, z); if (sweep < 6.1) { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R * 1.4, start - .12, start + sweep); c.clip(); } c.drawImage(ring, -ring.width / 2, -ring.height / 2); c.restore(); }
@@ -80,10 +81,10 @@ let back0, sl;
 function prepGame() {
   cx = W / 2; cy = H * .45; let x; [back0, x] = sheet(W, H); x.fillStyle = o.bg; x.fillRect(0, 0, W, H); x.strokeStyle = 'rgba(255,255,255,.03)'; x.lineWidth = 2 * D; x.beginPath(); for (let i = -H; i < W + H; i += 9 * D) { x.moveTo(i, 0); x.lineTo(i - H * .53, H); } x.stroke();
   const g = x.createRadialGradient(cx, cy, 0, cx, cy, W * .45); g.addColorStop(0, tint(o.c1, .2)); g.addColorStop(1, tint(o.c1, 0)); x.fillStyle = g; x.fillRect(0, 0, W, H);
-  logoS = makeLogo(Math.min(470 * D, W * .6), 5.6); wordS = [makeWord(o.words[0].toUpperCase(), 24, 700, 1), makeWord(o.words[1], 14, 400, .8)]; sl = [3, 1, 5, 0, 6, 2, 4];
+  prepRune(Math.min(H * .4, W * .34)); logoS = makeLogo(Math.min(470 * D, W * .6), 5.6); wordS = [makeWord(o.words[0].toUpperCase(), 24, 700, 1), makeWord(o.words[1], 14, 400, .8)]; sl = [3, 1, 5, 0, 6, 2, 4];
 }
 function scene(x, t) {
-  x.drawImage(back0, 0, 0); const lw = logoS.width, lh = logoS.height, lx = cx - lw / 2, ly = cy - lh, n = 7, lean = lh * .55;
+  x.drawImage(back0, 0, 0); { const w = c; c = x; rune(Math.min(t, 3), .42 * out(seg(t, .2, .9)), 1); c = w; } const lw = logoS.width, lh = logoS.height, lx = cx - lw / 2, ly = cy - lh, n = 7, lean = lh * .55;
   for (let i = 0; i < n; i++) { const k = back(seg(t, .08 + sl[i] * .05, .5 + sl[i] * .05)); if (t < .08 + sl[i] * .05) continue; const up = i % 2 ? 1 : -1, d = (1 - k) * H * .6 * up, a = lx + (lw + lean) * i / n, b = lx + (lw + lean) * (i + 1) / n + .6; x.save(); x.translate(-d * .15, d); x.beginPath(); x.moveTo(a, ly); x.lineTo(b, ly); x.lineTo(b - lean, ly + lh); x.lineTo(a - lean, ly + lh); x.clip(); x.drawImage(logoS, lx, ly); x.restore(); }
   const q = seg(t, .5, .85); if (q > 0) { const p = back(q), m = 46 * D + (1 - p) * W * .3, L = 34 * D, X = [lx - m, lx + lw + m], Y = [ly - m * .7, ly + lh + 150 * D + m * .5]; x.lineWidth = 4 * D; x.globalAlpha = q; for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { x.strokeStyle = (i ^ j) ? o.c2 : o.c1; x.beginPath(); x.moveTo(X[i] + (i ? -L : L), Y[j]); x.lineTo(X[i], Y[j]); x.lineTo(X[i], Y[j] + (j ? -L : L)); x.stroke(); } x.globalAlpha = 1; }
   const bw = lw / 28, by = ly + lh + 22 * D, on = Math.floor(28 * out(seg(t, .55, 1.15))); for (let i = 0; i < 28; i++) { x.fillStyle = i < on ? (i < 14 ? o.c1 : o.c2) : 'rgba(255,255,255,.09)'; const px = lx + i * bw; x.beginPath(); x.moveTo(px + 6 * D, by); x.lineTo(px + bw + 2 * D, by); x.lineTo(px + bw - 4 * D, by + 12 * D); x.lineTo(px, by + 12 * D); x.fill(); }
@@ -97,4 +98,31 @@ function game(t, now) {
   for (const s of [-1, 1]) { c.save(); c.translate(s * W * .68 * go, -s * H * .13 * go); c.beginPath(); if (s < 0) { c.moveTo(-9, 0); c.lineTo(top, 0); c.lineTo(bot, H); c.lineTo(-9, H); } else { c.moveTo(top, 0); c.lineTo(W + 9, 0); c.lineTo(W + 9, H); c.lineTo(bot, H); } c.clip(); c.drawImage(snap, 0, 0); c.restore(); }
   if (k < .32) { c.globalAlpha = 1 - seg(k, .13, .32); c.strokeStyle = '#fff'; c.lineWidth = 5 * D; c.beginPath(); c.moveTo(top, 0); c.lineTo(top + (bot - top) * line, H * line); c.stroke(); c.globalAlpha = 1; }
   return go < 1;
+}
+
+// ---------- магический круг: растёт вместе с рангом ----------
+let rune1 = null, rune2 = null, runeR = 0, bits = [];
+const RUNES = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
+function prepRune(rad) {
+  const r = o.rune || 0; rune1 = null; bits = []; if (!r) return; runeR = rad; const z = rad * 2 + 12 * D, n = [3, 4, 6, 8, 8, 10, 12][r]; let x;
+  const mid = () => { x.translate(z / 2, z / 2); x.lineCap = x.lineJoin = 'round'; }, circle = (q, w, col) => { x.lineWidth = w * D; x.strokeStyle = col; x.beginPath(); x.arc(0, 0, rad * q, 0, TAU); x.stroke(); };
+  const star = (cnt, q, step, turn, w, col) => { x.lineWidth = w * D; x.strokeStyle = col; for (let s = 0; s < (cnt % step ? 1 : step); s++) { x.beginPath(); const m = cnt % step ? cnt : cnt / step; for (let i = 0; i <= m; i++) { const a = ((s + i * step) / cnt + turn) * TAU; x.lineTo(rad * q * Math.cos(a), rad * q * Math.sin(a)); } x.stroke(); } };
+  [rune1, x] = sheet(z, z); mid(); circle(1, 2, tint(o.c1, .9)); circle(.955, 1, tint(o.c1, .5));
+  if (r > 1) { circle(.8, 1.2, tint(o.c1, .7)); x.fillStyle = tint(o.c1, .85); x.font = `${rad * .1}px "Segoe UI Historic", "Segoe UI Symbol", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; for (let i = 0; i < 24; i++) { x.save(); x.rotate(i / 24 * TAU); x.fillText(RUNES[i], 0, -rad * .877); x.restore(); } }
+  [rune2, x] = sheet(z, z); mid(); const q = r > 1 ? .79 : .94; star(n, q, r > 2 ? 3 : r > 1 ? 2 : 1, 0, 1.6, tint(o.c2, .95)); star(n, q, 1, .5 / n, 1, tint(o.c1, .5)); if (r > 3) circle(.68, 1.4, tint(o.c2, .8)); if (r > 4) star(12, .68, 5, 0, 1, tint(o.c1, .45));
+  x.fillStyle = o.c1; for (let i = 0; i < n; i++) { x.beginPath(); x.arc(rad * q * Math.cos(i / n * TAU), rad * q * Math.sin(i / n * TAU), 3.4 * D, 0, TAU); x.fill(); }
+  if (r > 2) { let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647; bits = Array.from({ length: r === 6 ? 90 : 60 }, () => ({ x: (rnd() - .5) * 3.4, y: rnd(), v: .6 + rnd() * .8, s: .5 + rnd(), p: rnd() * TAU })); }
+}
+function rune(t, a, zoom, fadeA, fadeB) {
+  if (!rune1 || a <= 0) return; const r = o.rune, s = rune1.width; c.save(); c.translate(cx, cy); c.scale(zoom, zoom); c.globalAlpha = a; c.save(); c.rotate(t * .22); c.drawImage(rune1, -s / 2, -s / 2); c.restore(); c.save(); c.rotate(-t * .34); c.drawImage(rune2, -s / 2, -s / 2); c.restore();
+  const k = Math.max(0, t - .7), H1 = runeR * 2.5; // вода падает, снег кружится, искры летят вверх, звёзды мерцают
+  for (const b of bits) {
+    const p = (b.y + (r === 6 ? 0 : k * b.v * [.9, .28, .42][r - 3])) % 1, vis = Math.sin(Math.min(1, p) * Math.PI), y = (r === 5 ? .5 - p : p - .5) * H1; let x = b.x * runeR * .62;
+    if (r === 3) { c.strokeStyle = tint('#a8dcff', .75); c.globalAlpha = a * vis; c.lineWidth = 1.5 * D * b.s; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 2 * D, y + 20 * D * b.s); c.stroke(); continue; }
+    if (r === 4) x += Math.sin(k * 1.6 + b.p) * 18 * D; if (r === 5) x += Math.sin(k * 4 + b.p) * 9 * D;
+    c.globalAlpha = a * (r === 6 ? .25 + .75 * Math.abs(Math.sin(k * 1.8 * b.v + b.p)) : vis); c.fillStyle = r === 4 ? '#e6f6ff' : r === 5 ? (b.s > 1 ? '#ffd27a' : '#ff8a4a') : '#ffffff'; const w = (r === 6 ? 1.7 : 2.3) * D * b.s; c.beginPath();
+    if (r === 6) { const yy = (b.y - .5) * H1; c.moveTo(x, yy - w * 3); c.quadraticCurveTo(x, yy, x + w * 3, yy); c.quadraticCurveTo(x, yy, x, yy + w * 3); c.quadraticCurveTo(x, yy, x - w * 3, yy); c.quadraticCurveTo(x, yy, x, yy - w * 3); } else c.arc(x, y, w, 0, TAU); c.fill();
+  }
+  c.restore(); c.globalAlpha = 1;
+  if (fadeA) { const g = c.createLinearGradient(0, fadeA, 0, fadeB); g.addColorStop(0, tint(o.bg, 0)); g.addColorStop(1, o.bg); c.fillStyle = g; c.fillRect(0, fadeA, W, H - fadeA); } // под надписью круг растворяется, чтобы её было легко читать
 }

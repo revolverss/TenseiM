@@ -6086,3 +6086,559 @@ Ads, tracking, passwords and cleanup. Everything about your data.
 Версия, обновления и поддержка.
 Версія, оновлення та підтримка.
 Version, updates and support.
+
+Круг перерождений
+Коло перероджень
+Circle of rebirth
+
+Начальный ранг
+Початковий ранг
+Beginner rank
+
+Печать мага
+Печатка мага
+A mage's seal
+
+Средний ранг
+Середній ранг
+Intermediate rank
+
+Круг магии в приветствии
+Коло магії у привітанні
+A magic circle in the greeting
+
+Круг
+Коло
+Circle
+
+Продвинутый ранг
+Просунутий ранг
+Advanced rank
+
+Руны вокруг круга
+Руни навколо кола
+Runes around the circle
+
+Руны
+Руни
+Runes
+
+Святой ранг
+Святий ранг
+Saint rank
+
+Магия воды: ливень
+Магія води: злива
+Water magic: downpour
+
+Ливень
+Злива
+Downpour
+
+Королевский ранг
+Королівський ранг
+King rank
+
+Магия льда: метель
+Магія льоду: хуртовина
+Ice magic: blizzard
+
+Метель
+Хуртовина
+Blizzard
+
+Императорский ранг
+Імператорський ранг
+Emperor rank
+
+Магия огня: искры
+Магія вогню: іскри
+Fire magic: sparks
+
+Искры
+Іскри
+Sparks
+
+Божественный ранг
+Божественний ранг
+God rank
+
+Звёздное небо
+Зоряне небо
+Starry sky
+
+Звёзды
+Зорі
+Stars
+
+Последние закрытые вкладки
+Останні закриті вкладки
+Recently closed tabs
+
+Переродить
+Переродити
+Bring back
+
+Предыдущая
+Попередня
+Previous
+
+Следующая
+Наступна
+Next
+
+Помнить закрытые вкладки
+Пам'ятати закриті вкладки
+Remember closed tabs
+
+Найти закрытую вкладку
+Знайти закриту вкладку
+Find a closed tab
+
+Переродить: 
+Переродити: 
+Bring back: 
+
+Убрать из круга
+Прибрати з кола
+Remove from the circle
+
+Круг пока пуст
+Коло поки порожнє
+The circle is empty for now
+
+Закрой любую вкладку, и она появится здесь. Вернуть можно и через неделю, на то же место страницы.
+Закрий будь-яку вкладку, і вона з'явиться тут. Повернути можна й через тиждень, на те саме місце сторінки.
+Close any tab and it shows up here. You can bring it back even a week later, at the same spot on the page.
+
+Сейчас браузер забывает закрытые вкладки, когда его закрываешь. Включить память можно в настройках.
+Зараз браузер забуває закриті вкладки, коли його закриваєш. Увімкнути пам'ять можна в налаштуваннях.
+Right now the browser forgets closed tabs when you quit. You can turn the memory on in settings.
+
+Закрытые вкладки не пропадают. Нажми, и страница откроется там, где ты остановился.
+Закриті вкладки не зникають. Натисни, і сторінка відкриється там, де ти зупинився.
+Closed tabs aren't lost. Click one and the page opens right where you left off.
+
+Серия {0} досмотрена
+Серію {0} додивлено
+Episode {0} finished
+
+Серия {0} · {1}
+Серія {0} · {1}
+Episode {0} · {1}
+
+Остановка на {0}
+Зупинка на {0}
+Stopped at {0}
+
+Продолжить просмотр
+Продовжити перегляд
+Continue watching
+
+Дальше
+Далі
+Up next
+
+Следующий: {0}. 
+Наступний: {0}. 
+Next: {0}. 
+
+Осталось: 
+Залишилося: 
+Left: 
+
+запуск
+запуск
+start
+
+запуска
+запуски
+starts
+
+запусков
+запусків
+starts
+
+Выше уже некуда. Ты достиг вершины магии.
+Вище вже нікуди. Ти досягнув вершини магії.
+There's nothing above this. You've reached the peak of magic.
+
+Магия при запуске
+Магія під час запуску
+Startup magic
+
+Новый ранг открывает новую магию. Всё прежнее остаётся, а круг можно убрать совсем.
+Новий ранг відкриває нову магію. Усе попереднє залишається, а коло можна прибрати зовсім.
+A new rank unlocks new magic. Everything you had stays, and you can remove the circle altogether.
+
+Самая сильная
+Найсильніша
+Strongest
+
+Без круга
+Без кола
+No circle
+
+Все ранги
+Усі ранги
+All ranks
+
+С запуска № 
+Із запуску № 
+From start no. 
+
+Твой ранг
+Твій ранг
+Your rank
+
+Открыто
+Відкрито
+Unlocked
+
+Ранг
+Ранг
+Rank
+
+Теперь в браузере есть ранги. Твой: 
+Тепер у браузері є ранги. Твій: 
+The browser has ranks now. Yours: 
+
+Новый ранг: 
+Новий ранг: 
+New rank: 
+
+Они лежат на странице «Круг перерождений», даже если закрыть браузер. Приватные туда не попадают.
+Вони лежать на сторінці «Коло перероджень», навіть якщо закрити браузер. Приватні туди не потрапляють.
+They stay on the “Circle of rebirth” page even after you quit the browser. Private tabs never go there.
+
+Сколько помнить
+Скільки пам'ятати
+Keep them for
+
+Неделю
+Тиждень
+A week
+
+Месяц
+Місяць
+A month
+
+3 месяца
+3 місяці
+3 months
+
+Картинки страниц
+Картинки сторінок
+Page pictures
+
+Хранятся только на этом компьютере. Страницы с полем для пароля или карты не снимаются.
+Зберігаються лише на цьому комп'ютері. Сторінки з полем для пароля чи картки не знімаються.
+Kept on this computer only. Pages with a password or card field are never captured.
+
+Открыть круг
+Відкрити коло
+Open the circle
+
+Аниме и сериалы
+Аніме та серіали
+Anime and shows
+
+Продолжить серию
+Продовжити серію
+Continue the episode
+
+Браузер запомнит серию и минуту, а на главном экране появится карточка. Плееры на сайтах разные, поэтому где-то может не сработать. Приватные вкладки не запоминаются.
+Браузер запам'ятає серію та хвилину, а на головному екрані з'явиться картка. Плеєри на сайтах різні, тому десь може не спрацювати. Приватні вкладки не запам'ятовуються.
+The browser remembers the episode and the minute, and a card appears on the home screen. Sites use different players, so it may not work everywhere. Private tabs aren't remembered.
+
+закрытые вкладки вернуть
+закриті вкладки повернути
+closed tabs restore reopen
+
+перерождение магия
+переродження магія
+rebirth magic
+
+Чем чаще открываешь TenseiM, тем выше ранг и сильнее магия в приветствии.
+Що частіше відкриваєш TenseiM, то вищий ранг і сильніша магія у привітанні.
+The more often you open TenseiM, the higher your rank and the stronger the greeting magic.
+
+перерождение приветствие магия круг
+переродження привітання магія коло
+rebirth greeting magic circle
+
+Гайд поверх игры
+Гайд поверх гри
+Guide over the game
+
+Вернуть удалённое нельзя. Вместе с историей пропадут список загрузок, круг перерождений и карточки серий, но сами файлы останутся. Если очистить cookie, на сайтах придётся войти заново. 
+Повернути видалене не можна. Разом з історією зникнуть список завантажень, коло перероджень і картки серій, але самі файли залишаться. Якщо очистити cookie, на сайтах доведеться увійти знову. 
+You can't undo this. Clearing history also removes the downloads list, the circle of rebirth and the episode cards, but the files themselves stay. If you clear cookies, you'll have to sign in to sites again. 
+
+Темы, вид, поисковик, запуск, экономия памяти и приватность станут как в первый день. Закладки, история, пароли, твои сайты, миры, заметка и боковые приложения никуда не денутся.
+Теми, вигляд, пошуковик, запуск, економія пам'яті та приватність стануть як першого дня. Закладки, історія, паролі, твої сайти, світи, нотатка й бічні застосунки нікуди не подінуться.
+Themes, look, search engine, startup, memory saving and privacy go back to day one. Bookmarks, history, passwords, your sites, worlds, the note and side apps stay where they are.
+
+Учёба
+Навчання
+Study
+
+Больше двенадцати миров не поместится
+Більше дванадцяти світів не поміститься
+Twelve worlds is the limit
+
+Мир удалён, а его вкладки лежат в круге перерождений
+Світ видалено, а його вкладки лежать у колі перероджень
+World deleted. Its tabs are in the circle of rebirth
+
+Миры
+Світи
+Worlds
+
+Мир: 
+Світ: 
+World: 
+
+Ты здесь
+Ти тут
+You're here
+
+У каждого мира свои вкладки, тема и обои.
+У кожного світу свої вкладки, тема та шпалери.
+Each world has its own tabs, theme and wallpaper.
+
+Новый мир с этой темой
+Новий світ із цією темою
+New world with this theme
+
+Мир 
+Світ 
+World 
+
+Настроить миры
+Налаштувати світи
+Set up worlds
+
+Твои миры
+Твої світи
+Your worlds
+
+Название мира
+Назва світу
+World name
+
+Значок мира
+Значок світу
+World icon
+
+Перейти
+Перейти
+Go there
+
+Новый мир
+Новий світ
+New world
+
+Готовые
+Готові
+Ready-made
+
+Тему и значок потом можно поменять.
+Тему й значок потім можна змінити.
+You can change the theme and icon later.
+
+Все готовые уже добавлены.
+Усі готові вже додано.
+You've added them all.
+
+Начнётся с той темы, которая стоит сейчас.
+Почнеться з тієї теми, яка стоїть зараз.
+Starts with the theme you have now.
+
+Как это работает
+Як це працює
+How it works
+
+Оформление запоминается само
+Вигляд запам'ятовується сам
+The look is remembered for you
+
+Поменяй тему или обои внутри мира, и они останутся только в нём.
+Зміни тему чи шпалери всередині світу, і вони залишаться тільки в ньому.
+Change the theme or wallpaper inside a world and it stays in that world only.
+
+Вкладки не теряются
+Вкладки не губляться
+Tabs don't get lost
+
+Вкладки другого мира ждут и не занимают память. Музыка и приватные вкладки переходят вместе с тобой.
+Вкладки іншого світу чекають і не займають пам'ять. Музика та приватні вкладки переходять разом із тобою.
+Tabs of the other world wait without using memory. Music and private tabs come along with you.
+
+Кнопка миров вверху
+Кнопка світів угорі
+Worlds button at the top
+
+Код не подошёл. Проверь, что он скопирован целиком
+Код не підійшов. Перевір, чи скопійовано його повністю
+That code didn't work. Check that you copied all of it
+
+Оформление поменялось
+Вигляд змінився
+The look has changed
+
+Вернуть как было
+Повернути як було
+Put it back
+
+Код темы
+Код теми
+Theme code
+
+Поделиться своим видом
+Поділитися своїм виглядом
+Share your look
+
+Тема, цвета, формы, обводка и виджеты одной строкой. Отправь её другу. Своя картинка на обоях в код не войдёт.
+Тема, кольори, форми, обведення та віджети одним рядком. Надішли його другові. Власна картинка на шпалерах до коду не потрапить.
+Theme, colors, shapes, outline and widgets in one line. Send it to a friend. Your own wallpaper picture isn't included.
+
+Скопировать код
+Скопіювати код
+Copy code
+
+Код скопирован. Отправь его другу
+Код скопійовано. Надішли його другові
+Code copied. Send it to a friend
+
+Поставить чужой
+Поставити чужий
+Use someone else's
+
+Вставь код. Закладки, сайты и всё остальное не изменится.
+Встав код. Закладки, сайти й усе інше не зміниться.
+Paste a code. Bookmarks, sites and everything else stay the same.
+
+Поставить
+Поставити
+Apply
+
+Вернуть, как было до кода
+Повернути, як було до коду
+Go back to how it was before the code
+
+Гайд открыт поверх окон. Спрятать и вернуть: 
+Гайд відкрито поверх вікон. Сховати й повернути: 
+The guide is on top of your windows. Hide and show it with 
+
+Сайт в маленьком окне
+Сайт у маленькому вікні
+A site in a small window
+
+Открой сайт или видео и нажми «Гайд поверх игры» в меню. Окно ляжет поверх всего, его можно двигать, растягивать и делать прозрачнее. Игре нужен режим «в окне без рамки»: в настоящем полноэкранном окно может быть не видно.
+Відкрий сайт або відео й натисни «Гайд поверх гри» в меню. Вікно ляже поверх усього, його можна рухати, розтягувати й робити прозорішим. Грі потрібен режим «у вікні без рамки»: у справжньому повноекранному вікна може бути не видно.
+Open a site or a video and choose “Guide over the game” in the menu. The window sits on top of everything; you can move it, resize it and make it more see-through. Run the game in borderless windowed mode: in true fullscreen the window may not show.
+
+Спрятать
+Сховати
+Hide
+
+Клавиша гайда
+Клавіша гайда
+Guide key
+
+Прячет и возвращает окно прямо в игре. Работает, только пока гайд открыт.
+Ховає й повертає вікно просто в грі. Працює, лише поки гайд відкритий.
+Hides and shows the window right in the game. Works only while the guide is open.
+
+Плеер Crowtone
+Плеєр Crowtone
+Crowtone player
+
+Показывать, что играет
+Показувати, що грає
+Show what's playing
+
+Обложка, название и кнопки прямо под вкладками. Появляются, когда в Crowtone включена музыка.
+Обкладинка, назва та кнопки просто під вкладками. З'являються, коли в Crowtone увімкнено музику.
+Cover, title and buttons right below your tabs. They appear when Crowtone is playing.
+
+Цвета под трек
+Кольори під трек
+Colors from the track
+
+Панели и кнопки браузера берут цвета с обложки. Когда музыка кончится, вернутся цвета темы.
+Панелі та кнопки браузера беруть кольори з обкладинки. Коли музика закінчиться, повернуться кольори теми.
+Panels and buttons take their colors from the cover. When the music ends, your theme colors come back.
+
+Предыдущий трек
+Попередній трек
+Previous track
+
+Играть
+Грати
+Play
+
+Следующий трек
+Наступний трек
+Next track
+
+сменить мир вкладки игры учёба аниме
+змінити світ вкладки ігри навчання аніме
+switch world tabs games study anime
+
+оверлей окно поверх игры
+оверлей вікно поверх гри
+overlay window on top of the game
+
+Скопировать код темы
+Скопіювати код теми
+Copy theme code
+
+поделиться оформление
+поділитися вигляд
+share look
+
+Одна кнопка меняет всё сразу: вкладки, тему и обои.
+Одна кнопка змінює все одразу: вкладки, тему та шпалери.
+One button changes everything at once: tabs, theme and wallpaper.
+
+пространства вкладки игры учёба аниме группы
+простори вкладки ігри навчання аніме групи
+spaces workspaces tabs games study anime groups
+
+ гайд оверлей crowtone музыка плеер серия аниме закрытые
+ гайд оверлей crowtone музика плеєр серія аніме закриті
+ guide overlay crowtone music player episode anime closed
+
+Продолжаем с 
+Продовжуємо з 
+Continuing from 
+
+Мышь проходит сквозь окно в игру. Вернуть: нажми клавишу гайда два раза
+Миша проходить крізь вікно у гру. Повернути: натисни клавішу гайда двічі
+The mouse goes through the window into the game. To undo, press the guide key twice
+
+Спрятать. Вернёт клавиша гайда
+Сховати. Поверне клавіша гайда
+Hide. The guide key brings it back
+
+Прозрачность
+Прозорість
+Transparency
+
+Приватную вкладку поверх игры не вынести
+Приватну вкладку поверх гри не винести
+A private tab can't go over the game
+
+Сначала открой сайт с гайдом
+Спочатку відкрий сайт із гайдом
+Open a site with a guide first
+
+Не удалось открыть гайд: 
+Не вдалося відкрити гайд: 
+Couldn't open the guide: 
+
+Клавиша гайда занята другой программой. Выбери другую в настройках.
+Клавіша гайда зайнята іншою програмою. Вибери іншу в налаштуваннях.
+Another program is using the guide key. Pick a different one in settings.

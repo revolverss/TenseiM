@@ -281,7 +281,7 @@ function tabMenu(id, x, y) {
     item('pin', t.pinned ? 'Открепить' : 'Закрепить', () => send('pin', { id })), item('copy', 'Дублировать', () => send('dup', { id })), T.pair?.on && mateOf(id) ? item('split', 'Оставить один сайт', () => send('split', { act: 'end' })) : id !== T.active && !internal(t) && !internal(cur()) ? item('split', 'Открыть рядом', () => send('split', { act: 'tab', id })) : null, !internal(t) && !S.sites.some(s => s.u === t.url) ? item('side', 'На боковую линию', () => { saveSites([...S.sites, { u: t.url, t: host(t.url) }]); if (S.tabsPos === 'top' && !S.rail) toggleSide(); }) : null,
     item(t.muted ? 'sound' : 'mute', t.muted ? 'Включить звук' : 'Выключить звук', () => send('mute', { id })),
     id !== T.active && !t.asleep && !internal(t) ? item('moon', 'Усыпить', () => send('sleep', { id })) : null, sep(),
-    item('reborn', 'Вернуть закрытую вкладку', () => send('reborn')), item('x', 'Закрыть остальные', () => send('closeOthers', { id })), item('x', 'Закрыть', () => send('close', { id }), 'Ctrl+W')].filter(Boolean));
+    !internal(t) && !t.priv ? item('book', 'Гайд поверх игры', () => send('guide', { act: 'open', url: t.url })) : null, item('reborn', 'Вернуть закрытую вкладку', () => send('reborn')), item('ring', 'Круг перерождений', () => send('open', { page: 'ring' })), item('x', 'Закрыть остальные', () => send('closeOthers', { id })), item('x', 'Закрыть', () => send('close', { id }), 'Ctrl+W')].filter(Boolean));
 }
 new ResizeObserver(() => { if (!drag) mark(); }).observe(tabsBox); // сменился масштаб или ширина окна: подсветка подстраивается под вкладку
 tabsBox.addEventListener('wheel', e => { if (S.tabsPos === 'top') tabsBox.scrollLeft += e.deltaY; }, { passive: true });
@@ -307,6 +307,7 @@ function drawStage() {
   else if (t.url === 'tensei:account') st.replaceChildren(syn.mailOn !== false ? accPage() : h('div', { class: 'page hero' }, h('div', { class: 'card acc' }, h('h1', {}, 'Вход по почте'), h('p', {}, 'Скоро будет. А синхронизация уже работает, по секретной фразе.'), btn('Профили и синхронизация', whoSet))));
   else if (t.url === 'tensei:downloads') { send('downloads'); drawDownloads(true); }
   else if (t.url === 'tensei:notes') { notesPage(); send('note', { act: 'list' }); }
+  else if (t.url === 'tensei:ring') { ringPage(); send('ring', { act: 'list' }); }
   else if (key === 'pair') st.replaceChildren(h('div', { class: 'pairbg' }));
   else if (key === 'web') st.replaceChildren(); // под сайтом ничего не рисуем и не крутим
   else st.replaceChildren(h('div', { class: 'wait' }, h('i'), host(t.url)));
@@ -319,7 +320,7 @@ const ON = {
     S = { ...DEF, ...old, v: 8 }; upgrade(old); if (!old.homeSite && !old.sites?.length) S.sites = DEF.sites; /* сайт AETHRON ставим один раз и только на пустую линию: убрали, значит не нужен */ if ((old.v || 1) < 8) { if (!S.memLimit || S.memLimit > 512) S.memLimit = 512; if (S.saver === 'off') S.saver = 'max'; } // один раз: с выключенной экономией браузер занимал больше 800 МБ
     if ((old.v || 1) < 6) { S.fx = true; S.memLimit = 512; } delete S.sleepMin; if ((old.v || 1) < 4) S.rail = true; if ((old.v || 1) < 3) { S.clock = 'none'; if (/^\s*tenseim\s*$/i.test(S.greet)) S.greet = ''; } // время теперь показывает виджет в углу
     S.custom = [...S.custom]; if (!FONTS[S.font]) S.font = DEF.font;
-    marks = m.bookmarks || []; if ((old.v || 1) < 7) pickTiles(); favs = new Set(m.favs); favSmall = new Set(m.favSmall); animePics = new Map(Object.entries(m.anime)); version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 8 || !old.homeSite) send('settings', { data: S }); animeAsk(picId()); greetStart(m.hello);
+    marks = m.bookmarks || []; if ((old.v || 1) < 7) pickTiles(); favs = new Set(m.favs); favSmall = new Set(m.favSmall); animePics = new Map(Object.entries(m.anime)); films = m.series || []; worldNow = m.world || 'main'; version = m.version; booted = true; ON.max({ on: m.max }); const base = old.base; apply(); if (base !== S.base || old.v !== 8 || !old.homeSite) send('settings', { data: S }); animeAsk(picId()); greetStart(m.hello);
   },
   tabs(m) { if (m.active !== T.active && document.activeElement === addr) addr.blur(); /* вкладка сменилась: недописанный адрес к ней не относится */ const moved = m.active !== T.active; T = m; drawTabs(); drawAddr(); drawStage(); if (moved && internal(cur())) { let n = 5; const step = () => --n ? requestAnimationFrame(step) : send('shown', { id: m.active }); step(); } /* два кадра рисуем, ещё два они идут до экрана */ hereSites(); drawShield(); splitDraw(); bPip.hidden = !cur()?.audio; }, shield(m) { shieldId = m.id; if (m.fresh) { again = '?1'; apply(); } if (S.shieldOff.length || m.fresh) shieldSend(); },
   bookmarks(m) { marks = m.list; drawAddr(); drawSites(); fillTiles(); if (cur()?.url === 'tensei:bookmarks') drawBookmarks(); },

@@ -372,6 +372,7 @@ namespace TenseiM
 #if TEST
             if (File.Exists(Path.Combine(dir, "game.on"))) { now = true; mon = Native.MonitorFromWindow(Handle, 2); }
 #endif
+            if (!now && gaming && GuideFront) return; // щёлкнули по гайду поверх игры: игра никуда не делась
             gameSeen = now ? gameSeen + 1 : 0;
             if (!now) { if (gaming) EndGame(); return; }
             if (gameSeen == 2 && !gaming)

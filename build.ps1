@@ -9,9 +9,11 @@ $cs = Join-Path $env:TEMP "tenseim-cs-$PID"; & "$r\lang\make.ps1" -Src "$r\src" 
 # Если браузер открыт, старый файл переименовываем: новая версия включится после перезапуска
 Get-ChildItem "$out\TenseiM.old*.exe" | Remove-Item -Force -ErrorAction SilentlyContinue
 if (Test-Path "$out\TenseiM.exe") { Move-Item "$out\TenseiM.exe" "$out\TenseiM.old$(Get-Random).exe" }
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 `
+$fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"; $md = "$env:WINDIR\System32\WinMetadata" # описания возможностей Windows: панель музыки
+& "$fw\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 `
     "/out:$out\TenseiM.exe" "/win32icon:$r\src\icon.ico" "/win32manifest:$r\src\app.manifest" `
     "/r:$r\lib\Microsoft.Web.WebView2.Core.dll" "/r:$r\lib\Microsoft.Web.WebView2.WinForms.dll" `
+    /r:System.Runtime.dll "/r:$fw\System.Runtime.InteropServices.WindowsRuntime.dll" "/r:$fw\System.Runtime.WindowsRuntime.dll" "/r:$md\Windows.Foundation.winmd" "/r:$md\Windows.Media.winmd" "/r:$md\Windows.Storage.winmd" `
     /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Security.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll (Get-ChildItem "$cs\*.cs" | ForEach-Object FullName)
 $bad = $LASTEXITCODE; Remove-Item -LiteralPath $cs -Recurse -Force; if ($bad) { throw 'Ошибка сборки' }
 

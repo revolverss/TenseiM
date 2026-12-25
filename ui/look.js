@@ -11,7 +11,8 @@ const DEF = {
   wid: 'slab', widPos: 'bl', wid2: 'none', wid2Pos: 'tr', widSize: 100, widSkin: 'plain', widColor: 'theme', widOwn: '#ffd36e', widFont: 'theme', widFx: 'roll', widLive: true, widSec: true, widDate: true, note: '', focusMin: 25, tiles: true, tileSize: 100, tileView: 'icon', tileName: 'site', tileLines: 1, tileTint: 'theme', tileOwn: '#3f86e0', tileHover: 'ring', tileIcon: 48, tileGap: 0, tileCols: 0, tileMax: 12, tileOften: false, tileAdd: true, tileHide: [], engine: 'google', startup: 'restore',
   saver: 'max', memLimit: 512, warm: true, shield: true, vpnBtn: true, httpsOnly: true, tracking: 'balanced', popups: true, popOk: [], askPw: true, fillPw: true, trOk: false, lang: LANG, autofill: true, scheme: 'dark', base: '#0d2031',
   wallCols: true, lineKind: 'auto', lineBy: {}, line: 'auto', lineAng: 118, lineStyle: 'flow', lineTime: 12, lineDir: 'cw', lineLen: 30, lineCount: 1, lineBase: 20, lineEco: false, lineEase: false, lineAll: true,
-  fTab: 'cut', fBtn: 'cut', fIcon: 'cut', fPanel: 'cut', nTab: 'auto', nBtn: 'auto', nIcon: 'auto', nPanel: 'auto', fTile: 'auto', nTile: 'auto', bk: 8, tabFill: false, splash: 'on', splashSpeed: 100, splashHold: 500, hello: '', lives: 0, seen: 0, updates: true, tray: true
+  fTab: 'cut', fBtn: 'cut', fIcon: 'cut', fPanel: 'cut', nTab: 'auto', nBtn: 'auto', nIcon: 'auto', nPanel: 'auto', fTile: 'auto', nTile: 'auto', bk: 8, tabFill: false, splash: 'on', splashSpeed: 100, splashHold: 500, hello: '', lives: 0, seen: 0, updates: true, tray: true,
+  ring: true, ringDays: 30, ringPics: true, series: true, rune: 'auto', rankSeen: -1, worlds: [], btnWorld: true, guideKey: 'ctrl', crow: true, crowCols: false, accentNow: ''
 };
 // id: название, три цвета, фон панелей, тёмные панели?, светлая карточка?, живые детали
 const THEMES = {
@@ -78,6 +79,8 @@ function palette() {
   const base = t ? t[4] : dark ? mix(c[2], '#07070b', g ? .88 : .55) : mix(c[0], '#ffffff', .75);
   return { c, dark, base, light: !g && (t ? !!t[6] : !S.customDark), accent: fit(S.accent || (g || dark ? c[0] : c[1]), base) };
 }
+// Тёмный текст для светлой темы. Если в своей теме и третий цвет светлый, затемняем, пока не станет легко читать
+const deep = (c, k, bg) => { const a = mix(c, '#000000', k), b = fit(a, bg); return a === b ? a : shade(b, -.14); };
 const inkVars = (v, ink) => { v('ink', `rgb(${ink})`); v('ink2', `rgba(${ink},.72)`); v('line', `rgba(${ink},.15)`); v('fill', `rgba(${ink},.08)`); v('fill2', `rgba(${ink},.16)`); };
 // Меняем только то, что действительно изменилось: каждая лишняя переменная заставляет браузер пересчитать весь интерфейс.
 const varSeen = new Map(), v = (k, x) => { x = String(x); if (varSeen.get(k) !== x) { varSeen.set(k, x); document.documentElement.style.setProperty('--' + k, x); } };
@@ -88,9 +91,9 @@ function apply() {
   cancelAnimationFrame(applyT); applyT = 0;
   const p = palette(), root = document.documentElement.style, b = document.body;
   p.c.forEach((x, i) => v('c' + (i + 1), x));
-  v('base', p.base); v('accent', p.accent); v('on', lum(p.accent) > .3 ? '#0c0c10' : '#fff'); inkVars(v, p.dark ? '255,255,255' : rgb(mix(p.c[2], '#000000', .35)));
+  v('base', p.base); v('accent', p.accent); v('on', lum(p.accent) > .3 ? '#0c0c10' : '#fff'); inkVars(v, p.dark ? '255,255,255' : rgb(deep(p.c[2], .35, p.base)));
   const soft = !p.dark && lum(p.c[1]) > .4 ? p.c[1] : p.accent; v('af', soft); v('onf', lum(soft) > .3 ? mix(p.c[2], '#000000', .6) : '#fff');
-  const ci = p.light ? mix(p.c[2], '#000000', .25) : '#ffffff', ca = p.light ? fit(p.c[1], '#dfe9f2') : p.accent;
+  const ci = p.light ? deep(p.c[2], .25, p.base) : '#ffffff', ca = p.light ? fit(p.c[1], '#dfe9f2') : p.accent;
   v('ci', ci); v('ci2', `rgba(${rgb(ci)},.74)`); v('cl', `rgba(${rgb(ci)},.2)`); v('cf', `rgba(${rgb(ci)},.1)`); v('ca', ca); v('cb', p.light ? ci : p.accent); v('cbt', p.light ? '#fff' : lum(p.accent) > .3 ? '#0c0c10' : '#fff');
   v('tint', `rgba(${rgb(p.base)},${S.veil / 100})`); v('cardtint', p.light ? `rgba(255,255,255,${S.glass / 100})` : `rgba(${rgb(p.base)},${(g => g ? Math.min(.96, S.glass / 100 + .32) : S.glass / 100)(game())})`); v('frame', p.dark ? 'rgba(255,255,255,.34)' : 'rgba(255,255,255,.85)');
   v('gap', S.gap + 'px'); v('radius', S.radius + 'px'); v('edge', S.edge + 'px'); v('t', S.speed / 100); v('tabh', S.tabH / 16 + 'rem'); v('cardw', S.cardW / 16 + 'rem'); v('tile', S.tileSize / 100); v('dim', S.dim / 100); v('display', FONTS[S.font][1] + ', "Segoe UI", sans-serif');
@@ -186,7 +189,7 @@ function homePage(t) {
   }
   card.append(box);
   if (t.priv) card.append(h('p', { class: 'note' }, 'Приватная вкладка. История и cookie исчезнут, когда закроешь последнюю из приватных. Реклама здесь тоже блокируется.'));
-  else if (S.tiles) card.append(h('div', { class: 'tiles', id: 'tiles' })); if (!t.priv && S.corner) card.append(cornerBox());
+  else if (S.tiles) card.append(h('div', { class: 'tiles', id: 'tiles' })); if (!t.priv) card.append(filmsBox()); if (!t.priv && S.corner) card.append(cornerBox());
   sugHome = suggestBox(input, box);
   setTimeout(() => { fillTiles(); if ($('corner')) { fillCorner(); send('news'); } if (document.activeElement !== addr) input.focus(); });
   decorate(card); return h('div', { class: 'page hero ' + S.cardPos }, card);
@@ -265,16 +268,16 @@ const SECT = {
     sub('Соединение', 'lock'), sw('httpsOnly', 'Только защищённое соединение', 'Если сайт не умеет шифровать, TenseiM сначала спросит. Роутер и домашняя сеть открываются как обычно.'),
     withPic('tor', sw('vpnBtn', 'Кнопка VPN', 'Бесплатный, через сеть Tor. Нажимаешь одну кнопку и выбираешь страну. Работает для всех вкладок, а остальные программы выходят в интернет как раньше.')),
     sub('Пароли и формы', 'key'), opt('Сохранённые пароли', 'Посмотреть, найти, добавить или перенести из другого браузера.', btn('Открыть', () => passGo())), sw('autofill', 'Запоминать данные форм', 'Имена, адреса и всё такое.'),
-    sub('Очистка', 'trash'), opt('Очистить', 'Вернуть удалённое нельзя. Вместе с историей пропадёт список загрузок, но сами файлы останутся. Если очистить cookie, на сайтах придётся войти заново. ' + wipeEcho(), h('div', { class: 'btns' }, wipe('Историю', { history: true }), wipe('Кэш', { cache: true }), wipe('Cookie', { cookies: true }))),
+    sub('Очистка', 'trash'), opt('Очистить', 'Вернуть удалённое нельзя. Вместе с историей пропадут список загрузок, круг перерождений и карточки серий, но сами файлы останутся. Если очистить cookie, на сайтах придётся войти заново. ' + wipeEcho(), h('div', { class: 'btns' }, wipe('Историю', { history: true }), wipe('Кэш', { cache: true }), wipe('Cookie', { cookies: true }))),
     opt('Удалить сохранённое', 'Пароли от сайтов и то, что браузер подставлял в поля: имена, адреса, почту.', h('div', { class: 'btns' }, wipe('Пароли', { words: true }), wipe('Данные форм', { forms: true }))),
     opt('Разрешения сайтов', 'Камера, микрофон, уведомления и то, где ты находишься. После сброса сайты спросят снова.', wipe('Сбросить', { perms: true }))]],
   ext: ['puzzle', 'Расширения', () => extSect()],
   import: ['copy', 'Перенос данных', () => importSect()],
-  keys: ['keys', 'Клавиши', () => [['Вкладки', [['Ctrl+T', 'Новая вкладка'], ['Ctrl+Shift+N', 'Приватная вкладка'], ['Ctrl+W', 'Закрыть вкладку'], ['Ctrl+Shift+T', 'Вернуть закрытую вкладку'], ['Ctrl+Tab', 'Следующая вкладка'], ['Ctrl+1 … 9', 'Вкладка по номеру'], ['Ctrl+Shift+B', 'Свернуть панель вкладок']], 'side'],
+  keys: ['keys', 'Клавиши', () => [['Вкладки', [['Ctrl+T', 'Новая вкладка'], ['Ctrl+Shift+N', 'Приватная вкладка'], ['Ctrl+W', 'Закрыть вкладку'], ['Ctrl+Shift+T', 'Вернуть закрытую вкладку'], ['Ctrl+Shift+H', 'Круг перерождений'], ['Ctrl+Tab', 'Следующая вкладка'], ['Ctrl+1 … 9', 'Вкладка по номеру'], ['Ctrl+Shift+B', 'Свернуть панель вкладок']], 'side'],
     ['Поиск и страница', [['Ctrl+L', 'Адресная строка'], ['Ctrl+K', 'Поиск по всему'], ['Ctrl+F', 'Найти на странице'], ['Ctrl+D', 'Добавить в закладки'], ['Ctrl+Shift+S', 'Снимок части страницы']], 'search'],
     ['Окна', [['Ctrl+Shift+E', 'Два сайта рядом'], ['Ctrl+Shift+M', 'Боковое окно'], ['F11', 'На весь экран'], ['Esc', 'Выйти из полного экрана']], 'split'],
     ['Разделы и данные', [['Ctrl+H', 'История'], ['Ctrl+J', 'Загрузки'], ['Ctrl+,', 'Настройки'], ['Ctrl+Shift+Delete', 'Очистить данные']], 'folder']].flatMap(([t, l, ic]) => [sub(t, ic), ...l.map(([k, n]) => opt(n, '', keyCaps(k)))])],
-  about: ['info', 'О браузере', () => aboutSect(opt('Сбросить настройки', 'Темы, вид, поисковик, запуск, экономия памяти и приватность станут как в первый день. Закладки, история, пароли, твои сайты, заметка и боковые приложения никуда не денутся.', h('div', {}, twice('Сбросить', () => { const keep = {}; for (const k of ['own', 'lives', 'seen', 'sites', 'note', 'dockApps', 'dockLast', 'shieldOff', 'hello']) if (k in S) keep[k] = S[k]; S = { ...DEF, custom: [...DEF.custom], ...keep }; restyle(); }))))]
+  about: ['info', 'О браузере', () => aboutSect(opt('Сбросить настройки', 'Темы, вид, поисковик, запуск, экономия памяти и приватность станут как в первый день. Закладки, история, пароли, твои сайты, миры, заметка и боковые приложения никуда не денутся.', h('div', {}, twice('Сбросить', () => { const keep = {}; for (const k of ['own', 'lives', 'seen', 'sites', 'note', 'dockApps', 'dockLast', 'shieldOff', 'hello', 'worlds', 'rankSeen']) if (k in S) keep[k] = S[k]; S = { ...DEF, custom: [...DEF.custom], ...keep }; restyle(); }))))]
 };
 function twice(t, fn) { let armed = 0; const b = btn(t, () => { if (armed) { clearTimeout(armed); armed = 0; delete b.dataset.armed; b.textContent = t; fn(); } else { b.textContent = 'Точно?'; b.dataset.armed = 1; armed = setTimeout(() => { armed = 0; delete b.dataset.armed; b.textContent = t; }, 3000); } }); return b; }
 // Раздел рисуется заново, а клавиатура остаётся на том же месте

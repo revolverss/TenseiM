@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("2.25.0.0")]
+[assembly: AssemblyVersion("2.26.0.0")]
 
 namespace TenseiM
 {
@@ -145,6 +145,7 @@ namespace TenseiM
         public string Url = "", Title = "", Fav = "", CertOk = ""; // CertOk: сайт, сертификат которого движок подтвердил для открытой страницы
         public bool Loading, Pinned, Private, Muted, Audio, Ready, Asleep, Closed, Typed, Dock, Pip, Popup, Slim, Blocked; public string Home = "", Guard; // Typed: на странице есть недописанный текст, её не выгружаем
         public double Scroll; public int Paint;
+        public byte[] Shot; public string ShotUrl = ""; public DateTime ShotAt, FilmAt; public bool Shooting, Watching; public Dictionary<string, object> Seek; public readonly List<CoreWebView2Frame> Frames = new List<CoreWebView2Frame>(); // Shot: маленькая картинка страницы для круга перерождений
         public WebView2 View;
         public DateTime Last = DateTime.UtcNow;
         public bool Internal { get { return Url == "" || Url.StartsWith("tensei:"); } }
@@ -202,7 +203,7 @@ namespace TenseiM
             settings = Read<Dictionary<string, object>>("settings.json") ?? settings;
             bookmarks = Read<List<Dictionary<string, object>>>("bookmarks.json") ?? bookmarks;
             marksLost = lost.Contains("bookmarks.json"); if (lost.Contains("settings.json") && settings.Count == 0) settings["v"] = 8;
-            history = Read<List<Dictionary<string, object>>>("history.json") ?? history;
+            history = Read<List<Dictionary<string, object>>>("history.json") ?? history; RingRead();
             settings["lang"] = Lang.Code; vault = new PassBook(dir); LoadFavs(); ReadMe(); ReadAcc(); ReadSync();
             foreach (var d in Read<List<Dictionary<string, object>>>("downloads.json") ?? new List<Dictionary<string, object>>())
                 downloads.Add(new Download { Id = nextId++, File = Str(d, "f", ""), Host = Str(d, "h", ""), Size = Num(d, "s", 0), Date = Num(d, "d", 0) });
@@ -373,11 +374,11 @@ namespace TenseiM
         void Boot()
         {
             UiAnswered();
-            if (uiReady) { SendInit(); SendSys(); if (shieldReady) Post(new { t = "shield", id = ShieldId }); PostDock(); PostVpn(); PostExt(); SendWho(); PostAcc(); PostSync(); dlDirty = true; Kick(); Unhold(0); LayoutAll(); return; }
+            if (uiReady) { SendInit(); SendSys(); if (shieldReady) Post(new { t = "shield", id = ShieldId }); PostDock(); PostVpn(); PostExt(); SendWho(); PostAcc(); PostSync(); GuidePost(); CrowCommand("say"); dlDirty = true; Kick(); Unhold(0); LayoutAll(); return; }
             uiReady = true;
             ReadVpn(); ReadExt(); PostExt(); shieldTask = SetupShield(); vpnSetup = SetupVpn(); StartExt();
             held = startUrl == null; // сайт начнёт открываться, когда приветствие уже нарисовано
-            var ses = Read<Dictionary<string, object>>("session.json");
+            var ses = Read<Dictionary<string, object>>("session.json"); WorldsRead(ses);
             if (ses != null && ses.ContainsKey("tabs"))
             {
                 bool all = Str(settings, "startup", "restore") == "restore";
@@ -391,7 +392,7 @@ namespace TenseiM
                     tabs.Add(t);
                 }
             }
-            tabsDirty = true; SendWho(); PostAcc(); PostSync(); syncSoon();
+            tabsDirty = true; SendWho(); PostAcc(); PostSync(); syncSoon(); Post(new { t = "world", id = world });
             WinLink.Repair(); WinLink.Fresh(Path.Combine(dir, "icon.txt"));
             SendSys();
             if (shieldReady) Post(new { t = "shield", id = ShieldId });
@@ -517,7 +518,7 @@ namespace TenseiM
 
         void SendSys() { Post(new { t = "sys", known = true, ver = Updater.Mine.Build > 0 ? Updater.Mine.ToString(3) : Updater.Mine.ToString(2), lang = engineLang, def = WinLink.IsDefault(), auto = WinLink.AutoRun() }); }
 
-        object InitData(object hello) { return new { t = "init", hello = hello, settings = settings, bookmarks = bookmarks, favs = favHosts, favSmall = FavSmall(), anime = AnimePics(), version = CoreWebView2Environment.GetAvailableBrowserVersionString(), max = WindowState == FormWindowState.Maximized }; }
+        object InitData(object hello) { return new { t = "init", hello = hello, settings = settings, bookmarks = bookmarks, favs = favHosts, favSmall = FavSmall(), anime = AnimePics(), series = SeriesList(), world = world, version = CoreWebView2Environment.GetAvailableBrowserVersionString(), max = WindowState == FormWindowState.Maximized }; }
         void SendInit() { Post(InitData(null)); tabsDirty = true; Flush(); }
 
         // ---------- вкладки ----------
@@ -602,8 +603,9 @@ namespace TenseiM
             c.SourceChanged += (s, a) => { if (c.Source != "about:blank" || t.Url == "" || t.Popup) t.Url = c.Source; t.Fav = FavFor(t.Url); Dirty(); };
             c.HistoryChanged += (s, a) => Dirty();
             c.DocumentTitleChanged += (s, a) => { t.Title = c.DocumentTitle; if (t.Dock) PostDock(); else Record(t); Dirty(); };
-            c.NavigationCompleted += (s, a) => { t.Loading = false; if (!a.IsSuccess) { v.DefaultBackgroundColor = Color.White; Reveal(t); } else { if (!t.Dock) Reveal(t); Painted(t, c); } if (a.IsSuccess && !t.Dock) Record(t); Dirty(); if (t.Scroll > 0) { double y = t.Scroll; t.Scroll = 0; var go = c.ExecuteScriptAsync("setTimeout(()=>scrollTo(0," + (int)y + "),60)"); } };
-            c.IsDocumentPlayingAudioChanged += (s, a) => { t.Audio = c.IsDocumentPlayingAudio; Dirty(); };
+            c.NavigationCompleted += (s, a) => { t.Loading = false; if (!a.IsSuccess) { v.DefaultBackgroundColor = Color.White; Reveal(t); } else { if (!t.Dock) Reveal(t); Painted(t, c); } if (a.IsSuccess && !t.Dock) { Record(t); ShootSoon(t); } Dirty(); if (t.Scroll > 0) { double y = t.Scroll; t.Scroll = 0; var go = c.ExecuteScriptAsync(ScrollCode(y)); } };
+            t.Frames.Clear(); c.FrameCreated += (s, a) => AddFrame(t, a.Frame);
+            c.IsDocumentPlayingAudioChanged += async (s, a) => { t.Audio = c.IsDocumentPlayingAudio; Dirty(); if (!t.Dock) { await WatchSeries(t); if (!t.Audio) SeriesKeep(); } };
             c.FaviconChanged += async (s, a) =>
             {
                 try
@@ -769,16 +771,12 @@ namespace TenseiM
         }
         void CloseTab(Tab t)
         {
-            if (t == null || t.Closed) return;
+            if (t == null || t.Closed || ParkedClose(t)) return;
             int i = tabs.IndexOf(t); Tab mate = t == pairA ? pairB : t == pairB ? pairA : null;
             if (mate != null) pairA = pairB = null;
             t.Closed = true; named.Remove(t);
             tabs.Remove(t);
-            if (!t.Private && !t.Internal)
-            {
-                closed.Add(new Dictionary<string, object> { { "url", t.Url }, { "title", t.Title }, { "at", i } });
-                if (closed.Count > 25) closed.RemoveAt(0);
-            }
+            RingAdd(t, i);
             if (t == active)
             {
                 if (full) SetFull(false);
@@ -807,17 +805,6 @@ namespace TenseiM
             try { v.CoreWebView2.IsMuted = true; } catch { }
             grave.Enqueue(v); if (burying) return; burying = true;
             try { while (grave.Count > 0) { await Task.Delay(60); try { grave.Dequeue().Dispose(); } catch { } } } finally { burying = false; }
-        }
-
-        void Reborn()
-        {
-            if (closed.Count == 0) { Toast("Закрытых вкладок нет"); return; }
-            var d = closed[closed.Count - 1];
-            closed.RemoveAt(closed.Count - 1);
-            Tab t = NewTab(Str(d, "url", ""), false, true);
-            tabs.Remove(t);
-            tabs.Insert(Math.Max(tabs.Count(x => x.Pinned), Math.Min(tabs.Count, (int)Num(d, "at", 0))), t);
-            Dirty();
         }
 
         void Internal(string page)
@@ -880,7 +867,7 @@ namespace TenseiM
             double nap = mode == "max" ? .5 : 3, drop = mode == "max" ? 3 : 15;
             int keep = mode == "max" ? 2 : 5;
             DateTime now = DateTime.UtcNow;
-            await CheckPips(); await RestDocks(now); RestKeeper(); if (mode != "off") StepAway(now);
+            await CheckPips(); await SeriesTick(); await ShootTick(now); await RestDocks(now); RestKeeper(); CrowTick(); if (mode != "off") StepAway(now);
             foreach (Tab t in tabs) if (!t.Slim && Quiet(t) && !t.Asleep && (now - t.Last).TotalSeconds >= 10) Thin(t, true);
             if (mode != "off")
             {
@@ -1067,6 +1054,11 @@ namespace TenseiM
 #endif
                     case "sleepAll": await SleepAll(); break;
                     case "reborn": Reborn(); break;
+                    case "ring": RingCommand(m); break;
+                    case "series": SeriesCommand(m); break;
+                    case "world": WorldCommand(m); break;
+                    case "guide": GuideCommand(m); break;
+                    case "crow": CrowCommand(Str(m, "act", "say")); break;
                     case "open": Internal(Str(m, "page", "settings")); break;
                     case "nav":
                         if (t.Url.StartsWith("tensei:")) NewTab(Str(m, "text", ""), t.Private, true, t);
@@ -1097,7 +1089,7 @@ namespace TenseiM
                                 x.Core.Settings.IsGeneralAutofillEnabled = Bool(settings, "autofill", true);
                                 if (x.Private) ApplyProfile(x.Core.Profile);
                             }
-                        Save("settings.json", settings); TrayShow();
+                        Save("settings.json", settings); TrayShow(); CrowTick(); if (guide != null) GuideDress();
                         await ApplyShield();
                         break;
                     case "bookmark":
@@ -1119,7 +1111,7 @@ namespace TenseiM
                         break;
                     case "historyDel":
                         double when = Num(m, "d", 0); string hu = Str(m, "url", "");
-                        history.RemoveAll(h => Num(h, "d", 0) == when && Str(h, "u", "") == hu); saveHistory = false; Save("history.json", history.ToArray()); DropTwin("history.json"); SyncForget(hu, when); break;
+                        history.RemoveAll(h => Num(h, "d", 0) == when && Str(h, "u", "") == hu); saveHistory = false; Save("history.json", history.ToArray()); DropTwin("history.json"); SyncForget(hu, when); RingForget(hu); break;
                     case "top": object[] tops = TopSites(); Post(new { t = "top", list = tops }); break;
                     case "tints": Tints(L2(m)); break;
                     case "clear":
@@ -1154,7 +1146,7 @@ namespace TenseiM
         async Task ClearData(Dictionary<string, object> m)
         {
             CoreWebView2BrowsingDataKinds k = 0;
-            if (Bool(m, "history", false)) { SyncWipe(); history.Clear(); topCache = null; WipeFavs(); closed.Clear(); saveHistory = false; Save("history.json", history.ToArray()); DropTwin("history.json", "session.json"); k |= CoreWebView2BrowsingDataKinds.BrowsingHistory; }
+            if (Bool(m, "history", false)) { SyncWipe(); history.Clear(); topCache = null; WipeFavs(); RingWipe(); saveHistory = false; Save("history.json", history.ToArray()); DropTwin("history.json", "session.json"); k |= CoreWebView2BrowsingDataKinds.BrowsingHistory; }
             if (Bool(m, "cache", false)) k |= CoreWebView2BrowsingDataKinds.DiskCache | CoreWebView2BrowsingDataKinds.CacheStorage;
             if (Bool(m, "cookies", false)) k |= CoreWebView2BrowsingDataKinds.Cookies | CoreWebView2BrowsingDataKinds.AllDomStorage;
             if (Bool(m, "words", false)) k |= CoreWebView2BrowsingDataKinds.PasswordAutosave;
@@ -1258,7 +1250,7 @@ namespace TenseiM
             else if (c && !sh && k == Keys.T) act = () => NewTab("", false, true);
             else if (c && !sh && (k == Keys.W || k == Keys.F4)) act = () => CloseTab(active);
             else if ((c && !sh && k == Keys.L) || k == Keys.F6 || (a && k == Keys.D)) act = () => FocusOmni(k == Keys.F6 && s == ui);
-            else if (c && !sh && k == Keys.H) act = () => Internal("history");
+            else if (c && k == Keys.H) act = () => Internal(sh ? "ring" : "history");
             else if (c && !sh && k == Keys.J) act = () => Internal("downloads");
             else if (c && !sh && k == Keys.D) act = () => Post(new { t = "star" });
             else if (c && !sh && k == Keys.F) act = Find;
@@ -1544,7 +1536,8 @@ namespace TenseiM
             slow.Stop(); flush.Stop(); guard.Stop();
             if (full) SetFull(false);
             if (uiReady) saveSession = true;
-            SaveAll(); if (uiReady) SyncClosing();
+            if (guide != null) guide.Close(); if (crow != null) try { CrowStop(); } catch { }
+            SeriesKeep(); SaveAll(); if (uiReady) SyncClosing();
             Rectangle b = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
             Save("window.json", new { x = b.X, y = b.Y, w = b.Width, h = b.Height, max = WindowState == FormWindowState.Maximized });
             TrayGone(); uiReady = false; vpnRun++; if (tor != null) tor.Stop();
@@ -1590,7 +1583,7 @@ namespace TenseiM
                 {
                     t = "tabs",
                     active = active == null ? 0 : active.Id,
-                    closed = closed.Count, pair = pairA == null ? null : new { a = pairA.Id, b = pairB.Id, k = pairK, on = Split },
+                    closed = closed.Count, worlds = WorldCount(), pair = pairA == null ? null : new { a = pairA.Id, b = pairB.Id, k = pairK, on = Split },
                     list = tabs.Select(x => new
                     {
                         id = x.Id, url = x.Url, title = x.Title, fav = x.Fav, loading = x.Loading, pinned = x.Pinned, priv = x.Private, bad = x.Url.StartsWith("https:") && badCert.Contains(FullHost(x.Url)) && x.CertOk != FullHost(x.Url),
@@ -1721,13 +1714,13 @@ namespace TenseiM
             {
                 saveSession = false;
                 var keep = tabs.Where(x => !x.Private).ToList();
-                Save("session.json", new { active = Math.Max(0, keep.IndexOf(active)), tabs = keep.Select(x => new { url = x.Url, title = x.Title, pinned = x.Pinned }).ToArray() });
+                Save("session.json", new { world = world, active = Math.Max(0, keep.IndexOf(active)), tabs = keep.Select(x => new { url = x.Url, title = x.Title, pinned = x.Pinned }).ToArray() });
             }
             if (saveHistory && (all || slowTicks % 3 == 0)) { saveHistory = false; Save("history.json", history.ToArray()); }
         }
 
         // Самое ценное хранится вместе с прежней версией рядом: если файл испортился, берём её
-        static readonly HashSet<string> Twin = new HashSet<string> { "settings.json", "bookmarks.json", "history.json", "notes.json", "session.json" };
+        static readonly HashSet<string> Twin = new HashSet<string> { "settings.json", "bookmarks.json", "history.json", "notes.json", "session.json", "worlds.json" };
         readonly HashSet<string> lost = new HashSet<string>(); // не прочитались в этом запуске
         T Read<T>(string name) where T : class
         {

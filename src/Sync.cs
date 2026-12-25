@@ -91,7 +91,7 @@ namespace TenseiM
         public Dictionary<string, Reg> Set = new Dictionary<string, Reg>(); public Dictionary<string, double> Gone = new Dictionary<string, double>();
 
         // Относится к этому компьютеру: своя картинка, размеры, память
-        static readonly HashSet<string> Mine = new HashSet<string> { "own", "v", "base", "boot", "seen", "lives", "looks", "memLimit", "saver", "warm", "gameGuard", "scale", "sideW", "dockW", "dockLast", "updates", "tray", "savePw", "askPw", "fillPw", "lang", "trOk" };
+        static readonly HashSet<string> Mine = new HashSet<string> { "own", "worlds", "rankSeen", "accentNow", "v", "base", "boot", "seen", "lives", "looks", "memLimit", "saver", "warm", "gameGuard", "scale", "sideW", "dockW", "dockLast", "updates", "tray", "savePw", "askPw", "fillPw", "lang", "trOk" };
         static readonly JavaScriptSerializer js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
 
         public double Tick(double now) { return Max = Math.Max(Max + 1, now); }
@@ -386,6 +386,7 @@ namespace TenseiM
                     if (n > 0) { var all = history.OrderBy(h => Num(h, "d", 0)).ToList(); history.Clear(); history.AddRange(all.Skip(Math.Max(0, all.Count - 5000))); hist = true; }
                 }
                 if (hist) { topCache = null; saveHistory = true; }
+                RingBefore(book.Cleared);
             }
             foreach (var d in fresh) { d.Book = null; d.Hist = null; d.Pics = null; }
             if (syncJoin || marksJoin && syMarks) { syncJoin = syncMine = marksJoin = false; ch = true; SaveSync(); } syncFresh = false;
