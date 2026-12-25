@@ -68,8 +68,8 @@ function formSect() {
     return h('button', { type: 'button', class: 'fset' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: () => { a.forEach((id, i) => { S[fKey(PARTS[i])] = id; }); set('bk', S.bk); } }, h('span', { class: 'fbox' }, f(a[3], 'pn'), h('span', { class: 'frow' }, f(a[0], 'tb'), f(a[2], 'ic'), f(a[2], 'ic')), f(a[1], 'bt')), h('span', {}, name));
   };
   return [h('p', { class: 'sub' }, 'Возьми готовый набор или собери свой ниже. У обычного режима и у Game формы свои.'), h('div', { class: 'fsets' }, SETS.map(card)),
-    sub('Размеры'), rng('bk', 'Насколько заметна форма', 'Чем больше, тем сильнее срезаны или скруглены кнопки и вкладки.', 3, 18, 1, px), rng('radius', 'Углы страницы и окон', '', 0, 40, 1, px), sw('tabFill', 'Подложка у всех вкладок', 'Тогда форму видно у каждой вкладки, а не только у открытой.'),
-    h('h3', { class: 'gap' }, 'Свой набор'), shapePick('Tab', 'Вкладки', all), shapePick('Btn', 'Кнопки и поля', all), shapePick('Icon', 'Значки', all.filter(x => !['ribbon', 'crack', 'slant'].includes(x))), shapePick('Panel', 'Окна и рамка страницы', Object.keys(PANELS)),
+    sub('Размеры', 'layout'), rng('bk', 'Насколько заметна форма', 'Чем больше, тем сильнее срезаны или скруглены кнопки и вкладки.', 3, 18, 1, px), rng('radius', 'Углы страницы и окон', '', 0, 40, 1, px), sw('tabFill', 'Подложка у всех вкладок', 'Тогда форму видно у каждой вкладки, а не только у открытой.'),
+    sub('Свой набор', 'shape'), shapePick('Tab', 'Вкладки', all), shapePick('Btn', 'Кнопки и поля', all), shapePick('Icon', 'Значки', all.filter(x => !['ribbon', 'crack', 'slant'].includes(x))), shapePick('Panel', 'Окна и рамка страницы', Object.keys(PANELS)),
     rng('tabH', 'Высота вкладки', '', 28, 48, 2, px), rng('gap', 'Отступ вокруг страницы', '', 0, 24, 1, px)];
 }
 

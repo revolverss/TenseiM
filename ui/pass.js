@@ -54,17 +54,17 @@ function passSect() {
     pwBroken ? h('p', { class: 'sub bad' }, 'Старый список не открылся: его сохранили под другой учётной записью Windows. Сам файл цел, он лежит в папке профиля.') : null,
     h('div', { class: 'btns synbtn' }, main(btn('Перенести из браузера', () => { pwHow = !pwHow; pwRes = null; drawSettings(false); })), btn('Добавить', () => { pwForm = { host: '', user: '', pass: '' }; drawSettings(false); $('pwHost').focus(); }), pwL?.length ? btn('Выгрузить в файл', () => send('pwOut')) : ''),
     pwHow ? h('div', { class: 'pw-card' }, h('b', {}, 'Как перенести'), h('p', { class: 'sub' }, 'Другие браузеры сами пароли не отдадут, зато умеют сохранять их в файл CSV. Сохрани такой файл и выбери его здесь.'),
-      h('ul', { class: 'sub' }, h('li', {}, 'Chrome: «Google Менеджер паролей» → «Настройки» → «Экспорт паролей»'), h('li', {}, 'Edge: «Настройки» → «Пароли» → «⋯» → «Экспорт паролей»'), h('li', {}, 'Firefox: меню → «Пароли» → «⋯» → «Экспортировать пароли»')), h('div', { class: 'btns' }, main(btn('Выбрать файл', () => send('pwIn'))))) : null, card, pwForm ? pwEdit() : null,
+      h('ul', { class: 'sub how' }, h('li', {}, brandPic('chrome'), 'Chrome: «Google Менеджер паролей» → «Настройки» → «Экспорт паролей»'), h('li', {}, brandPic('edge'), 'Edge: «Настройки» → «Пароли» → «⋯» → «Экспорт паролей»'), h('li', {}, brandPic('firefox'), 'Firefox: меню → «Пароли» → «⋯» → «Экспортировать пароли»')), h('div', { class: 'btns' }, main(btn('Выбрать файл', () => send('pwIn'))))) : null, card, pwForm ? pwEdit() : null,
     sw('askPw', 'Предлагать сохранять пароли', 'После того как войдёшь на сайт. В приватных вкладках не спросит.'), sw('fillPw', 'Подставлять пароль сам', 'Когда нажмёшь на поле входа. Если выключить, останется кнопка с ключом в адресной строке.'),
-    h('h3', {}, 'Сохранённые'), finder('Найти сайт или логин', q => { pwFind = q; pwDraw(); }), h('div', { id: 'pwList' }),
+    sub('Сохранённые', 'key'), finder('Найти сайт или логин', q => { pwFind = q; pwDraw(); }), h('div', { id: 'pwList' }),
     pwNever.length ? opt('Здесь не предлагать', 'Нажми на сайт, и TenseiM снова начнёт предлагать.', h('div', { class: 'chips' }, pwNever.map(d => h('button', { type: 'button', class: 'chip', onclick: () => send('pwNever', { host: d }) }, d, icon('x'))))) : null];
 }
 
 // Названия языков не переводятся, поэтому записаны кодами: «Русский» и «Українська»
 const LANGS = [['ru', '\u0420\u0443\u0441\u0441\u043a\u0438\u0439'], ['uk', '\u0423\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430'], ['en', 'English']];
 function langSect() {
-  return [h('p', { class: 'sub' }, 'Язык сменится сразу, вкладки не закроются.'), h('div', { class: 'imp' }, LANGS.map(([k, n]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(k === LANG), class: k === LANG ? 'on' : '', lang: k, onclick: () => { if (k === LANG) return; S.lang = k; send('settings', { data: S }); send('lang', { code: k }); } }, h('i', { class: 'box' }, k === LANG ? icon('tick') : null), h('span', {}, h('b', {}, n))))),
+  return [h('p', { class: 'sub' }, 'Язык сменится сразу, вкладки не закроются.'), h('div', { class: 'imp' }, LANGS.map(([k, n]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(k === LANG), class: k === LANG ? 'on' : '', lang: k, onclick: () => { if (k === LANG) return; S.lang = k; send('settings', { data: S }); send('lang', { code: k }); } }, h('span', { class: 'code' }, { ru: 'RU', uk: 'UA', en: 'EN' }[k]), h('span', {}, h('b', {}, n)), h('i', { class: 'box' }, k === LANG ? icon('tick') : null)))),
     sys.lang && sys.lang !== LANG ? opt('Язык сайтов', 'Сайты и меню правой кнопки перейдут на этот язык после перезапуска. Вкладки вернутся.', btn('Перезапустить', () => send('langRestart'))) : null,
-    opt('Перевод страниц', 'Нажми на странице правой кнопкой и выбери «Перевести страницу». Переведёт на язык браузера.', null)];
+    withPic('google', opt('Перевод страниц', 'Нажми на странице правой кнопкой и выбери «Перевести страницу». Переведёт на язык браузера.', null))];
 }
 { const all = Object.entries(SECT); for (const k of Object.keys(SECT)) delete SECT[k]; for (const [k, s] of all) { if (k === 'speed') SECT.lang = ['globe', 'Язык · Language', langSect]; SECT[k] = s; if (k === 'priv') SECT.pass = ['key', 'Пароли', passSect]; } }

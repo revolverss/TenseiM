@@ -1,0 +1,48 @@
+/* Настройки во весь экран: слева разделы, справа карточки */
+.set { grid-template-columns: 17.5rem minmax(0, 1fr); }
+.set nav { padding: 1.3rem .9rem 1rem; background: var(--fill); border-right: 1px solid var(--line); scrollbar-width: thin; }
+.nhead { display: flex; align-items: center; gap: .75rem; flex: none; padding: 0 .5rem .9rem; } .nhead img { width: 2.3rem; height: 2.3rem; } .set nav h1 { margin: 0; padding: 0; font-size: 1.45rem; }
+.finder.nfind { flex: none; height: 2.4rem; padding: 0 .85rem; gap: .6rem; margin-bottom: .25rem; border-radius: min(var(--radius), .8rem); } .nfind input { width: 0; min-width: 0; font-size: .85rem; } .nfind svg { width: 1rem; height: 1rem; flex: none; }
+.set nav.seek > :is(.ngroup, button) { display: none; } .nhits { display: grid; gap: .15rem; padding-top: .4rem; } .nhits span { min-width: 0; } .nhits small { display: block; font-size: .72rem; opacity: .8; } .nhits p { padding: .6rem .8rem; }
+.set nav .nhits button { padding-block: .4rem; }
+.set .body { container: sett / inline-size; padding: 1.4rem clamp(1.2rem, 2.4vw, 2.6rem) 3rem; } .set .body > * { max-width: none; }
+
+/* шапка раздела с картинкой темы */
+.shero { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 1.2rem; min-height: 8.4rem; padding: 1.3rem 1.6rem; margin-bottom: 1.1rem; border-radius: calc(min(var(--radius), 1.2rem) + 2px); background: var(--fill); }
+.spic { position: absolute; inset: 0 0 0 auto; width: 58%; z-index: -1; background: center 38%/cover; mask-image: linear-gradient(90deg, transparent, #000 72%); opacity: .9; }
+.shero > div { text-shadow: 0 0 3px var(--base), 0 0 10px var(--base); flex: 1; min-width: 0; max-width: 34rem; } .shero h2 { margin: 0; font-size: 1.85rem; } .shero .sub { margin-top: .4rem; font-size: .86rem; line-height: 1.45; color: var(--ink); opacity: .86; } .shero .sub:empty { display: none; }
+.sico { flex: none; display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 1.15rem; background: var(--af); color: var(--onf); } .sico svg { width: 2rem; height: 2rem; } .sico svg .a { stroke: currentColor !important; }
+
+/* карточки */
+.grp { container-type: inline-size; min-width: 0; padding: 1.05rem 1.3rem; margin-bottom: 1.1rem; border-radius: min(var(--radius), 1.2rem); background: var(--fill); }
+.grp > h3, .grp > h3.gap { display: flex; align-items: center; gap: .65rem; margin: 0 0 .35rem; } .grp > h3 > svg { width: 1.2rem; height: 1.2rem; flex: none; color: var(--accent); } .grp > h3 > img { width: 1.35rem; height: 1.35rem; }
+.grp > .opt:last-child, .grp > .extcard:last-child { border-bottom: 0; } .grp > .opt { padding-block: .8rem; min-height: 3.6rem; } .grp > h4:first-of-type { margin-top: .5rem; }
+.cols2 { display: grid; gap: 0 1.1rem; }
+@container sett (min-width: 62rem) { .cols2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+@container sett (min-width: 74rem) {
+  .grp.wide { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 2.6rem; align-items: start; } .grp.wide > :not(.opt, .extcard) { grid-column: 1 / -1; } .grp.wide > .solo { grid-column: 1 / -1; } .grp.wide > .opt { height: 100%; } .grp.wide > .end { border-bottom: 0; }
+  #pwList { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 2.6rem; } #pwList > :not(.pw-row) { grid-column: 1 / -1; }
+}
+.grp > :is(.themes, .fsets, .ltiles, .wgrid, .who-cards, .tsets):last-child { margin-bottom: .2rem; }
+.set .themes { grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: 1.1rem 1rem; } .set .wgrid { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); } .set .ltiles, .set .fsets { grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); }
+.set .body .more { margin: 0; background: var(--fill); } .fine { display: grid; gap: 1.1rem; justify-items: start; } .fine > .grp { width: 100%; } .grp > .more { justify-self: start; }
+
+/* логотипы */
+.bp { width: 1.15rem; height: 1.15rem; flex: none; object-fit: contain; } .seg button:has(> .bp) { display: flex; align-items: center; gap: .5rem; }
+.seg .on > .bp { padding: .1rem; border-radius: 50%; background: #fff; box-sizing: content-box; margin-block: -.1rem; }
+.opt > .lg { gap: .45rem; order: -1; flex: none !important; max-width: none !important; display: flex; margin-right: -.4rem; } .lg .bp { width: 2.1rem; height: 2.1rem; }
+.imp small { display: block; overflow-wrap: anywhere; } .imp .bp { width: 2.5rem; height: 2.5rem; } .imp button { padding: .8rem 1rem; } .imp .code { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: .75rem; background: var(--fill2); font: 700 .85rem var(--display); }
+.imp { grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); } .clouds .bp { width: 1.7rem; height: 1.7rem; }
+.nofind { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; } .nofind .bp { opacity: .55; filter: grayscale(1); }
+.pw-card ul.how { list-style: none; padding: 0; gap: .55rem; } .how li { display: flex; align-items: center; gap: .65rem; } .how .bp { width: 1.4rem; height: 1.4rem; }
+.caps { display: flex; gap: .3rem; } .caps kbd { min-width: 1.9rem; text-align: center; padding: .3rem .55rem; font-size: .76rem; box-shadow: inset 0 -2px 0 var(--line); }
+
+/* Game: срезанные углы вместо скруглённых */
+.game :is(.grp, .shero) { border-radius: 0; clip-path: var(--cut); --k: 14px; } .game .sico { border-radius: 0; clip-path: var(--cut); --k: 12px; background: var(--grad); color: #0a0a0c; } .game .imp .code { border-radius: 0; } .game .caps kbd { box-shadow: none; }
+
+@media (max-width: 860px) {
+  .set { grid-template-columns: 3.4rem minmax(0, 1fr); } .set nav { padding: .8rem .4rem; } .nhead { justify-content: center; padding: 0 0 .5rem; } .nhead img { width: 1.8rem; height: 1.8rem; } .nfind, .nhits { display: none; }
+  .set .body { padding: .9rem; } .shero { min-height: 0; padding: 1rem; } .sico { width: 2.8rem; height: 2.8rem; border-radius: .8rem; } .sico svg { width: 1.4rem; height: 1.4rem; } .shero h2 { font-size: 1.35rem; } .grp { padding: .9rem 1rem; }
+}
+/* невысокое окно: все разделы видны без прокрутки */
+@media (max-height: 860px) and (min-width: 861px) { .set nav { padding-block: .7rem .4rem; } .nhead { padding-bottom: .45rem; } .nhead img { width: 1.7rem; height: 1.7rem; } .set nav h1 { font-size: 1.2rem; } .finder.nfind { height: 2rem; margin: 0; } .set nav button { padding-block: .12rem; } .ngroup { padding-top: .2rem; } .ngroup:last-of-type { margin-block: .2rem; } }

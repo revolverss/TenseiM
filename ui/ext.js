@@ -51,7 +51,7 @@ function extAsk(x) {
 function extSect() {
   const f = h('input', { class: 'field', type: 'text', id: 'extUrl', spellcheck: false, placeholder: 'https://chromewebstore.google.com/detail/…', 'aria-label': 'Ссылка на расширение', value: extText, oninput: e => { extText = e.target.value; }, onkeydown: e => { if (e.key === 'Enter') go(); } }), go = () => { if (extText.trim()) send('extFind', { text: extText }); };
   const b = btn('Проверить', go); b.disabled = extS.busy;
-  return [opt('Магазин Chrome', 'Открой расширение в магазине и нажми на пазл наверху. Или просто вставь ссылку сюда.', btn('Открыть магазин', () => send('newTab', { url: 'https://chromewebstore.google.com/?hl=ru' }))),
+  return [withPic('chrome', opt('Магазин Chrome', 'Открой расширение в магазине и нажми на пазл наверху. Или просто вставь ссылку сюда.', btn('Открыть магазин', () => send('newTab', { url: 'https://chromewebstore.google.com/?hl=ru' })))),
     h('div', { class: 'extadd' }, f, b), h('p', { class: 'sub extsay', id: 'extSay', role: 'status' }, extS.say), extS.ask ? extAsk(extS.ask) : null, ...extS.list.map(extCard),
     extS.list.length ? opt('Обновления расширений', 'Сами они не обновляются. Если новой версии нужны новые права, TenseiM сначала спросит тебя.', (u => (u.disabled = extS.busy, u))(btn('Проверить обновления', () => send('extUpd')))) : null,
     h('p', { class: 'sub extnote' }, 'Ставить можно любые расширения из магазина, даже VPN. В приватных вкладках они не работают, и чужой VPN их не защитит. Пока включён встроенный VPN, чужие VPN и прокси спят: вместе они не уживаются. Обновления и значки сайтов браузер в любом случае качает в обход чужого VPN.')];

@@ -6010,3 +6010,79 @@ Tray icon
 Живёт рядом с часами. Левой кнопкой открывает браузер, правой показывает меню.
 Живе поруч із годинником. Лівою кнопкою відкриває браузер, правою показує меню.
 It sits next to the clock. Left-click opens the browser, right-click shows a menu.
+
+Найти настройку
+Знайти налаштування
+Find a setting
+
+Откуда
+Звідки
+Where from
+
+Что перенести
+Що перенести
+What to bring over
+
+Вместе с Windows
+Разом із Windows
+Alongside Windows
+
+Выбери, каким будет браузер: спокойным или дерзким.
+Обери, яким буде браузер: спокійним чи зухвалим.
+Pick how the browser feels: calm or bold.
+
+Картинка на главном экране. Возьми готовую или поставь свою.
+Картинка на головному екрані. Візьми готову або постав свою.
+The picture on your home screen. Take a ready one or use your own.
+
+Где стоят вкладки, какого размера кнопки и что показывать наверху.
+Де стоять вкладки, якого розміру кнопки і що показувати вгорі.
+Where the tabs sit, how big the buttons are and what shows at the top.
+
+Рамка вокруг страницы и меню. Выбери рисунок, толщину и цвета.
+Рамка навколо сторінки та меню. Обери малюнок, товщину й кольори.
+The frame around the page and menus. Pick the pattern, thickness and colors.
+
+Как всё двигается. Если компьютер слабый, поставь спокойные или выключи совсем.
+Як усе рухається. Якщо комп’ютер слабкий, постав спокійні або вимкни зовсім.
+How everything moves. If your computer is slow, choose calm ones or turn them off.
+
+То, что ты видишь на новой вкладке и при запуске.
+Те, що ти бачиш на новій вкладці та під час запуску.
+What you see on a new tab and at startup.
+
+Твои сайты на главном экране и то, как выглядят их плитки.
+Твої сайти на головному екрані й те, який вигляд мають їхні плитки.
+Your sites on the home screen and how their tiles look.
+
+Часы, календарь, заметка и другое по углам главного экрана.
+Годинник, календар, нотатка та інше по кутах головного екрана.
+A clock, calendar, note and more in the corners of the home screen.
+
+Сколько памяти можно браузеру и как он ведёт себя, пока ты играешь.
+Скільки пам’яті можна браузеру і як він поводиться, поки ти граєш.
+How much memory the browser may use and how it behaves while you play.
+
+Два сайта рядом, видео поверх окон и мессенджеры сбоку.
+Два сайти поруч, відео поверх вікон і месенджери збоку.
+Two sites side by side, video on top of windows and messengers at the side.
+
+Ставь что угодно из магазина Chrome. Перед установкой увидишь, что расширение сможет делать.
+Став що завгодно з магазину Chrome. Перед установленням побачиш, що розширення зможе робити.
+Install anything from the Chrome store. You’ll see what an extension can do before it’s added.
+
+Тихие щелчки кнопок и вкладок. Не нравятся? Выключи.
+Тихі клацання кнопок і вкладок. Не подобаються? Вимкни.
+Soft clicks for buttons and tabs. Don’t like them? Turn them off.
+
+Все сочетания, которые понимает браузер.
+Усі сполучення, які розуміє браузер.
+Every shortcut the browser understands.
+
+Реклама, слежка, пароли и очистка. Всё, что касается твоих данных.
+Реклама, стеження, паролі та очищення. Усе, що стосується твоїх даних.
+Ads, tracking, passwords and cleanup. Everything about your data.
+
+Версия, обновления и поддержка.
+Версія, оновлення та підтримка.
+Version, updates and support.
