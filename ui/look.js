@@ -12,7 +12,7 @@ const DEF = {
   saver: 'max', memLimit: 512, warm: true, shield: true, vpnBtn: true, httpsOnly: true, tracking: 'balanced', popups: true, popOk: [], askPw: true, fillPw: true, trOk: false, lang: LANG, autofill: true, scheme: 'dark', base: '#0d2031',
   wallCols: true, lineKind: 'auto', lineBy: {}, line: 'auto', lineAng: 118, lineStyle: 'flow', lineTime: 12, lineDir: 'cw', lineLen: 30, lineCount: 1, lineBase: 20, lineEco: false, lineEase: false, lineAll: true,
   fTab: 'cut', fBtn: 'cut', fIcon: 'cut', fPanel: 'cut', nTab: 'auto', nBtn: 'auto', nIcon: 'auto', nPanel: 'auto', fTile: 'auto', nTile: 'auto', bk: 8, tabFill: false, splash: 'on', splashSpeed: 100, splashHold: 500, hello: '', lives: 0, seen: 0, updates: true, tray: true,
-  ring: true, ringDays: 30, ringPics: true, series: true, rune: 'auto', rankSeen: -1, worlds: [], btnWorld: true, guideKey: 'ctrl', crow: true, crowCols: false, accentNow: ''
+  ring: true, ringDays: 30, ringPics: true, series: true, rune: 'auto', rankSeen: -1, worlds: [], btnWorld: true, guideKey: 'ctrl', crow: true, crowCols: false, accentNow: '', bar: {}, barG: {}, barSplit: false, barLooks: []
 };
 // id: название, три цвета, фон панелей, тёмные панели?, светлая карточка?, живые детали
 const THEMES = {
@@ -243,8 +243,8 @@ const SECT = {
     sub('Вкладки', 'side'), seg('tabsPos', 'Где стоят вкладки', '', { left: 'Слева', right: 'Справа', top: 'Сверху' }, true), sw(S.tabsPos === 'top' ? 'tabIcons' : 'compact', 'Только значки вкладок', 'Название и крестик появятся, если навести мышь. Закрыть можно и двойным щелчком.'),
     S.tabsPos === 'top' ? null : rng('sideW', 'Ширина панели вкладок', '', 170, 340, 2, px), sw('railMarks', 'Закладки на боковой линии', 'Значки закладок встанут под твоими сайтами.'),
     sub('Размер и вид', 'type'), rng('scale', 'Размер интерфейса', '', 85, 130, 5, pc), seg('font', 'Шрифт заголовков и часов', '', Object.fromEntries(Object.entries(FONTS).map(([k, f]) => [k, f[0]]))),
-    rng('veil', 'Плотность панелей', 'Чем меньше, тем лучше видно обои.', 20, 100, 2, pc), sw('barArt', 'Узор темы на верхней панели', 'У каждой темы он свой.'), sw('duo', 'Двухцветные значки', 'Одна линия обычная, вторая в цвет темы.'),
-    sub('Кнопки и датчики', 'gauge'), seg('wins', 'Кнопки окна', 'Свернуть, развернуть и закрыть.', { capsule: 'Капсула', lights: 'Огоньки', plain: 'Во всю высоту' }), sw('btnMode', 'Кнопка режима вверху', ''), sw('btnPerf', 'Кнопка нагрузки вверху', ''), sw('btnDl', 'Кнопка загрузок вверху', ''), sw('hud', 'Датчики в Game-режиме', 'Процессор и память прямо под списком вкладок.')]],
+    rng('veil', 'Плотность панелей', 'Чем меньше, тем лучше видно обои.', 20, 100, 2, pc), sw('duo', 'Двухцветные значки', 'Одна линия обычная, вторая в цвет темы.'),
+    sub('Кнопки и датчики', 'gauge'), opt('Верхняя панель', 'Фон, узор, кнопки и адресная строка теперь в своём разделе.', btn('Настроить', () => goTo('top'))), sw('btnMode', 'Кнопка режима вверху', ''), sw('btnPerf', 'Кнопка нагрузки вверху', ''), sw('btnDl', 'Кнопка загрузок вверху', ''), sw('hud', 'Датчики в Game-режиме', 'Процессор и память прямо под списком вкладок.')]],
   forms: ['shape', 'Формы', () => formSect()], line: ['frame', 'Обводка', () => lineSect()],
   motion: ['spark', 'Анимации', () => [
     seg('anim', 'Анимации', '', { full: 'Полные', calm: 'Спокойные', off: 'Выключены' }), rng('speed', 'Скорость', '', 50, 200, 10, pc),

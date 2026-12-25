@@ -111,7 +111,7 @@ body.redraw .mt:hover > svg path { animation: trace calc(.6s / var(--t)) cubic-b
 
 /* ---------- боковая полоса при вкладках сверху ---------- */
 #rail { display: none; } body.ptop #rail { grid-area: rail; display: block; overflow: hidden; position: relative; z-index: 2; min-width: 0; }
-body.ptop { grid-template: 3rem calc(var(--tabh) + .4rem) minmax(0,1fr) / var(--rail, 0px) minmax(0,1fr); grid-template-areas: "bar bar" "side side" "rail stage"; }
+body.ptop { grid-template: var(--barh, 3rem) calc(var(--tabh) + .4rem) minmax(0,1fr) / var(--rail, 0px) minmax(0,1fr); grid-template-areas: "bar bar" "side side" "rail stage"; }
 #rail > div { width: 3.5rem; padding: .2rem 0 .6rem .5rem; height: 100%; display: flex; flex-direction: column; align-items: center; gap: .35rem; } #rail .ib { width: 2.6rem; height: 2.6rem; border-radius: .95rem; } #rail .ib svg { width: 1.25rem; height: 1.25rem; } #rail .sp { flex: 1; }
 body.home:not(.game).railon #rail, body.home:not(.game).sliding #rail { background: linear-gradient(var(--tint), var(--tint)), var(--blur) center/cover fixed; }
 

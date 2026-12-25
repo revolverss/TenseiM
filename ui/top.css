@@ -1,0 +1,79 @@
+/* Верхняя панель на свой вкус: фон, узоры, движение, кнопки, адресная строка и раздел настроек. */
+
+/* ---------- фон ---------- */
+#topbg { position: fixed; top: 0; left: 0; right: 0; z-index: 1; overflow: hidden; pointer-events: none; contain: strict; }
+#topbg i { position: absolute; inset: 0; }
+body.home:not(.game) #topbg .pic.theme { background: linear-gradient(var(--tint), var(--tint)), var(--blur) center/cover fixed; }
+#topbg .pic.photo { background-repeat: no-repeat; } #topbg .pic.wall { background: var(--wall) center/cover fixed; } body.home:not(.game) #topbg .pic.wall { background: none; }
+#topbg .dim { background: #000; }
+#topbg .art { overflow: hidden; mask-image: var(--shade, none); mask-composite: intersect; } #topbg .art b { position: absolute; inset: 0; } #topbg .art.move b { animation: topflow linear infinite; will-change: transform; }
+#topbg .art.fade { mask-image: linear-gradient(90deg, #000, rgba(0,0,0,.6) 18%, transparent 36%, transparent 64%, rgba(0,0,0,.6) 82%, #000), var(--shade, linear-gradient(#000, #000)); mask-composite: intersect; }
+@keyframes topflow { to { transform: translateX(var(--w)); } }
+body.barown #bar, body.barown.ptop #side { background: none !important; }
+body.barown #bar::before, body.barown.ptop #side::before { display: none !important; }
+body.barflat.game #bar::after { display: none; }
+
+/* ---------- движение ---------- */
+#topbg .fly i { inset: auto; top: 0; width: calc(5px * var(--s)); height: calc(5px * var(--s)); border-radius: 50%; background: #fff; opacity: .85; animation: topfall linear infinite; font: normal calc(15px * var(--s))/1 "Segoe UI Emoji"; }
+#topbg .fly.petal i { width: calc(9px * var(--s)); height: calc(9px * var(--s)); border-radius: 90% 10%; background: #ffb3cc; }
+#topbg .fly.spark i { width: calc(4px * var(--s)); height: calc(4px * var(--s)); background: radial-gradient(#fff, var(--c1) 45%, transparent 75%); animation-direction: reverse; box-shadow: 0 0 6px var(--c1); }
+#topbg .fly.emoji i { width: auto; height: auto; background: none; opacity: .9; }
+#topbg .fly.star i { width: calc(3px * var(--s)); height: calc(3px * var(--s)); animation: topstar ease-in-out infinite alternate; }
+@keyframes topfall { from { transform: translate3d(0, -26px, 0); } to { transform: translate3d(var(--dx), calc(var(--fh) + 8px), 0) rotate(260deg); } }
+@keyframes topstar { from { opacity: .08; } to { opacity: .95; } }
+#topbg.stop :is(.fly i, .art b) { animation-play-state: paused; }
+
+/* ---------- цвет текста под свой фон ---------- */
+.inked { color: var(--ink); }
+#bar.inked #omni:focus-within, #omni.inked:focus-within { --ink: var(--ink0); color: var(--ink0); }
+
+/* ---------- кнопки ---------- */
+#barL { gap: .125rem; } :is(#tools, #barL) > :is(.tight, .stash) { display: none !important; }
+#bar.tuned .ib { width: calc(2.125rem * var(--bz)); height: calc(2.125rem * var(--bz)); } #bar.tuned .ib > svg, #bar.tuned .ib[data-ico]::before { zoom: var(--bz); }
+#bar.tuned .navs { height: calc(2.125rem * var(--bz)); } #bar.tuned .navs .ib { width: calc(2.2rem * var(--bz)); height: calc(1.85rem * var(--bz)); } #bar.tuned .navs .fwd:disabled { width: 0; } #bar.tuned #bVpn { width: auto; }
+#bar.dyed :is(#nav, #tools) .ib { color: var(--bc); } #bar.dyed :is(#nav, #tools) .ib svg .a { stroke: var(--bc); } #bar.dyed #bVpn[data-vpn=on] { color: var(--on); }
+#bar.glow :is(#nav, #tools) .ib > :is(svg, span, .fav), #bar.glow .ib[data-ico]::before { filter: drop-shadow(0 0 5px var(--bc, var(--accent))); }
+.ib[data-ico]:not([data-is=stop]) > :not(.dot) { display: none !important; }
+.ib[data-ico]:not([data-is=stop])::before { content: ""; width: 1.25rem; height: 1.25rem; display: grid; place-items: center; }
+.ib[data-ico=e]:not([data-is=stop])::before { content: attr(data-em); font: 1.12rem/1 "Segoe UI Emoji", "Segoe UI Symbol"; }
+.ib[data-ico=p]:not([data-is=stop])::before { background: var(--pic) center/contain no-repeat; border-radius: .3rem; width: 1.4rem; height: 1.4rem; }
+.ib[data-ico=i]:not([data-is=stop])::before { background: currentColor; mask: var(--pic) center/1.15rem no-repeat; }
+#bCrow[data-ico] { box-shadow: none; } .game #bMode.gm[data-ico] { padding: 0 .6rem; }
+.ib.own .fav { width: 1.2rem; height: 1.2rem; display: grid; place-items: center; } .ib.own .fav img { width: 100%; height: 100%; object-fit: contain; }
+/* подпись под значком */
+#bar.names .ib[data-lb] { width: auto; min-width: 2.6rem; max-width: 5.2rem; height: 2.6rem; padding: .1rem .3rem 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .14rem; background-clip: padding-box; }
+#bar.names .ib[data-lb]::after { content: attr(data-lb); position: static; inset: auto; mask: none; background: none; height: auto; font: 500 .58rem/1.1 var(--text); letter-spacing: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .9; }
+#bar.names .ib.busy { background: linear-gradient(90deg, var(--accent) calc(var(--p) * 100%), transparent 0) 0 100%/100% 2px no-repeat; }
+#bar.names #bCrow[data-lb]:not([data-ico]) { box-shadow: none; } #bar.names #bCrow[data-lb] > * { width: 1.4rem; height: 1.4rem; border-radius: .35rem; } #bar.names .game #bMode.gm span { display: none; }
+#bar.names #bMode[data-lb] > span { display: none; } #bar.names #bWho[data-lb] .ava { width: 1.3rem; height: 1.3rem; font-size: .7rem; } #bar.names #bWho .dot { right: 26%; bottom: 40%; }
+
+/* ---------- адресная строка ---------- */
+#omni { flex-basis: var(--omw, 38rem); }
+#bar[data-om=left] #nav, #bar[data-om=right] #tools, #bar[data-om=fill] :is(#nav, #tools) { flex: 0 0 auto; } #bar[data-om=fill] #omni { flex: 1 1 10rem; }
+#omni[data-text=left] input:not(:focus) { text-align: left; }
+#omni[data-form], .game #omni[data-form] { clip-path: none !important; corner-shape: round !important; border-radius: var(--omr) !important; } .game #omni[data-form]::before { clip-path: none !important; corner-shape: round !important; border-radius: var(--omr) !important; }
+#omni[data-form=pill] { --omr: 99px; } #omni[data-form=soft] { --omr: .7rem; } #omni[data-form=square] { --omr: 0px; } #omni[data-form=line] { --omr: 0px; border-color: transparent !important; box-shadow: inset 0 -2px 0 var(--oml, var(--accent)); background: transparent; }
+.game #omni[data-form=line] { background: transparent; } .game #omni[data-form=line]::before { display: none; }
+#omni[data-fill=own] { background: var(--omc) !important; border-color: transparent; } .game #omni[data-fill=own]::before { display: none; }
+#omni[data-fill=none] { background: transparent !important; } .game #omni[data-fill=none]::before { display: none; }
+#omni:is([data-fill], [data-form=line]):focus-within { background: var(--base) !important; }
+#omni[data-edge=own]:not([data-form=line]) { border: 1.5px solid var(--oml) !important; } #omni[data-edge=none] { border-color: transparent !important; } #omni[data-edge=none][data-form=line] { box-shadow: none; }
+.game #omni[data-edge=none]::before { inset: 0; } #omni:is([data-edge], [data-form=line]) > .fr { display: none; }
+
+/* ---------- раздел настроек ---------- */
+.tviews { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .9rem; margin: .4rem 0 .8rem; }
+.tview { position: relative; } .tview > button:first-child { width: 100%; display: grid; gap: .45rem; text-align: left; border-radius: .9rem; } .tview > button:first-child:hover .tprev { box-shadow: 0 0 0 2px var(--accent); } .tview > .ib { position: absolute; right: .2rem; bottom: -.35rem; width: 1.8rem; height: 1.8rem; }
+.tview span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tview:has(> .ib) button > span:last-child { padding-right: 1.9rem; }
+.tprev { position: relative; isolation: isolate; overflow: hidden; height: 3.4rem; border-radius: .8rem; display: flex; align-items: center; justify-content: center; gap: .4rem; box-shadow: 0 0 0 1px var(--line); transition: box-shadow .2s; } .tprev i { position: absolute; inset: 0; z-index: -1; }
+.tprev u { width: .7rem; height: .7rem; border-radius: 50%; background: rgba(255,255,255,.75); order: 1; } .tprev u:nth-of-type(2) { width: 45%; height: 1rem; border-radius: .5rem; background: rgba(255,255,255,.2); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); } .tprev.pale u { background: rgba(20,24,34,.6); } .tprev.pale u:nth-of-type(2) { background: rgba(255,255,255,.75); box-shadow: inset 0 0 0 1px rgba(20,24,34,.2); }
+.tfwrap { margin: .3rem 0 .6rem; } .tframe { width: 100%; min-height: 2.6rem; border-radius: .7rem; background-repeat: no-repeat; cursor: grab; touch-action: none; box-shadow: 0 0 0 1px var(--line); } .tframe.grab { cursor: grabbing; } .tfwrap .sub { margin-top: .45rem; }
+.tarts { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr)); gap: .55rem; margin: .5rem 0 .8rem; } .tarts button { position: relative; height: 3rem; border-radius: .7rem; overflow: hidden; background: var(--fill); display: grid; place-items: center; } .tarts i { position: absolute; inset: 0; opacity: .55; } .tarts button:hover i { opacity: .9; } .tarts .on { box-shadow: inset 0 0 0 2px var(--accent); } .tarts .on i { opacity: 1; } .tarts span { position: relative; padding: .15rem .45rem; border-radius: .5rem; background: var(--base); font-size: .72rem; }
+.tline { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .8rem; padding: .7rem 0; } .tline > span { min-width: 5rem; } .field.emo { width: 9rem; font: 1.05rem/1.3 "Segoe UI Emoji", var(--text); } .tcard .field.emo { width: 4.2rem; text-align: center; }
+.temo { display: flex; flex-wrap: wrap; gap: .2rem; flex: 1 1 20rem; } .temo button { width: 2.1rem; height: 2.1rem; border-radius: .6rem; font: 1.15rem/1 "Segoe UI Emoji"; } .temo button:hover { background: var(--fill2); } .temo .on { background: var(--fill2); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.tzones { display: grid; gap: .6rem; margin: .6rem 0; } .tzone { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); align-items: center; gap: .8rem; padding: .55rem .8rem; border-radius: .9rem; background: var(--fill); min-height: 3.5rem; } .tzone > b { font-weight: 600; } .tzone small { display: block; font-weight: 400; font-size: .72rem; color: var(--ink2); }
+.tchips { display: flex; flex-wrap: wrap; gap: .4rem; min-height: 2.3rem; align-items: center; } .tchip { display: flex; align-items: center; gap: .45rem; height: 2.2rem; padding: 0 .75rem 0 .55rem; border-radius: .7rem; background: var(--fill2); touch-action: none; } .tchip:not(.fixed) { cursor: grab; } .tchip:hover { box-shadow: inset 0 0 0 1.5px var(--line); } .tchip.on { box-shadow: inset 0 0 0 1.5px var(--accent); } .tchip.drag { opacity: .55; } .tdrag, .tdrag * { cursor: grabbing !important; } .tdrag .tzone[data-z] { box-shadow: inset 0 0 0 1.5px var(--line); }
+.tico { display: grid; place-items: center; width: 1.3rem; height: 1.3rem; font: 1.05rem/1 "Segoe UI Emoji"; flex: none; } .tico :is(svg, img, .fav) { width: 1.15rem; height: 1.15rem; object-fit: contain; } .tico .fav img { width: 100%; height: 100%; }
+.tcard { display: grid; gap: .5rem; padding: .9rem 1rem; margin: .5rem 0; border-radius: .9rem; box-shadow: inset 0 0 0 1.5px var(--line); } .tcard header { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; } .tcard header .btns, .tcard header .seg { margin-left: auto; } .tcard header small { color: var(--ink2); }
+.tpicks { display: flex; flex-wrap: wrap; gap: .15rem; flex: 1 1 20rem; } .tpicks .ib:hover { background: var(--fill2); } .tcard .chips { display: flex; flex-wrap: wrap; gap: .4rem; max-height: 14rem; overflow: auto; } .tcard .chip { display: flex; align-items: center; gap: .4rem; } .tcard .chip :is(svg, .fav, .fav img) { width: 1.05rem; height: 1.05rem; }
+.game :is(.tprev, .tzone, .tchip, .tcard, .tarts button, .tframe, .temo button) { border-radius: 2px; }
+@container sett (max-width: 46rem) { .tzone { grid-template-columns: minmax(0, 1fr); gap: .4rem; } }

@@ -20,7 +20,7 @@ const TAB_SAY = {
 };
 
 // ---------- карточки ----------
-const WIDE = '.wcards,.ranks,.rankme,.themes,.fsets,.ltiles,.tsets,.who-cards,.wgrid,.extadd,#pwList';
+const WIDE = '.tviews,.tzones,.tarts,.tcard,.tfwrap,.wcards,.ranks,.rankme,.themes,.fsets,.ltiles,.tsets,.who-cards,.wgrid,.extadd,#pwList';
 const cutWas = new Map(); // где раздел делился на колонки: пока карточки те же, они не перепрыгивают
 const rowWeight = e => e.matches('h3') ? 1 : 1 + (e.textContent.length > 110 ? .5 : 0) + e.querySelectorAll('.shapes button').length / 8 + (e.matches('.imp,.clouds') ? e.children.length - 1 : 0);
 function setCards(kids, fresh) {

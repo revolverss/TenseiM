@@ -128,7 +128,7 @@ function crowFill(all) {
     opt('Цвета под трек', '', h('button', { class: 'sw', type: 'button', role: 'switch', 'aria-checked': String(S.crowCols), 'aria-label': 'Цвета под трек', onclick: e => { set('crowCols', !S.crowCols, true); e.currentTarget.setAttribute('aria-checked', S.crowCols); } })));
   (crowPal || palette().c).slice(0, 2).forEach((c, i) => p.style.setProperty('--p' + (i + 1), c)); crowBar();
 }
-function crowPop(at) { const r = at.getBoundingClientRect(), box = h('div', { class: 'cpop' }); const p = openPop('crow', S.tabsPos === 'top' ? { x: r.right - 260, y: r.bottom + 6 } : { x: S.tabsPos === 'right' ? r.right - 260 : r.left, y: r.top - 420 }, 260, [box], 'crowpop'); if (!p) return; crowFill(p); p.style.top = (S.tabsPos === 'top' ? r.bottom + 6 : Math.max(8, r.top - p.offsetHeight - 8)) + 'px'; decorate(p); sendLayout(); }
+function crowPop(at) { let r = at.getBoundingClientRect(); if (!r.width) r = bMenu.getBoundingClientRect(); const box = h('div', { class: 'cpop' }); const p = openPop('crow', S.tabsPos === 'top' ? { x: r.right - 260, y: r.bottom + 6 } : { x: S.tabsPos === 'right' ? r.right - 260 : r.left, y: r.top - 420 }, 260, [box], 'crowpop'); if (!p) return; crowFill(p); p.style.top = (S.tabsPos === 'top' ? r.bottom + 6 : Math.max(8, r.top - p.offsetHeight - 8)) + 'px'; decorate(p); sendLayout(); }
 // Три цвета с обложки: самый заметный светлый, второй по силе и тёмный фон
 async function coverCols(src) {
   const i = new Image(); i.src = src; await i.decode(); const n = 40, c = h('canvas', { width: n, height: n }), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data, box = Array.from({ length: 12 }, () => [0, 0, 0, 0]);

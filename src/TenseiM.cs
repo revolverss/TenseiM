@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("3.0.1.0")]
+[assembly: AssemblyVersion("3.1.0.0")]
 
 namespace TenseiM
 {
@@ -291,7 +291,7 @@ namespace TenseiM
                 Program.Mark("onLoad");
                 env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(dir, "engine"), opt); Program.Mark("env");
 
-                Task built = MakeUi(); ReadRest(); CleanShots(); // движок поднимается около полусекунды, за это время читаем свои файлы
+                Task built = MakeUi(); ReadRest(); CleanShots(); CleanBar(); // движок поднимается около полусекунды, за это время читаем свои файлы
                 await built;
                 slow.Start(); guard.Start(); TrayShow();
             }
@@ -1146,6 +1146,8 @@ namespace TenseiM
                         if (Bool(m, "history", false)) { downloads.RemoveAll(x => x.Done); SaveDownloads(); dlDirty = true; Kick(); }
                         await ClearData(m); break;
                     case "wall": PickWall(); break;
+                    case "barPic": PickBar(Str(m, "to", ""), Str(m, "key", "")); break;
+                    case "barSave": SaveBar(m); break;
                     case "perf":
                         double[] us = await Usage();
                         Post(new { t = "perf", limit = Num(settings, "memLimit", 512), mem = Math.Round(us[0]), cpu = Math.Round(us[1], 1), total = tabs.Count, asleep = tabs.Count(x => x.Asleep), live = tabs.Count(x => x.View != null && !x.Asleep), off = tabs.Count(x => x.View == null && !x.Internal) });
@@ -1202,6 +1204,41 @@ namespace TenseiM
                 foreach (string f in Directory.GetFiles(folder, "wall-*")) if (Path.GetFileName(f) != name) try { File.Delete(f); } catch { }
                 Post(new { t = "wall", name = name });
             }
+        }
+
+        // Фото и значки верхней панели. Копия лежит в профиле, большое фото интерфейс уменьшает и присылает обратно
+        static readonly System.Text.RegularExpressions.Regex BarFile = new System.Text.RegularExpressions.Regex(@"^[\w-]{1,40}\.(webp|gif|png|jpe?g|bmp)$");
+        void PickBar(string to, string key)
+        {
+            using (OpenFileDialog d = new OpenFileDialog { Filter = "Картинки|*.jpg;*.jpeg;*.png;*.webp;*.gif;*.bmp", Title = "Картинка для верхней панели" })
+            {
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                string name = "bar-" + DateTime.UtcNow.Ticks + Path.GetExtension(d.FileName).ToLowerInvariant();
+                if (!BarFile.IsMatch(name)) { Toast("Эту картинку открыть не получилось. Попробуй другую: JPG, PNG, WEBP или GIF"); return; }
+                string folder = Path.Combine(dir, "wall", "bar"); Directory.CreateDirectory(folder); File.Copy(d.FileName, Path.Combine(folder, name), true);
+                Post(new { t = "barPic", name = name, to = to, key = key });
+            }
+        }
+        // Фото, которых больше нет ни в одной настройке, удаляем через неделю: вдруг вид ещё вернут кнопкой или из запасной копии
+        void CleanBar()
+        {
+            try
+            {
+                string folder = Path.Combine(dir, "wall", "bar"), main = Path.Combine(dir, "settings.json"); if (!Directory.Exists(folder) || !File.Exists(main)) return;
+                lock (lost) if (lost.Contains("settings.json")) return;
+                string all = ""; foreach (string f in new[] { main, main + ".bak", Path.Combine(dir, "worlds.json") }) if (File.Exists(f)) all += File.ReadAllText(f);
+                foreach (string f in Directory.GetFiles(folder, "bar-*")) if (!all.Contains(Path.GetFileName(f)) && File.GetCreationTimeUtc(f) < DateTime.UtcNow.AddDays(-7)) File.Delete(f);
+            }
+            catch { }
+        }
+        void SaveBar(Dictionary<string, object> m)
+        {
+            string old = Str(m, "name", ""), folder = Path.Combine(dir, "wall", "bar"), name = "bar-" + DateTime.UtcNow.Ticks + ".webp";
+            byte[] b = Convert.FromBase64String(Str(m, "data", ""));
+            if (b.Length < 12 || b[0] != 'R' || b[8] != 'W') { Toast("Эту картинку открыть не получилось. Попробуй другую: JPG, PNG, WEBP или GIF"); return; }
+            Directory.CreateDirectory(folder); File.WriteAllBytes(Path.Combine(folder, name), b);
+            if (old.StartsWith("bar-") && BarFile.IsMatch(old)) try { File.Delete(Path.Combine(folder, old)); } catch { } // наша же полная копия, она больше не нужна
+            Post(new { t = "barSaved", name = name, to = Str(m, "to", ""), key = Str(m, "key", ""), ar = Num(m, "ar", 1.8) });
         }
 
         // ---------- загрузки ----------

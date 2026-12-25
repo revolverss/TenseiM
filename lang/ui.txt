@@ -6642,3 +6642,543 @@ Couldn't open the guide:
 Клавиша гайда занята другой программой. Выбери другую в настройках.
 Клавіша гайда зайнята іншою програмою. Вибери іншу в налаштуваннях.
 Another program is using the guide key. Pick a different one in settings.
+
+Верхняя панель
+Верхня панель
+Top bar
+
+Фон, узор, кнопки и адресная строка теперь в своём разделе.
+Тло, візерунок, кнопки й адресний рядок тепер у своєму розділі.
+The background, pattern, buttons and address bar now have their own section.
+
+Снег
+Сніг
+Snow
+
+Лепестки
+Пелюстки
+Petals
+
+Эмодзи
+Емодзі
+Emoji
+
+Плеер
+Плеєр
+Player
+
+Сбоку
+Збоку
+Side
+
+Вперёд
+Вперед
+Forward
+
+Этого мира больше нет
+Цього світу більше немає
+That world is gone
+
+Мир
+Світ
+World
+
+Эту картинку открыть не получилось. Попробуй другую: JPG, PNG, WEBP или GIF
+Цю картинку відкрити не вдалося. Спробуй іншу: JPG, PNG, WEBP або GIF
+Couldn't open that picture. Try another one: JPG, PNG, WEBP or GIF
+
+Фото на панели. Подвинь его мышью, чтобы выбрать место
+Фото на панелі. Посунь його мишею, щоб вибрати місце
+Your photo is on the bar. Drag it to pick the spot
+
+Звёздная ночь
+Зоряна ніч
+Starry night
+
+Логово дракона
+Лігво дракона
+Dragon's lair
+
+Снегопад
+Снігопад
+Snowfall
+
+Обои насквозь
+Шпалери наскрізь
+See-through wallpaper
+
+Котики
+Котики
+Kitties
+
+Аркада
+Аркада
+Arcade
+
+Магия
+Магія
+Magic
+
+Чистый лист
+Чистий аркуш
+Blank page
+
+Панель поменялась
+Панель змінилася
+The bar has a new look
+
+Место фото на панели
+Місце фото на панелі
+Photo position on the bar
+
+рядом с «Назад» и «Обновить»
+поруч із «Назад» і «Оновити»
+next to Back and Reload
+
+перед меню
+перед меню
+before the menu
+
+В меню
+У меню
+In the menu
+
+на панели не видно
+на панелі не видно
+not shown on the bar
+
+Эту кнопку убрать нельзя, но значок поменять можно.
+Цю кнопку прибрати не можна, але значок змінити можна.
+This button has to stay, but you can change its icon.
+
+Левее
+Лівіше
+Move left
+
+Правее
+Правіше
+Move right
+
+Рисунок
+Малюнок
+Drawing
+
+Вернуть обычный значок
+Повернути звичайний значок
+Restore the usual icon
+
+Удалить кнопку
+Видалити кнопку
+Delete button
+
+Больше двенадцати своих кнопок не поместится
+Більше дванадцяти своїх кнопок не вміститься
+Twelve custom buttons is the most that fits
+
+Действие
+Дія
+Action
+
+Тема
+Тема
+Theme
+
+Что делает кнопка
+Що робить кнопка
+What the button does
+
+Приблизить фото
+Наблизити фото
+Zoom the photo
+
+Или покрути колёсико над картинкой.
+Або покрути коліщатко над картинкою.
+Or scroll the wheel over the picture.
+
+Из эмодзи
+З емодзі
+From emoji
+
+Подпись в пустой строке
+Підпис у порожньому рядку
+Text in the empty address bar
+
+Название вида
+Назва вигляду
+Name of the look
+
+Больше двадцати видов не поместится. Удали лишний
+Більше двадцяти виглядів не вміститься. Видали зайвий
+Twenty looks is the most that fits. Delete one you don't need
+
+Мой вид 
+Мій вигляд 
+My look 
+
+Вид сохранён
+Вигляд збережено
+Look saved
+
+Код панели
+Код панелі
+Bar code
+
+Готовые виды
+Готові вигляди
+Ready-made looks
+
+Вернуть обычную панель
+Повернути звичайну панель
+Bring back the usual bar
+
+Фон, кнопки и адресная строка станут такими, как были вначале.
+Тло, кнопки й адресний рядок стануть такими, як були спочатку.
+The background, buttons and address bar go back to how they started.
+
+Сейчас она обычная.
+Зараз вона звичайна.
+It's the usual one right now.
+
+Панель снова обычная
+Панель знову звичайна
+The bar is back to normal
+
+Своя панель для Game
+Своя панель для Game
+Separate bar for Game
+
+У обычного режима и у Game будут разные панели.
+У звичайного режиму й у Game будуть різні панелі.
+Normal mode and Game get different bars.
+
+Мои виды
+Мої вигляди
+My looks
+
+Удалить вид
+Видалити вигляд
+Delete look
+
+Сохранить нынешний вид
+Зберегти нинішній вигляд
+Save the current look
+
+Со всеми кнопками, цветами и фото.
+З усіма кнопками, кольорами й фото.
+With all the buttons, colors and the photo.
+
+Поделиться панелью
+Поділитися панеллю
+Share your bar
+
+Одна строка для друга. Твоё фото и твои кнопки в неё не войдут.
+Один рядок для друга. Твоє фото і твої кнопки до нього не потраплять.
+One line for a friend. Your photo and your buttons aren't in it.
+
+Код панели скопирован. Отправь его другу
+Код панелі скопійовано. Надішли його другові
+Bar code copied. Send it to a friend
+
+Поставить чужую
+Поставити чужу
+Use someone else's
+
+Вставь код. Кнопки останутся твоими.
+Встав код. Кнопки залишаться твоїми.
+Paste the code. Your buttons stay yours.
+
+Что на панели
+Що на панелі
+What's on the bar
+
+Этого фото нет на компьютере. Выбери другое.
+Цього фото немає на комп'ютері. Вибери інше.
+That photo isn't on this computer. Pick another one.
+
+Выбери фото.
+Вибери фото.
+Pick a photo.
+
+Переход
+Перехід
+Gradient
+
+Фото
+Фото
+Photo
+
+Так фото ляжет на панель. Двигай его мышью или стрелками.
+Так фото ляже на панель. Рухай його мишею або стрілками.
+This is how the photo will sit on the bar. Move it with the mouse or arrow keys.
+
+Фото или гифка
+Фото або гіфка
+Photo or GIF
+
+JPG, PNG, WEBP или GIF. Гифка будет двигаться.
+JPG, PNG, WEBP або GIF. Гіфка рухатиметься.
+JPG, PNG, WEBP or GIF. A GIF will play.
+
+Выбрать другое
+Вибрати інше
+Pick another
+
+Размытие
+Розмиття
+Blur
+
+Затемнение
+Затемнення
+Dimming
+
+Если значки плохо видно, прибавь.
+Якщо значки погано видно, додай.
+Turn it up if the icons are hard to see.
+
+Цвет панели
+Колір панелі
+Bar color
+
+Цвета перехода
+Кольори переходу
+Gradient colors
+
+Сейчас взяты из темы.
+Зараз узяті з теми.
+Taken from the theme right now.
+
+Цвет 1
+Колір 1
+Color 1
+
+Цвет 2
+Колір 2
+Color 2
+
+Цвет 3
+Колір 3
+Color 3
+
+Ещё цвет
+Ще колір
+One more color
+
+Наклон перехода
+Нахил переходу
+Gradient angle
+
+Текст и значки
+Текст і значки
+Text and icons
+
+Сами станут тёмными на светлом фоне и наоборот.
+Самі стануть темними на світлому тлі й навпаки.
+They turn dark on a light background and the other way round.
+
+Светлые
+Світлі
+Light
+
+Тёмные
+Темні
+Dark
+
+Высота панели
+Висота панелі
+Bar height
+
+Узор
+Візерунок
+Pattern
+
+Узор на верхней панели
+Візерунок на верхній панелі
+Pattern on the top bar
+
+У каждой темы он свой, но можно выбрать любой.
+У кожної теми він свій, але можна вибрати будь-який.
+Every theme has its own, but you can pick any.
+
+Эмодзи для узора
+Емодзі для візерунка
+Emoji for the pattern
+
+Двенадцати эмодзи хватит
+Дванадцяти емодзі вистачить
+Twelve emoji is plenty
+
+Насколько видно узор
+Наскільки видно візерунок
+How visible the pattern is
+
+Размер рисунка
+Розмір малюнка
+Pattern size
+
+Расстояние между эмодзи
+Відстань між емодзі
+Space between emoji
+
+Наклон
+Нахил
+Tilt
+
+Вразнобой
+Урізнобій
+Mixed up
+
+Каждый чуть повёрнут и своего размера.
+Кожен трохи повернутий і свого розміру.
+Each one is slightly turned and a different size.
+
+Узор на всю ширину
+Візерунок на всю ширину
+Pattern across the whole bar
+
+Иначе под адресной строкой его нет, чтобы не мешал читать.
+Інакше під адресним рядком його немає, щоб не заважав читати.
+Otherwise it stays away from the address bar so you can read.
+
+Поэтому на панели ничего не двигается.
+Тому на панелі нічого не рухається.
+That's why nothing moves on the bar.
+
+Узор медленно плывёт
+Візерунок повільно пливе
+Pattern drifts slowly
+
+Что летает по панели
+Що літає по панелі
+What floats across the bar
+
+Когда ты в другом окне или в игре, всё замирает.
+Коли ти в іншому вікні або в грі, усе завмирає.
+Everything freezes while you're in another window or a game.
+
+Сколько
+Скільки
+How many
+
+Скорость движения
+Швидкість руху
+Movement speed
+
+Кнопки
+Кнопки
+Buttons
+
+Перетащи кнопку туда, где ей место. Нажми на неё, чтобы поменять значок.
+Перетягни кнопку туди, де їй місце. Натисни на неї, щоб змінити значок.
+Drag a button where you want it. Click it to change its icon.
+
+Стоят на месте
+Стоять на місці
+Always in place
+
+у них меняется только значок
+у них змінюється лише значок
+only the icon can change
+
+Своя кнопка
+Своя кнопка
+Your own button
+
+Открывает сайт, меняет тему или мир, делает снимок и другое.
+Відкриває сайт, змінює тему або світ, робить знімок та інше.
+Opens a site, switches the theme or world, takes a screenshot and more.
+
+Добавить кнопку
+Додати кнопку
+Add a button
+
+Размер кнопок
+Розмір кнопок
+Button size
+
+Цвет значков
+Колір значків
+Icon color
+
+Свой.
+Свій.
+Your own.
+
+Сейчас как в теме.
+Зараз як у темі.
+Same as the theme right now.
+
+Свечение значков
+Світіння значків
+Icon glow
+
+Подписи под значками
+Підписи під значками
+Labels under icons
+
+Лучше вместе с панелью повыше.
+Краще разом із вищою панеллю.
+Works best with a taller bar.
+
+Где стоит
+Де стоїть
+Position
+
+Во всю ширину
+На всю ширину
+Full width
+
+Ширина
+Ширина
+Width
+
+Черта снизу
+Риска знизу
+Underline
+
+Адрес внутри
+Адреса всередині
+Address text
+
+Цвет строки
+Колір рядка
+Fill color
+
+Плотность строки
+Щільність рядка
+Fill opacity
+
+Цвет рамки
+Колір рамки
+Outline color
+
+Видна на новой вкладке.
+Її видно на новій вкладці.
+You see it on a new tab.
+
+Собери её сам: своё фото, эмодзи, цвета, кнопки. Всё сразу видно наверху.
+Збери її сам: своє фото, емодзі, кольори, кнопки. Усе одразу видно вгорі.
+Build it yourself: your photo, emoji, colors, buttons. You see it at the top right away.
+
+панелька эмодзи фото гифка узор кнопки значки адресная строка фон панели стикеры
+панелька емодзі фото гіфка візерунок кнопки значки адресний рядок тло панелі наліпки
+bar emoji photo gif pattern buttons icons address bar background toolbar stickers
+
+Настроить верхнюю панель
+Налаштувати верхню панель
+Customize the top bar
+
+эмодзи фото кнопки узор
+емодзі фото кнопки візерунок
+emoji photo buttons pattern
+
+Картинка для верхней панели
+Картинка для верхньої панелі
+Picture for the top bar
+
+Прямоугольная
+Прямокутна
+Square
+
+Рамка строки
+Рамка рядка
+Outline

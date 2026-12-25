@@ -19,7 +19,7 @@ const ICONS = {
   sound: 'M5 10v4h3l4 4V6L8 10z|M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11', mute: 'M5 10v4h3l4 4V6L8 10z|M16 10l4 4M20 10l-4 4', pin: 'M9 4h6l-1 6 3 3H7l3-3z|M12 13v7', copy: 'M8 8h11v11H8z|M5 15V5h10', moon: 'M19 14A8 8 0 0 1 10 5a7.500 7.500 0 1 0 9 9z|M16 5h3l-3 4h3',
   brush: 'M19 5l-8 8|M11 13c-3-1-5 1-5 4 0 1-1 2-2 2 5 2 9 0 9-4z', spark: 'M12 4c1 5 3 7 8 8-5 1-7 3-8 8-1-5-3-7-8-8 5-1 7-3 8-8z', home: 'M5 11l7-6 7 6v8H5z|M12 19v-4', shield: 'M12 4l7 2.500V12c0 4-3 6.500-7 8-4-1.500-7-4-7-8V6.500z|M9 12l2.200 2.200L15 10', keys: 'M3 7h18v10H3z|M7 11h.01M12 11h.01M17 11h.01M8 14h8', info: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z|M12 11v5M12 8h.01',
   folder: 'M4 6h6l2 2h8v11H4z|M8 14h8', pause: 'M9 6v12|M15 6v12', play: 'M8 5l11 7-11 7z', layout: 'M4 5h16v14H4z|M4 10h16', image: 'M4 5h16v14H4z|M4 16l5-5 4 4 3-3 4 4M15 9h.01', clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z|M12 8v4h3.500', trash: 'M6 8l1 12h10l1-12|M4 6h16M10 4h4',
-  shape: 'M8 4h12v12l-4 4H4V8z|M9 12h6', frame: 'M4 9V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3|M20 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4',
+  bartop: 'M4 5h16v14H4z|M4 9.500h16M7 7.200h.01M10 7.200h7', shape: 'M8 4h12v12l-4 4H4V8z|M9 12h6', frame: 'M4 9V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3|M20 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4',
   split: 'M5 5h5v14H5z|M14 5h5v14h-5z', pip: 'M4 5h16v14H4z|M12 12h6v5h-6z', shot: 'M4 8h4l1.500-2.500h5L16 8h4v11H4z|M12 10.500a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', note: 'M5 4h14v11l-5 5H5z|M8.500 9h7M8.500 13h4', chat: 'M4 5h16v11H11l-4 4v-4H4z|M8 9.500h8M8 12.500h5', pen: 'M5 19l1-4L16 5l3 3L9 18z|M14 7l3 3', arrow: 'M5 19L19 5|M10 5h9v9', type: 'M5 6h14|M12 6v13', undo: 'M8 6L4 10l4 4|M4 10h10a5 5 0 0 1 0 10h-3',
   game: 'M7 8h10a4 4 0 0 1 4 4.500l-.6 3.500a2.200 2.200 0 0 1-4 .8L15 15H9l-1.400 1.800a2.200 2.200 0 0 1-4-.8L3 12.500A4 4 0 0 1 7 8z|M8 10v3M6.500 11.500h3M15.500 10.500h.01M17.500 12.500h.01'
 };
@@ -31,7 +31,7 @@ function icon(n) {
   });
   return s;
 }
-const setIcon = (b, n) => { if (b.ic !== n) { b.ic = n; b.replaceChildren(icon(n)); } };
+const setIcon = (b, n) => { if (b.ic !== n) { b.ic = b.dataset.is = n; b.replaceChildren(icon(n)); } };
 
 // ---------- логотип: буквы нарисованы линиями, а не взяты из шрифта ----------
 const GLYPHS = [['M0 3H30M15 14V41', '', 30], ['M0 3H27M0 41H27', 'M0 22H20', 27], ['M0 41V3L28 41V3', '', 28], ['M28 3H9.500a9.500 9.500 0 0 0 0 19h9a9.500 9.500 0 0 1 0 19H0', '', 28], ['M0 3H27M0 41H27', 'M0 22H20', 27], ['M0 3V41', '', 0], ['M0 41V3L18 24 36 3V41', '', 36]];
@@ -53,7 +53,7 @@ function menu() {
     h('div', { class: 'mlist' }, h('button', { type: 'button', class: 'mi g', onclick: go(() => palette_()) }, icon('search'), h('span', {}, 'Поиск по всему'), h('small', {}, 'Ctrl+K')), [['note', 'Заметки', 'notes', ''], ['star', 'Закладки', 'bookmarks', marks.length || ''], ['hist', 'История', 'history', 'Ctrl+H'], ['ring', 'Круг перерождений', 'ring', 'Ctrl+Shift+H'], ['down', 'Загрузки', 'downloads', 'Ctrl+J'], ['gear', 'Настройки', 'settings', 'Ctrl+,']].map(([ic, n, k, s]) => h('button', { type: 'button', class: 'mi g', onclick: page(k) }, icon(ic), h('span', {}, n), h('small', {}, String(s)))),
       web || guideOn ? h('button', { type: 'button', class: 'mi g', onclick: go(() => guideGo()) }, icon('book'), h('span', {}, 'Гайд поверх игры'), h('small', {}, GKEYS[S.guideKey])) : null,
       // кнопки, которые не поместились в узком окне
-      [...$('tools').children].filter(b => b.matches('.tight') && !b.hidden && b !== bDl && b !== bMode).map(b => h('button', { type: 'button', class: 'mi g', onclick: go(() => { byKey = false; b.click(); }) }, b.id === 'bVpn' ? icon('shield') : (b.querySelector('svg,img') || icon('open')).cloneNode(true), h('span', {}, b.id === 'bVpn' ? 'VPN' : (b.getAttribute('aria-label') || b.title).replace(/\s*[(:].*$/, ''))))),
+      tbTucked().map(x => tbMenuRow(x, go))),
     h('div', { class: 'mfoot' + (web ? '' : ' off') }, h('div', { class: 'zoom' }, z(-.1, '−', 'Уменьшить страницу'), zv = z(0, '100%', 'Сбросить масштаб'), z(.1, '+', 'Увеличить страницу')), act('search', 'Найти на странице (Ctrl+F)', () => send('find')), act('words', 'Перевести страницу', () => trGo()), act('print', 'Печать (Ctrl+P)', () => send('print')), act('code', 'Инструменты разработчика (F12)', () => send('devtools')), act('full', 'На весь экран (F11)', () => send('win', { act: 'full' })))], 'menu');
   if (!p) return; bMenu.classList.add('on'); p.zv = zv; if (web) send('zoom', { d: 'get' }); else p.querySelectorAll('.mfoot button').forEach(b => { b.disabled = !b.title.startsWith('На весь'); });
 }

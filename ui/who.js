@@ -178,8 +178,8 @@ drawWho();
 
 // Узкое окно: лишние кнопки прячутся (они есть в меню), чтобы кнопки окна не уехали за край
 const barFit = () => {
-  const bar = $('bar'), all = [...$('tools').children].filter(x => x !== bMenu && x !== bWho); all.forEach(x => x.classList.remove('tight')); bar.classList.remove('slim');
+  const bar = $('bar'), all = [...document.querySelectorAll('#tools > .ib, #barL > .ib')].filter(x => x !== bMenu && x !== bWho); all.forEach(x => x.classList.remove('tight')); bar.classList.remove('slim');
   for (const x of [bPerf, bDl, ...all.filter(b => ![bPerf, bDl, bMode, $('bVpn')].includes(b)).reverse(), bMode, $('bVpn')]) { if (bar.scrollWidth <= bar.clientWidth) break; x?.classList.add('tight'); }
-  if (bar.scrollWidth > bar.clientWidth) bar.classList.add('slim');
+  if (bar.scrollWidth > bar.clientWidth) bar.classList.add('slim'); if (booted && S.bar) tbShade();
 };
 const barRo = new ResizeObserver(barFit); [$('bar'), $('nav'), $('wins'), bMenu, bMode, bWho].forEach(x => barRo.observe(x)); new MutationObserver(barFit).observe($('tools'), { subtree: true, childList: true, attributeFilter: ['hidden'] });

@@ -8,7 +8,7 @@
 html { height: 100%; background: var(--base); }
 body {
   height: 100%; overflow: hidden; color: var(--ink); font: .82rem/1.4 var(--text); user-select: none; cursor: default;
-  display: grid; grid-template: 3rem minmax(0,1fr) / var(--side) minmax(0,1fr); grid-template-areas: "bar bar" "side stage";
+  display: grid; grid-template: var(--barh, 3rem) minmax(0,1fr) / var(--side) minmax(0,1fr); grid-template-areas: "bar bar" "side stage";
 }
 button, input { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; }
@@ -90,7 +90,7 @@ body.redraw :is(.ib, .mi, .add, .notch, .set nav button):hover > svg path { anim
 body.compact { --side: 3.4rem; }
 body.compact:not(.ptop) :is(.name, .mini, .add span) { display: none; }
 body.pright { grid-template-columns: minmax(0,1fr) var(--side); grid-template-areas: "bar bar" "stage side"; }
-body.ptop { grid-template: 3rem calc(var(--tabh) + .4rem) minmax(0,1fr) / minmax(0,1fr); grid-template-areas: "bar" "side" "stage"; }
+body.ptop { grid-template: var(--barh, 3rem) calc(var(--tabh) + .4rem) minmax(0,1fr) / minmax(0,1fr); grid-template-areas: "bar" "side" "stage"; }
 body.ptop #side { flex-direction: row; padding: 0 .5rem .35rem; }
 body.ptop #tabs { flex-direction: row; overflow: auto hidden; }
 body.ptop .tab { width: 12rem; flex: 0 1 12rem; min-width: 5rem; } body.ptop .tab.pin { flex: none; width: 2.4rem; min-width: 0; } body.ptop .tab.pin .name { display: none; }
