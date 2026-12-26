@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("3.4.0.0")]
+[assembly: AssemblyVersion("3.4.1.0")]
 
 namespace TenseiM
 {
@@ -54,10 +54,12 @@ namespace TenseiM
             // Windows запоминает, какой код нужен при запуске, и в следующий раз готовит его заранее на свободных ядрах
             try { string warm = Path.Combine(profile, "engine"); if (Directory.Exists(warm)) { System.Runtime.ProfileOptimization.SetProfileRoot(warm); System.Runtime.ProfileOptimization.StartProfile("start.jit"); } } catch { }
             Lang.Read(profile); string key = People.Key(profile);
+            if (link == null && args.Contains("--warm")) { Ahead.Warm(root, profile, key); return; }
             bool first;
             using (Mutex m = new Mutex(true, key, out first))
             {
                 if (!first) { Native.SendToRunning(key, url ?? ""); return; }
+                Ahead.Start(root, profile, key);
                 Updater.Clean(root);
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
@@ -111,6 +113,13 @@ namespace TenseiM
             else using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Run, true)) if (k != null) k.DeleteValue("TenseiM", false);
         }
 
+        // Тихая подготовка к запуску: после входа в Windows файлы браузера читаются в память, само окно не открывается
+        public static bool Ready() { return Get(Run, "TenseiMReady") != null; }
+        public static void SetReady(bool on)
+        {
+            if (on) Put(Run, "TenseiMReady", Quoted + " --warm"); else using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Run, true)) if (k != null) k.DeleteValue("TenseiMReady", false);
+        }
+
         // Папку браузера перенесли: старого файла уже нет, поправляем пути.
         public static void Repair()
         {
@@ -118,6 +127,7 @@ namespace TenseiM
             {
                 Match a = Regex.Match(Get(Run, "TenseiM") as string ?? "", "^\"([^\"]+)\""), b = Regex.Match(Get(Prog + @"\shell\open\command", "") as string ?? "", "^\"([^\"]+)\"");
                 if (a.Success && !File.Exists(a.Groups[1].Value)) Put(Run, "TenseiM", Quoted + " --autostart");
+                Match c = Regex.Match(Get(Run, "TenseiMReady") as string ?? "", "^\"([^\"]+)\""); if (c.Success && !File.Exists(c.Groups[1].Value)) SetReady(true);
                 if (b.Success && (!File.Exists(b.Groups[1].Value) || Get(Prog + @"\shell\open\command", "") as string == Quoted + " \"%1\"")) Register(); // прежняя запись пропускала лишние команды
                 // Список программ Windows: после самообновления показываем новый номер версии
                 const string entry = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\TenseiM"; string home = Get(entry, "InstallLocation") as string;
@@ -293,6 +303,7 @@ namespace TenseiM
                 opt.AdditionalBrowserArguments = "--remote-debugging-port=" + (Environment.GetEnvironmentVariable("TENSEIM_PORT") ?? "9333") + " " + Environment.GetEnvironmentVariable("TENSEIM_FLAGS");
 #endif
                 Program.Mark("onLoad");
+                if (!Ahead.Engine.IsCompleted) { ReadRest(); await Ahead.Wait(1500); } Program.Mark("ahead");
                 env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(dir, "engine"), opt); Program.Mark("env");
 
                 Task built = MakeUi(); ReadRest(); CleanShots(); CleanBar(); // движок поднимается около полусекунды, за это время читаем свои файлы
@@ -548,7 +559,7 @@ namespace TenseiM
             Post(new { t = "imported", id = id, marks = nm, hist = nh, full = full, error = r.Error });
         }
 
-        void SendSys() { Post(new { t = "sys", known = true, ver = Updater.Say(Updater.Mine), lang = engineLang, def = WinLink.IsDefault(), auto = WinLink.AutoRun() }); }
+        void SendSys() { Post(new { t = "sys", known = true, ver = Updater.Say(Updater.Mine), lang = engineLang, def = WinLink.IsDefault(), auto = WinLink.AutoRun(), ready = WinLink.Ready() }); }
 
         object InitData(object hello) { return new { t = "init", hello = hello, settings = settings, bookmarks = bookmarks, favs = favHosts, favSmall = FavSmall(), anime = AnimePics(), series = SeriesList(), world = world, version = CoreWebView2Environment.GetAvailableBrowserVersionString(), max = WindowState == FormWindowState.Maximized }; }
         void SendInit() { Post(InitData(null)); tabsDirty = true; Flush(); }
@@ -1068,6 +1079,7 @@ namespace TenseiM
                     case "langRestart": RestartNew(); break;
                     case "defBrowser": WinLink.Register(); Process.Start("ms-settings:defaultapps?registeredAppUser=TenseiM"); break;
                     case "autorun": WinLink.SetAutoRun(Bool(m, "on", false)); SendSys(); break;
+                    case "warmUp": WinLink.SetReady(Bool(m, "on", false)); SendSys(); break;
                     case "layout": ReadLayout(m); break;
                     case "shown": if (shownPage != null && active != null && active.Id == (int)Num(m, "id", -1)) shownPage.TrySetResult(true); break;
                     case "split": SplitCommand(m, t); break;

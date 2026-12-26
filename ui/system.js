@@ -26,6 +26,7 @@ const aboutSect = reset => [
   h('div', { class: 'opt' }, h('div', { id: 'updText', role: 'status' }, updText()), updBtn() || ''), sw('updates', 'Проверять при запуске', 'Новая версия не поставится, пока не нажмёшь кнопку.'),
   sub('Вместе с Windows', 'layout'), withPic('windows', opt('Браузер по умолчанию', sys.def ? 'Ссылки из других программ будут открываться здесь.' : 'Сейчас откроется окно Windows. Нажми там «Установить по умолчанию».', sys.def ? h('span', { class: 'sub' }, 'Уже выбран') : btn('Сделать основным', () => send('defBrowser')))),
   opt('Запускать вместе с Windows', 'TenseiM откроется сам, как только войдёшь в Windows.', h('button', { class: 'sw', type: 'button', role: 'switch', 'aria-checked': String(sys.auto), 'aria-label': 'Запускать вместе с Windows', onclick: () => send('autorun', { on: !sys.auto }) })),
+  sys.auto ? '' : opt('Открываться быстрее', 'После включения компьютера TenseiM тихо подготовит свои файлы и закроется. Первый запуск станет быстрее, особенно с обычного жёсткого диска.', h('button', { class: 'sw', type: 'button', role: 'switch', 'aria-checked': String(!!sys.ready), 'aria-label': 'Открываться быстрее', onclick: () => send('warmUp', { on: !sys.ready }) })),
   sw('tray', 'Значок в трее', 'Живёт рядом с часами. Левой кнопкой открывает браузер, правой показывает меню.'),
   withPic('chromium', opt('Движок Chromium', 'WebView2 обновляется сам, вместе с Windows.', version)), reset,
   sub('Поддержка', 'chat'),

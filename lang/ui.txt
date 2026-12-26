@@ -3359,6 +3359,14 @@ TenseiM откроется сам, как только войдёшь в Windows
 TenseiM відкриється сам, щойно ввійдеш у Windows.
 TenseiM opens by itself as soon as you sign in to Windows.
 
+Открываться быстрее
+Відкриватися швидше
+Open faster
+
+После включения компьютера TenseiM тихо подготовит свои файлы и закроется. Первый запуск станет быстрее, особенно с обычного жёсткого диска.
+Після ввімкнення комп’ютера TenseiM тихо підготує свої файли й закриється. Перший запуск стане швидшим, особливо зі звичайного жорсткого диска.
+After you turn on your PC, TenseiM quietly prepares its files and closes. The first launch gets faster, especially from a regular hard drive.
+
 Движок Chromium
 Рушій Chromium
 Chromium engine

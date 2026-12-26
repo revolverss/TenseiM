@@ -240,6 +240,7 @@ namespace TenseiSetup
             Func<string, string, bool> ours = (p, n) => (Get(p, n) as string ?? "").StartsWith(own, StringComparison.OrdinalIgnoreCase);
             const string run = @"Software\Microsoft\Windows\CurrentVersion\Run", client = @"Software\Clients\StartMenuInternet\TenseiM", prog = @"Software\Classes\TenseiMURL";
             if (ours(run, Name)) { Drop(run, Name); Drop(@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", Name); }
+            if (ours(run, Name + "Ready")) { Drop(run, Name + "Ready"); Drop(@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", Name + "Ready"); }
             if (ours(client + @"\shell\open\command", "")) { Drop(@"Software\RegisteredApplications", Name); Registry.CurrentUser.DeleteSubKeyTree(client, false); }
             if (ours(prog + @"\shell\open\command", "")) Registry.CurrentUser.DeleteSubKeyTree(prog, false);
             if (Same((Get(Entry, "InstallLocation") as string ?? "").TrimEnd('\\'), root)) Registry.CurrentUser.DeleteSubKeyTree(Entry, false);
