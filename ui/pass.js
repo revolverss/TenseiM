@@ -37,9 +37,9 @@ function pwDraw() {
   if (!pwL?.length) return box.replaceChildren(blank('key', 'Паролей пока нет', 'Войди на любой сайт, и TenseiM предложит запомнить пароль. Или перенеси их из другого браузера.'));
   if (!l.length) return box.replaceChildren(blank('key', 'Ничего не нашлось', 'Попробуй написать по-другому.'));
   const drop = r => { const b = ib('trash', 'Удалить', () => { const sure = btn('Точно?', () => send('pwDrop', { row: r.id })); b.replaceWith(sure); sure.focus(); setTimeout(() => sure.isConnected && sure.replaceWith(b), 3000); }); return b; };
-  keepFocus(box, () => box.replaceChildren(...l.slice(0, pwMore).map(r => h('div', { class: 'pw-row' }, fav('https://' + r.h + '/'), h('div', {}, h('b', {}, r.s), h('small', {}, r.u || 'Без логина'), pwShown[r.id] != null ? h('code', {}, pwShown[r.id]) : null),
+  keepFocus(box, () => swap(box, [...l.slice(0, pwMore).map(r => h('div', { class: 'pw-row' }, fav('https://' + r.h + '/'), h('div', {}, h('b', {}, r.s), h('small', {}, r.u || 'Без логина'), pwShown[r.id] != null ? h('code', {}, pwShown[r.id]) : null),
     ib('eye', pwShown[r.id] != null ? 'Скрыть пароль' : 'Показать пароль', () => { if (pwShown[r.id] != null) { delete pwShown[r.id]; pwDraw(); } else send('pwShow', { row: r.id, act: 'show' }); }), ib('copy', 'Скопировать пароль', () => send('pwShow', { row: r.id, act: 'copy' })), ib('pen', 'Изменить', () => send('pwShow', { row: r.id, act: 'edit' })), drop(r))),
-    ...(l.length > pwMore ? [btn('Показать ещё', () => { pwMore += 200; pwDraw(); })] : [])));
+    ...(l.length > pwMore ? [btn('Показать ещё', () => { pwMore += 200; pwDraw(); })] : [])], { key: e => e.querySelector('b')?.textContent + e.querySelector('small')?.textContent }));
 }
 function pwEdit() {
   const f = pwForm, inp = (k, id, text, type, holder = '') => h('label', {}, h('span', {}, text), h('input', { class: 'field', id, type, value: f[k], spellcheck: false, autocomplete: 'off', placeholder: holder, oninput: e => { f[k] = e.target.value; $('pwErr').textContent = ''; } }));

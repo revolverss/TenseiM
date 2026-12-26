@@ -1,0 +1,7 @@
+/* Плавные перемены внутри разделов: остальное движение в flow.js */
+@property --vp { syntax: "<number>"; inherits: false; initial-value: 0; }
+.vpn-go { transition: transform .18s, --vp calc(.5s / var(--t)) var(--out); }
+.updbar { flex: none; width: 10rem; height: 6px; border-radius: 6px; background: var(--fill2); overflow: hidden; } .updbar i { display: block; height: 100%; border-radius: inherit; background: var(--af); transform-origin: left; transition: transform calc(.5s / var(--t)) var(--out); } .game .updbar { border-radius: 0; }
+.ext circle.a { transition: stroke-dasharray .7s linear; }
+:is(#keyb, #tools > .ib, #nav > .ib, #omni > button) { transition: opacity .2s, color .2s, background-color .2s, scale calc(.3s / var(--t)) var(--out); }
+@starting-style { body.up:not(.calm, .off) :is(#keyb, #tools > .ib, #nav > .ib) { opacity: 0; scale: .5; } }

@@ -6,7 +6,7 @@ const redrawTab = t => { if (cur()?.url === 'tensei:settings' && tab === t) draw
 Object.assign(ON, {
   sys(m) { sys = m; redrawTab('about'); },
   upd(m) {
-    const p = upd; upd = m; if (m.state !== 'found' || !m.quiet) $('news')?.remove(); if (m.state === 'load' && p.state === 'load' && $('updText')) { put($('updText'), updText()); return; } redrawTab('about');
+    const p = upd; upd = m; if (m.state !== 'found' || !m.quiet) $('news')?.remove(); if (m.state === 'load' && p.state === 'load' && $('updText')) { put($('updText'), updText()); const b = document.querySelector('.updbar i'); if (b) b.style.transform = `scaleX(${(upd.p || 0) / 100})`; return; } redrawTab('about');
     if (m.state === 'found' && m.quiet && !(cur()?.url === 'tensei:settings' && tab === 'about')) newsToast();
   },
   imports(m) { imports = m.list; if (!impSel) impSel = new Set(imports.length === 1 ? [imports[0].id] : []); redrawTab("import"); },
@@ -14,6 +14,7 @@ Object.assign(ON, {
   copies(m) { const was = JSON.stringify(copies); copies = m.list; if (was !== JSON.stringify(copies)) redrawTab('import'); }
 });
 const updText = () => ({ check: 'Проверяю…', latest: `У тебя самая новая версия, ${sys.ver}.`, found: `Вышла версия ${upd.ver}, весит ${sizeOf(upd.size)}. Закладки и настройки останутся.`, load: `Скачиваю версию ${upd.ver}: ${upd.p || 0}%`, ready: `Версия ${upd.ver} готова. Она включится после перезапуска, вкладки вернутся.`, error: 'Не получилось: ' + upd.text }[upd.state] || 'При каждом запуске TenseiM смотрит на GitHub, нет ли новой версии.');
+const updBar = () => { const i = h('i'); i.style.transform = `scaleX(${(upd.p || 0) / 100})`; return h('div', { class: 'updbar' }, i); };
 const updBtn = () => upd.state === 'found' ? btn('Обновить', () => send('updGo')) : upd.state === 'ready' ? btn('Перезапустить', () => send('updRestart')) : ['check', 'load'].includes(upd.state) ? null : btn('Проверить обновления', () => send('updCheck'));
 function newsToast() {
   $('news')?.remove(); const e = h('div', { id: 'news', class: 'float', role: 'status' }, h('div', {}, h('b', {}, 'Вышла версия ' + upd.ver), h('div', { class: 'sub' }, 'Закладки и настройки останутся.')), btn('Обновить', () => { end(); tab = 'about'; shown = ''; send('open', { page: 'settings' }); send('updGo'); }), h('button', { type: 'button', class: 'ib', title: 'Не сейчас', 'aria-label': 'Не сейчас', onclick: () => end() }, icon('x')));
@@ -23,7 +24,7 @@ const brand = n => h('img', { src: `brand/${n}.svg${location.search}`, alt: '', 
 const product = (pic, name, what, url) => h('div', { class: 'opt prod' }, h('div', {}, brand(pic), h('div', {}, name, h('div', { class: 'sub' }, what))), url ? btn('Открыть', go(url)) : h('span', { class: 'sub' }, 'Этот браузер'));
 const aboutSect = reset => [
   h('div', { class: 'about' }, logo(), h('span', { class: 'chip' }, 'Версия ' + sys.ver)), h('p', { class: 'sub' }, 'Тенсей (転生) значит «перерождение».'),
-  h('div', { class: 'opt' }, h('div', { id: 'updText', role: 'status' }, updText()), updBtn() || ''), sw('updates', 'Проверять при запуске', 'Новая версия не поставится, пока не нажмёшь кнопку.'),
+  h('div', { class: 'opt' }, h('div', { id: 'updText', role: 'status' }, updText()), upd.state === 'load' ? updBar() : updBtn() || ''), sw('updates', 'Проверять при запуске', 'Новая версия не поставится, пока не нажмёшь кнопку.'),
   sub('Вместе с Windows', 'layout'), withPic('windows', opt('Браузер по умолчанию', sys.def ? 'Ссылки из других программ будут открываться здесь.' : 'Сейчас откроется окно Windows. Нажми там «Установить по умолчанию».', sys.def ? h('span', { class: 'sub' }, 'Уже выбран') : btn('Сделать основным', () => send('defBrowser')))),
   opt('Запускать вместе с Windows', 'TenseiM откроется сам, как только войдёшь в Windows.', h('button', { class: 'sw', type: 'button', role: 'switch', 'aria-checked': String(sys.auto), 'aria-label': 'Запускать вместе с Windows', onclick: () => send('autorun', { on: !sys.auto }) })),
   sys.auto ? '' : opt('Открываться быстрее', 'После включения компьютера TenseiM тихо подготовит свои файлы и закроется. Первый запуск станет быстрее, особенно с обычного жёсткого диска.', h('button', { class: 'sw', type: 'button', role: 'switch', 'aria-checked': String(!!sys.ready), 'aria-label': 'Открываться быстрее', onclick: () => send('warmUp', { on: !sys.ready }) })),

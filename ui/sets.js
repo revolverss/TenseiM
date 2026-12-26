@@ -57,7 +57,7 @@ function setFinder() {
   const draw = () => {
     const q = inp.value.trim().toLowerCase(), words = q.split(/\s+/), hit = o => words.every(w => (o.t + ' ' + o.w).toLowerCase().includes(w));
     list = q ? settingsList().filter(hit).sort((a, b) => b.t.toLowerCase().includes(q) - a.t.toLowerCase().includes(q)).slice(0, 14) : []; hits.hidden = !q; hits.parentNode?.classList.toggle('seek', !!q);
-    hits.replaceChildren(...list.map(o => h('button', { type: 'button', class: 'g', onclick: () => go(o) }, icon(o.ic), h('span', {}, o.t, h('small', {}, o.s)))), ...(q && !list.length ? [h('p', { class: 'sub' }, 'Ничего не нашлось')] : []));
+    swap(hits, [...list.map(o => h('button', { type: 'button', class: 'g', onclick: () => go(o) }, icon(o.ic), h('span', {}, o.t, h('small', {}, o.s)))), ...(q && !list.length ? [h('p', { class: 'sub' }, 'Ничего не нашлось')] : [])]);
   };
   inp.oninput = draw; inp.onkeydown = e => { if (e.key === 'Enter' && list[0]) go(list[0]); else if (e.key === 'Escape' && inp.value) { e.stopPropagation(); inp.value = ''; draw(); } };
   return [h('label', { class: 'finder nfind' }, icon('search'), inp), hits];

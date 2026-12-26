@@ -17,13 +17,13 @@ function vpnFill() {
   if (vpnPage === 'list') { vpnLands(b); return; }
   // Пока идёт подключение, меняются только число и кольцо: кнопки остаются на месте
   const same = [s, vpnS.cc, vpnS.step >= 100, vpnS.step < 0, vpnS.live, vpnS.real, vpnS.ip, vpnS.error].join('|'), go = b.querySelector('.vpn-go');
-  if (s === 'wait' && go && vpnFill.last === same) { go.style.setProperty('--p', Math.max(6, vpnS.step || 0)); b.querySelector('p').textContent = vpnStepText(); return; }
+  if (s === 'wait' && go && vpnFill.last === same) { go.style.setProperty('--vp', Math.max(6, vpnS.step || 0)); b.querySelector('p').textContent = vpnStepText(); return; }
   vpnFill.last = same;
   const say = s === 'on' ? ['VPN включён', 'Сайты видят: ' + land(vpnS.real) + (vpnS.ip ? ', ' + vpnS.ip : '') + (vpnS.cc && vpnS.real !== vpnS.cc ? '. Свободного сервера в выбранной стране не нашлось' : '')]
     : s === 'wait' ? [vpnS.step < 0 ? 'Выключаю…' : vpnS.step >= 100 ? 'Меняю адрес…' : 'Подключаюсь…', vpnStepText()]
     : s === 'error' ? ['Не получилось', vpnS.error[0].toUpperCase() + vpnS.error.slice(1).replace(/\.$/, '') + '.' + (vpnS.live ? ' Сайты пока закрыты, чтобы никто не увидел твой настоящий адрес.' : '')] : ['VPN выключен', 'Сайты видят твой настоящий адрес'];
   const big = h('button', { type: 'button', class: 'vpn-go', 'data-vpn': s, 'aria-label': s === 'off' || s === 'error' ? 'Включить VPN' : 'Выключить VPN', 'aria-pressed': String(s === 'on'), onclick: () => send(s === 'off' || s === 'error' ? 'vpnOn' : 'vpnOff', { cc: vpnS.cc }) }, icon('power'));
-  big.style.setProperty('--p', s === 'on' ? 100 : s === 'wait' ? Math.max(6, vpnS.step || 0) : 0);
+  big.style.setProperty('--vp', s === 'on' ? 100 : s === 'wait' ? Math.max(6, vpnS.step || 0) : 0);
   b.replaceChildren(...[big, h('b', { role: 'status' }, say[0]), h('p', { class: 'sub' + (s === 'error' ? ' err' : '') }, say[1]),
     h('button', { type: 'button', class: 'vpn-row g', onclick: () => { vpnPage = 'list'; vpnFill(); } }, flag(vpnS.cc), h('span', {}, h('small', {}, 'Страна'), land(vpnS.cc)), icon('fwd')),
     s === 'on' ? h('div', { class: 'btns' }, btn('Новый адрес', () => send('vpnCc', { cc: vpnS.cc })), btn('Обновить страницу', () => { closePop(); send('reload'); })) : null,

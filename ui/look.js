@@ -293,7 +293,7 @@ let fineWas = ''; // точная настройка уже раскрыта: в
 // Страница и меню разделов остаются на месте, меняется только содержимое. Иначе сквозь новую страницу мелькают обои.
 const NAVS = [['Оформление', ['themes', 'live', 'walls', 'look', 'forms', 'line', 'motion']], ['Главный экран', ['home', 'tiles', 'widget']], ['Работа браузера', ['lang', 'speed', 'tools', 'ext', 'sound', 'keys']], ['Приватность и данные', ['priv', 'pass', 'who', 'import']], ['', ['about']]];
 function drawSettings(fresh) {
-  const [ic, name, make] = SECT[tab] || SECT.themes, all = make().filter(Boolean), say = TAB_SAY[tab] || (all[0]?.matches('p.sub') ? all.shift().textContent : ''), fine = all.filter(e => e.fine), open = fineOpen.has(tab), kids = all.filter(e => !e.fine); let page = document.querySelector('.page.set');
+  const [ic, name, make] = SECT[tab] || SECT.themes, all = make().filter(Boolean), say = TAB_SAY[tab] || (all[0]?.matches('p.sub') ? all.shift().textContent : ''), fine = all.filter(e => e.fine), open = fineOpen.has(tab), kids = all.filter(e => !e.fine); let page = document.querySelector('.page.set'); const newPage = !page;
   const cards = setCards(kids, fresh); if (fine.length) cards.push(h('div', { class: 'fine' }, h('button', { type: 'button', class: 'more', 'aria-expanded': String(open), onclick: () => { open ? fineOpen.delete(tab) : fineOpen.add(tab); drawSettings(false); } }, icon('gear'), open ? 'Скрыть точную настройку' : 'Точная настройка'), open ? h('section', { class: 'grp wide' + (fineWas === tab ? ' calm' : '') }, fine) : null)); fineWas = open ? tab : '';
   if (!page) {
     page = h('div', { class: 'page sheet set' }, h('nav', { class: 'gb', 'aria-label': 'Разделы настроек' }, h('div', { class: 'nhead' }, brandPic('tenseim'), h('h1', {}, 'Настройки')), setFinder(), NAVS.flatMap(([t, l]) => [h('div', { class: 'ngroup' }, h('span', {}, t)), ...l.map(k => { const [ic, n] = SECT[k]; return h('button', { type: 'button', class: 'g', 'data-k': k, title: n, onclick: () => { if (tab === k) return; tab = k; drawSettings(true); } }, icon(ic), h('span', {}, n)); })])), h('div', { class: 'body' }));
@@ -301,5 +301,5 @@ function drawSettings(fresh) {
   }
   page.querySelectorAll('nav [data-k]').forEach(b => { const on = b.dataset.k === tab; b.classList.toggle('on', on); if (on && fresh !== undefined) b.scrollIntoView({ block: 'nearest' }); });
   const body = page.lastChild, y = body.scrollTop; keepFocus(body, () => body.replaceChildren(setHero(page, ic, name, say), ...cards)); body.scrollTop = fresh ? 0 : y; goFlash();
-  if (fresh && S.anim === 'full') cards.flatMap(c => c.matches('.cols2') ? [...c.children].flatMap(x => [...x.children]) : c).slice(0, 8).forEach((k, i) => k.animate([{ transform: 'translateY(8px)' }, { transform: 'none' }], { duration: 220, delay: i * 10, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+  if (fresh) sectIn(page, cards, newPage);
 }

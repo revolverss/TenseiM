@@ -94,7 +94,7 @@ function fillHistory(list) {
   if (!rows.length) out.push(blank('hist', hq || hsite || hper !== 'all' ? 'Ничего не нашлось' : 'История пуста', hq || hsite || hper !== 'all' ? 'Попробуй написать по-другому или выбери другой период.' : 'Здесь появятся сайты, на которые ты заходишь.'));
   if (rows.length > hmax) out.push(btn('Показать ещё', () => { hmax += 200; fillHistory(); }));
   else if (cut) out.push(btn(rows.length ? 'Показать всю историю' : 'Искать во всей истории', () => { hn = 5000; hmax += 200; send('history', { q: hq, n: hn }); }));
-  b.replaceChildren(...out);
+  swap(b, out, { sel: ".hday > *", key: e => e.textContent.slice(0, 90) });
 }
 const blank = (ic, t, s) => h('div', { class: 'blank' }, icon(ic), h('h3', {}, t), h('p', { class: 'sub' }, s));
 
@@ -111,7 +111,7 @@ function drawBookmarks() {
     const e = h('div', { class: 'bcard', tabIndex: 0, title: m.u, onclick: () => send('newTab', { url: m.u }), onkeydown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) send('newTab', { url: m.u }); } }, markIcon(m), h('div', { class: 'main' }, h('div', {}, m.n || m.t || m.u), h('div', { class: 'sub' }, host(m.u))), pinBtn(m.u), ib('brush', 'Изменить', e => { e.stopPropagation(); tileForm(e.currentTarget, m); }), ib('x', 'Удалить закладку', ev => { ev.stopPropagation(); leave(e, () => unmark(m.u)); }));
     const b = e.querySelector('.fav b:not(.own)'), k = b && host(m.u); if (k) twoLetters(b, k); return e;
   }, more = () => { const p = box.closest('.page'); if (p && upTo < l.length && p.scrollTop + p.clientHeight > p.scrollHeight - 900) { box.append(...l.slice(upTo, upTo + 120).map(card)); upTo += 120; } }, draw = () => {
-    l = marks.filter(m => (m.u + ' ' + m.t + ' ' + (m.n || '')).toLowerCase().includes(q.toLowerCase())); box.replaceChildren(...l.slice(0, upTo).map(card));
+    l = marks.filter(m => (m.u + ' ' + m.t + ' ' + (m.n || '')).toLowerCase().includes(q.toLowerCase())); swap(box, l.slice(0, upTo).map(card), { key: e => e.title });
     if (!l.length) box.replaceChildren(blank('star', marks.length ? 'Ничего не нашлось' : 'Закладок пока нет', marks.length ? 'Попробуй написать по-другому.' : 'Открой сайт и нажми на закладку в адресной строке. Или просто Ctrl+D.'));
   }, count = () => marks.length ? plural(marks.length, 'сайт', 'сайта', 'сайтов') : '';
   bookFill = () => { const p = box.closest('.page'), y = p.scrollTop; keepFocus(box, draw); p.scrollTop = y; put($('psub'), count()); }; draw();
@@ -133,8 +133,8 @@ function drawDownloads(force) {
   const card = d => {
     const run = d.state === 'InProgress', done = d.state === 'Completed', act = a => e => { e.stopPropagation(); send('dl', { dl: d.id, act: a }); }, t = h('div', { class: 'sub' }, info(d)), badge = h('div', { class: 'ext k-' + kindOf(d.name) });
     if (run) { badge.innerHTML = '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21"/><circle class="a" cx="24" cy="24" r="21" pathLength="100"/></svg><span></span>'; const a = badge.querySelector('.a'), p = badge.lastChild; a.setAttribute('stroke-dasharray', (d.total ? d.got / d.total * 100 : 25) + ' 200'); p.textContent = d.total ? Math.floor(d.got / d.total * 100) + '%' : '…'; dlive.set(d.id, { t, a, p }); badge.classList.add('run'); } else badge.append(extOf(d.name) || 'файл');
-    return h('div', { class: 'dcard' + (done ? ' done' : ''), tabIndex: done ? 0 : -1, title: done ? 'Открыть файл' : '', onclick: done ? act('file') : null, onkeydown: e => { if (done && e.key === 'Enter' && e.target === e.currentTarget) act('file')(e); } }, badge, h('div', { class: 'main' }, h('div', {}, d.name), t, d.host ? h('div', { class: 'sub' }, d.host) : null),
-      h('div', { class: 'group' }, run ? ib('pause', 'Пауза', act('pause')) : null, !run && !done && d.can ? ib('play', 'Продолжить', act('resume')) : null, done ? ib('folder', 'Показать в папке', act('show')) : null, run ? ib('x', 'Отменить', act('cancel')) : ib('x', 'Убрать из списка (файл останется)', e => { e.stopPropagation(); leave(e.currentTarget.closest('.dcard'), () => send('dl', { dl: d.id, act: 'remove' })); })));
+    return Object.assign(h('div', { class: 'dcard' + (done ? ' done' : ''), tabIndex: done ? 0 : -1, title: done ? 'Открыть файл' : '', onclick: done ? act('file') : null, onkeydown: e => { if (done && e.key === 'Enter' && e.target === e.currentTarget) act('file')(e); } }, badge, h('div', { class: 'main' }, h('div', {}, d.name), t, d.host ? h('div', { class: 'sub' }, d.host) : null),
+      h('div', { class: 'group' }, run ? ib('pause', 'Пауза', act('pause')) : null, !run && !done && d.can ? ib('play', 'Продолжить', act('resume')) : null, done ? ib('folder', 'Показать в папке', act('show')) : null, run ? ib('x', 'Отменить', act('cancel')) : ib('x', 'Убрать из списка (файл останется)', e => { e.stopPropagation(); leave(e.currentTarget.closest('.dcard'), () => send('dl', { dl: d.id, act: 'remove' })); }))), { k: d.id });
   };
   const live = dls.filter(d => d.state !== 'Completed'), fin = dls.filter(d => d.state === 'Completed'), have = Object.keys(KINDS).filter(k => fin.some(d => kindOf(d.name) === k)), out = []; if (dkind && !have.includes(dkind)) dkind = '';
   if (live.length) out.push(h('section', { class: 'hday' }, h('h2', {}, 'Сейчас'), live.map(card)));
