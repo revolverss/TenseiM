@@ -53,7 +53,8 @@ function extSect() {
   const b = btn('Проверить', go); b.disabled = extS.busy;
   return [withPic('chrome', opt('Магазин Chrome', 'Открой расширение в магазине и нажми на пазл наверху. Или просто вставь ссылку сюда.', btn('Открыть магазин', () => send('newTab', { url: 'https://chromewebstore.google.com/?hl=ru' })))),
     h('div', { class: 'extadd' }, f, b), h('p', { class: 'sub extsay', id: 'extSay', role: 'status' }, extS.say), extS.ask ? extAsk(extS.ask) : null, ...extS.list.map(extCard),
-    extS.list.length ? opt('Обновления расширений', 'Сами они не обновляются. Если новой версии нужны новые права, TenseiM сначала спросит тебя.', (u => (u.disabled = extS.busy, u))(btn('Проверить обновления', () => send('extUpd')))) : null,
+    extS.list.length ? opt('Обновления расширений', 'Если новой версии нужны новые права, TenseiM сначала спросит тебя.', btnStop(btn('Проверить обновления', () => send('extUpd')), extS.busy)) : null,
+    extS.list.length ? sw('extAuto', 'Обновлять автоматически', 'Раз в неделю, тихо. Версии с новыми правами без тебя не поставятся.') : null,
     h('p', { class: 'sub extnote' }, 'Ставить можно любые расширения из магазина, даже VPN. В приватных вкладках они не работают, и чужой VPN их не защитит. Пока включён встроенный VPN, чужие VPN и прокси спят: вместе они не уживаются. Обновления и значки сайтов браузер в любом случае качает в обход чужого VPN.')];
 }
 ON.exts = m => {

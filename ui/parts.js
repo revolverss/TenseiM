@@ -66,7 +66,8 @@ const head = (name, sub, ...right) => h('header', { class: 'phead' }, h('div', {
 const finder = (text, fn, right) => { let t; const i = h('input', { type: 'text', placeholder: text, 'aria-label': text, oninput: () => { clearTimeout(t); t = setTimeout(() => fn(i.value.trim()), 150); } }); return h('label', { class: 'finder' }, icon('search'), i, right); };
 const chips = (list, on, fn) => h('div', { class: 'chips' }, list.map(([k, n, f]) => h('button', { type: 'button', class: 'chip' + (k === on ? ' on' : ''), 'aria-pressed': String(k === on), onclick: () => fn(k) }, f || null, n)));
 const plural = (n, a, b, c) => n + ' ' + (LANG === 'en' ? n === 1 ? a : c : n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c);
-const dayKey = d => { const a = new Date(); a.setHours(0, 0, 0, 0); const n = Math.ceil((a - d) / 864e5); return d >= a ? 'Сегодня' : n <= 1 ? 'Вчера' : dayName(d, { weekday: 'long', day: 'numeric', month: 'long' }); };
+const withYear = (d, o) => d.getFullYear() === new Date().getFullYear() ? o : { ...o, year: 'numeric' }; // записям прошлых лет дописываем год
+const dayKey = d => { const a = new Date(); a.setHours(0, 0, 0, 0); const y = new Date(a), z = new Date(a); y.setDate(y.getDate() - 1); z.setDate(z.getDate() + 1); return d >= a && d < z ? 'Сегодня' : d >= y && d < a ? 'Вчера' : dayName(d, withYear(d, { weekday: 'long', day: 'numeric', month: 'long' })); }; // через календарь: при переводе часов сутки не равны 24 часам
 
 // ---------- история ----------
 let hq = '', hper = 'all', hsite = '', hlist = [], hmax = 150, hn = 600;

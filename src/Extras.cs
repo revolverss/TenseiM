@@ -12,6 +12,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 
 namespace TenseiM
@@ -170,7 +171,8 @@ namespace TenseiM
     // Новая версия берётся только из официального репозитория и ставится, лишь если её отпечаток совпал с указанным на GitHub.
     static class Updater
     {
-        const string Repo = "revolverss/TenseiM", Tail = ".old~";
+        // Номер репозитория, а не имя: после переименования номер остаётся прежним, а освободившееся имя мог бы занять кто угодно
+        const string Repo = "1506346324", Tail = ".old~";
         // С третьей версии номер всегда из трёх чисел: большое обновление меняет среднее, маленькое последнее
         public static string Say(Version v) { return v.Major > 2 || v.Build > 0 ? v.ToString(3) : v.ToString(2); }
         public class Found { public string Ver, Url, Sha; public long Size; }
@@ -186,18 +188,10 @@ namespace TenseiM
             }
         }
 
-        static HttpWebRequest Ask(string url)
-        {
-            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            HttpWebRequest q = (HttpWebRequest)WebRequest.Create(url); q.UserAgent = "TenseiM"; q.Timeout = 15000; q.ReadWriteTimeout = 30000; return q;
-        }
-
         // null: стоит последняя версия
         public static Found Check()
         {
-            HttpWebRequest q = Ask("https://api.github.com/repos/" + Repo + "/releases/latest"); q.Accept = "application/vnd.github+json";
-            string text; using (WebResponse r = q.GetResponse()) using (StreamReader s = new StreamReader(r.GetResponseStream(), Encoding.UTF8)) text = s.ReadToEnd();
-            var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(text);
+            DateTime now; var d = (Dictionary<string, object>)Web.Json("https://api.github.com/repositories/" + Repo + "/releases/latest", out now);
             Match m = Regex.Match((string)d["tag_name"], @"^v?(\d+)\.(\d+)(?:\.(\d+))?$");
             if (!m.Success) throw new Exception("непонятный номер версии");
             Version v = new Version(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), m.Groups[3].Success ? int.Parse(m.Groups[3].Value) : 0);
@@ -206,7 +200,7 @@ namespace TenseiM
             {
                 if ((string)a["name"] != "TenseiM.zip") continue;
                 object h; string sha = a.TryGetValue("digest", out h) ? h as string ?? "" : "", url = (string)a["browser_download_url"];
-                if (!Regex.IsMatch(sha, "^sha256:[0-9a-f]{64}$") || !url.StartsWith("https://github.com/" + Repo + "/releases/download/")) throw new Exception("у архива нет отпечатка для проверки");
+                if (!Regex.IsMatch(sha, "^sha256:[0-9a-f]{64}$") || !Regex.IsMatch(url, @"^https://github\.com/[\w.-]+/[\w.-]+/releases/download/[\w.-]+/TenseiM\.zip$")) throw new Exception("у архива нет отпечатка для проверки");
                 return new Found { Ver = Say(v), Url = url, Sha = sha.Substring(7), Size = Convert.ToInt64(a["size"]) };
             }
             throw new Exception("в выпуске нет архива");
@@ -215,17 +209,14 @@ namespace TenseiM
         public static void Install(Found f, string root, string work, Action<int> step)
         {
             if (f.Size > 200L << 20) throw new Exception("архив слишком большой");
+            long need = f.Size * 6 + (100L << 20), free = Math.Min(Web.Free(root), Web.Free(work)); // архив, распакованные файлы и прежние рядом с ними
+            if (free < need) throw new Exception("на диске мало места, освободи ещё " + ((need - free >> 20) + 1) + " МБ");
             if (Directory.Exists(work)) Directory.Delete(work, true);
             Directory.CreateDirectory(work);
-            byte[] zip;
-            using (WebResponse r = Ask(f.Url).GetResponse()) using (Stream s = r.GetResponseStream()) using (MemoryStream m = new MemoryStream())
-            {
-                byte[] b = new byte[65536]; int n, last = -1;
-                while ((n = s.Read(b, 0, b.Length)) > 0) { m.Write(b, 0, n); if (m.Length > f.Size) break; int p = (int)(m.Length * 100 / f.Size); if (p != last) step(last = p); }
-                zip = m.ToArray();
-            }
-            using (SHA256 h = SHA256.Create()) if (BitConverter.ToString(h.ComputeHash(zip)).Replace("-", "").ToLowerInvariant() != f.Sha) throw new Exception("архив повреждён, отпечаток не совпал");
-
+            try { Put(Web.Load(f.Url, f.Size, f.Sha, step), root, work, f.Ver); } finally { try { Directory.Delete(work, true); } catch { } }
+        }
+        static void Put(byte[] zip, string root, string work, string ver)
+        {
             string fresh = Path.Combine(work, "new"); var files = new List<string>();
             using (ZipArchive a = new ZipArchive(new MemoryStream(zip)))
                 foreach (ZipArchiveEntry e in a.Entries)
@@ -240,6 +231,9 @@ namespace TenseiM
                     Directory.CreateDirectory(Path.GetDirectoryName(to)); e.ExtractToFile(to, true); files.Add(rel);
                 }
             if (!files.Contains("TenseiM.exe") || !files.Contains("ui\\index.html")) throw new Exception("архив неполный");
+            Version got = AssemblyName.GetAssemblyName(Path.Combine(fresh, "TenseiM.exe")).Version; if (Say(new Version(got.Major, got.Minor, got.Build)) != ver) throw new Exception("в архиве другая версия");
+            // Сразу на диск: иначе после отключения питания новые файлы могут оказаться пустыми
+            Parallel.ForEach(files, new ParallelOptions { MaxDegreeOfParallelism = 8 }, x => { using (var s = new FileStream(Path.Combine(fresh, x), FileMode.Open, FileAccess.Write)) s.Flush(true); });
 
             // Работающие файлы нельзя перезаписать, но можно переименовать. Если что-то сорвётся, вернём всё как было.
             var moved = new List<string>(); var added = new List<string>();
@@ -252,23 +246,55 @@ namespace TenseiM
                 Swapping = true;
                 try
                 {
+                    if (File.Exists(Path.Combine(root, "TenseiM.exe" + Tail))) File.Delete(Path.Combine(root, "TenseiM.exe" + Tail));
+                    Note(root, files, "."); // если питание пропадёт посреди замены, следующий запуск вернёт прежние файлы по этому списку
                     foreach (string rel in files)
                     {
                         string to = Path.Combine(root, rel); Directory.CreateDirectory(Path.GetDirectoryName(to));
+                        // Программу меняем одним действием: иначе в этот миг на диске не было бы ни старой, ни новой
+                        if (rel == "TenseiM.exe" && File.Exists(to)) try { File.Replace(Path.Combine(fresh, rel), to, to + Tail, true); moved.Add(to); continue; } catch (IOException) { if (!File.Exists(to) && File.Exists(to + Tail)) moved.Add(to); }
                         if (File.Exists(to)) { if (File.Exists(to + Tail)) File.Delete(to + Tail); File.Move(to, to + Tail); moved.Add(to); } else added.Add(to);
                         File.Move(Path.Combine(fresh, rel), to);
                     }
+                    bool clean = true; try { Note(root, files, "ok"); } catch { }
+                    foreach (string x in moved) try { File.Delete(x + Tail); } catch { clean = false; } // занятые уберёт следующий запуск
+                    if (clean) try { File.Delete(Path.Combine(root, Log)); } catch { }
                 }
                 catch
                 {
                     foreach (string x in added) try { File.Delete(x); } catch { }
-                    foreach (string x in moved) try { if (File.Exists(x)) File.Delete(x); File.Move(x + Tail, x); } catch { }
+                    foreach (string x in moved) try { if (File.Exists(x + Tail)) { if (File.Exists(x)) File.Delete(x); File.Move(x + Tail, x); } } catch { }
+                    try { File.Delete(Path.Combine(root, Log)); } catch { }
                     throw;
                 }
                 finally { Swapping = false; one.ReleaseMutex(); }
             }
-            foreach (string x in moved) try { File.Delete(x + Tail); } catch { }
-            try { Directory.Delete(work, true); } catch { }
+        }
+        const string Log = "swap.txt";
+        static void Note(string root, List<string> files, string end)
+        {
+            byte[] b = Encoding.UTF8.GetBytes(string.Join("\n", files.Select(x => (File.Exists(Path.Combine(root, x)) ? "=" : "+") + x)) + "\n" + end);
+            using (var s = new FileStream(Path.Combine(root, Log), FileMode.Create, FileAccess.Write)) { s.Write(b, 0, b.Length); s.Flush(true); }
+        }
+        // Замена оборвалась. Программа меняется последней: если новая уже на месте, осталось убрать прежние файлы, иначе возвращаем всё как было
+        static bool Finish(string root)
+        {
+            string log = Path.Combine(root, Log); if (!File.Exists(log)) return true;
+            string[] l = File.ReadAllLines(log); if (l.Length > 1 && (l[l.Length - 1] == "." || l[l.Length - 1] == "ok"))
+            {
+                string exe = Path.Combine(root, "TenseiM.exe"); bool done = l[l.Length - 1] == "ok" || File.Exists(exe + Tail) && File.Exists(exe), left = false;
+                foreach (string x in l.Take(l.Length - 1).Where(x => x.Length > 1 && !x.Contains("..") && x.IndexOf(':') < 0 && x[1] != '\\'))
+                    try
+                    {
+                        string to = Path.Combine(root, x.Substring(1)), was = to + Tail;
+                        if (done) { if (File.Exists(was)) File.Delete(was); }
+                        else if (File.Exists(was)) { if (File.Exists(to)) File.Delete(to); File.Move(was, to); }
+                        else if (x[0] == '+' && File.Exists(to)) File.Delete(to);
+                    }
+                    catch { left = true; }
+                if (left && !done) return false; // что-то занято: доделаем при следующем запуске
+            }
+            File.Delete(log); return true;
         }
         public static volatile bool Swapping; // идёт замена файлов: окно не закрываем
         static string Gate(string root) { return "TenseiM-update-" + root.TrimEnd('\\').ToLowerInvariant().GetHashCode().ToString("x"); }
@@ -276,6 +302,7 @@ namespace TenseiM
         public static void Clean(string root)
         {
             Mutex busy; try { if (Mutex.TryOpenExisting(Gate(root), out busy)) { busy.Dispose(); return; } } catch { } // другой профиль сейчас обновляется, прежние файлы ему ещё нужны
+            try { if (!Finish(root)) return; } catch { return; } // прежние файлы ещё понадобятся
             // Компьютер выключился посреди замены: если нового файла ещё нет, прежний возвращаем на место, а не удаляем
             try { foreach (string x in new[] { root, Path.Combine(root, "ui"), Path.Combine(root, "shield"), Path.Combine(root, "tor", "bin"), Path.Combine(root, "tor", "ext") }.Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d, "*" + Tail))) try { string to = x.Substring(0, x.Length - Tail.Length); if (File.Exists(to)) File.Delete(x); else File.Move(x, to); } catch { } } catch { } }
     }

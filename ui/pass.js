@@ -1,10 +1,10 @@
 'use strict';
 // Пароли, перевод страниц и язык интерфейса. Сами пароли сюда не попадают: страница получает один пароль и только после подтверждения Windows.
-let pwL = null, pwNever = [], pwBroken = false, pwFind = '', pwShown = {}, pwForm = null, pwRes = null, pwMore = 100, pwHow = false;
+let pwL = null, pwNever = [], pwBroken = false, pwBusy = false, pwFind = '', pwShown = {}, pwForm = null, pwRes = null, pwMore = 100, pwHow = false;
 const pwBtns = h('button', { type: 'button', id: 'keyb', 'data-pop': 1, 'aria-label': 'Пароли этого сайта', title: 'Пароли этого сайта', onclick: () => pwPop() }, icon('key')); pwBtns.hidden = true; ($('shield') || $('star')).before(pwBtns);
 const passGo = () => { tab = 'pass'; shown = ''; send('open', { page: 'settings' }); };
 Object.assign(ON, {
-  pw(m) { pwL = m.list; pwNever = m.never; pwBroken = m.broken; for (const k in pwShown) if (!pwL.some(r => r.id === k)) delete pwShown[k]; redrawTab('pass'); if (popKey === 'pw') closePop(); },
+  pw(m) { pwL = m.list; pwNever = m.never; pwBroken = m.broken; pwBusy = m.busy; for (const k in pwShown) if (!pwL.some(r => r.id === k)) delete pwShown[k]; redrawTab('pass'); if (popKey === 'pw') closePop(); },
   pwOne(m) { if (m.edit) { const r = pwL.find(x => x.id === m.id); pwForm = { row: m.id, host: r.h, user: r.u, pass: m.pass }; drawSettings(false); $('pwHost')?.focus(); return; } pwShown[m.id] = m.pass; pwDraw(); setTimeout(() => { if (pwShown[m.id]) { delete pwShown[m.id]; pwDraw(); } }, 30000); },
   pwNo(m) { const e = $('pwErr'); if (e) e.textContent = m.text; else toast(m.text); },
   pwDone() { pwForm = null; redrawTab('pass'); },
@@ -51,7 +51,7 @@ function passSect() {
   if (!pwL) send('pwList'); setTimeout(pwDraw);
   const n = pwRes, card = n ? h('div', { class: 'pw-card', role: 'status' }, h('b', {}, 'Добавлено: ' + n.add), h('p', { class: 'sub' }, [n.had ? 'Уже были: ' + n.had + '.' : '', n.bad ? 'Не подошли: ' + n.bad + '.' : '', `В файле «${n.name}» все пароли лежат открытым текстом. Если он больше не нужен, лучше удалить.`].filter(Boolean).join(' ')), h('div', { class: 'btns' }, main(btn('Удалить файл', () => { send('pwWipe'); pwRes = null; drawSettings(false); })), btn('Оставить', () => { pwRes = null; drawSettings(false); }))) : null;
   return [h('p', { class: 'sub' }, 'Пароли лежат только на этом компьютере, в зашифрованном файле. В синхронизацию они не попадают. Перед тем как показать пароль, Windows проверит, что это ты.'),
-    pwBroken ? h('p', { class: 'sub bad' }, 'Старый список не открылся: его сохранили под другой учётной записью Windows. Сам файл цел, он лежит в папке профиля.') : null,
+    pwBusy ? h('p', { class: 'sub bad' }, 'Файл с паролями занят другой программой. Пароли целы, перезапусти TenseiM.') : pwBroken ? h('p', { class: 'sub bad' }, 'Старый список паролей не открылся. Так бывает после переустановки Windows или на другом компьютере: ключ был только у прежней Windows. Если пароли есть в файле или остались в другом браузере, перенеси их сюда. Если нет, придётся войти на сайты заново.') : null,
     h('div', { class: 'btns synbtn' }, main(btn('Перенести из браузера', () => { pwHow = !pwHow; pwRes = null; drawSettings(false); })), btn('Добавить', () => { pwForm = { host: '', user: '', pass: '' }; drawSettings(false); $('pwHost').focus(); }), pwL?.length ? btn('Выгрузить в файл', () => send('pwOut')) : ''),
     pwHow ? h('div', { class: 'pw-card' }, h('b', {}, 'Как перенести'), h('p', { class: 'sub' }, 'Другие браузеры сами пароли не отдадут, зато умеют сохранять их в файл CSV. Сохрани такой файл и выбери его здесь.'),
       h('ul', { class: 'sub how' }, h('li', {}, brandPic('chrome'), 'Chrome: «Google Менеджер паролей» → «Настройки» → «Экспорт паролей»'), h('li', {}, brandPic('edge'), 'Edge: «Настройки» → «Пароли» → «⋯» → «Экспорт паролей»'), h('li', {}, brandPic('firefox'), 'Firefox: меню → «Пароли» → «⋯» → «Экспортировать пароли»')), h('div', { class: 'btns' }, main(btn('Выбрать файл', () => send('pwIn'))))) : null, card, pwForm ? pwEdit() : null,

@@ -3364,7 +3364,7 @@ TenseiM opens by itself as soon as you sign in to Windows.
 Open faster
 
 После включения компьютера TenseiM тихо подготовит свои файлы и закроется. Первый запуск станет быстрее, особенно с обычного жёсткого диска.
-Після ввімкнення комп’ютера TenseiM тихо підготує свої файли й закриється. Перший запуск стане швидшим, особливо зі звичайного жорсткого диска.
+Після ввімкнення комп'ютера TenseiM тихо підготує свої файли й закриється. Перший запуск стане швидшим, особливо зі звичайного жорсткого диска.
 After you turn on your PC, TenseiM quietly prepares its files and closes. The first launch gets faster, especially from a regular hard drive.
 
 Движок Chromium
@@ -5075,9 +5075,9 @@ Profile deleted
 Профіль: 
 Profile: 
 
-Окно не загрузилось. Закрой TenseiM и открой снова, вкладки сохранились.
-Вікно не завантажилося. Закрий TenseiM і відкрий знову, вкладки збереглися.
-The window didn't load. Close TenseiM and open it again, your tabs are saved.
+Окно не загрузилось. Закрой TenseiM и открой снова, вкладки сохранились. Если повторится, перезагрузи компьютер, а потом поставь свежую версию поверх.
+Вікно не завантажилося. Закрий TenseiM і відкрий знову, вкладки збереглися. Якщо повториться, перезавантаж комп'ютер, а потім постав свіжу версію поверх.
+The window didn't load. Close TenseiM and open it again, your tabs are saved. If it happens again, restart your computer, then install a fresh version over this one.
 
 Фоновые вкладки уже не в памяти. 
 Фонових вкладок у пам'яті вже немає. 
@@ -6052,7 +6052,7 @@ Where the tabs sit, how big the buttons are and what shows at the top.
 The frame around the page and menus. Pick the pattern, thickness and colors.
 
 Как всё двигается. Если компьютер слабый, поставь спокойные или выключи совсем.
-Як усе рухається. Якщо комп’ютер слабкий, постав спокійні або вимкни зовсім.
+Як усе рухається. Якщо комп'ютер слабкий, постав спокійні або вимкни зовсім.
 How everything moves. If your computer is slow, choose calm ones or turn them off.
 
 То, что ты видишь на новой вкладке и при запуске.
@@ -6068,7 +6068,7 @@ Your sites on the home screen and how their tiles look.
 A clock, calendar, note and more in the corners of the home screen.
 
 Сколько памяти можно браузеру и как он ведёт себя, пока ты играешь.
-Скільки пам’яті можна браузеру і як він поводиться, поки ти граєш.
+Скільки пам'яті можна браузеру і як він поводиться, поки ти граєш.
 How much memory the browser may use and how it behaves while you play.
 
 Два сайта рядом, видео поверх окон и мессенджеры сбоку.
@@ -6077,11 +6077,11 @@ Two sites side by side, video on top of windows and messengers at the side.
 
 Ставь что угодно из магазина Chrome. Перед установкой увидишь, что расширение сможет делать.
 Став що завгодно з магазину Chrome. Перед установленням побачиш, що розширення зможе робити.
-Install anything from the Chrome store. You’ll see what an extension can do before it’s added.
+Install anything from the Chrome store. You'll see what an extension can do before it's added.
 
 Тихие щелчки кнопок и вкладок. Не нравятся? Выключи.
 Тихі клацання кнопок і вкладок. Не подобаються? Вимкни.
-Soft clicks for buttons and tabs. Don’t like them? Turn them off.
+Soft clicks for buttons and tabs. Don't like them? Turn them off.
 
 Все сочетания, которые понимает браузер.
 Усі сполучення, які розуміє браузер.
@@ -7653,7 +7653,7 @@ holiday christmas lights snow tree fireworks hat
 
 Новогодняя ночь
 Новорічна ніч
-New Year’s Eve
+New Year's Eve
 
 Всегда
 Завжди
@@ -7813,7 +7813,7 @@ City
 
 Не получилось спросить. Проверь интернет и попробуй ещё раз.
 Не вдалося запитати. Перевір інтернет і спробуй ще раз.
-Couldn’t ask. Check your internet and try again.
+Couldn't ask. Check your internet and try again.
 
 Такого города не нашлось. Попробуй написать по-другому.
 Такого міста не знайшлося. Спробуй написати інакше.
@@ -7833,7 +7833,7 @@ Another city
 
 Погода не загрузилась. Проверь интернет.
 Погода не завантажилась. Перевір інтернет.
-The weather didn’t load. Check your internet.
+The weather didn't load. Check your internet.
 
 Смотрю в окно…
 Дивлюся у вікно…
@@ -7874,3 +7874,442 @@ Choose
 нет погоды
 немає погоди
 no weather
+
+Если новой версии нужны новые права, TenseiM сначала спросит тебя.
+Якщо новій версії потрібні нові права, TenseiM спершу запитає тебе.
+If a new version needs new permissions, TenseiM will ask you first.
+
+Обновлять автоматически
+Оновлювати автоматично
+Update automatically
+
+Раз в неделю, тихо. Версии с новыми правами без тебя не поставятся.
+Раз на тиждень, тихо. Версії з новими правами без тебе не встановляться.
+Once a week, quietly. Versions that want new permissions won't install without you.
+
+Старый список паролей не открылся. Так бывает после переустановки Windows или на другом компьютере: ключ был только у прежней Windows. Если пароли есть в файле или остались в другом браузере, перенеси их сюда. Если нет, придётся войти на сайты заново.
+Старий список паролів не відкрився. Так буває після перевстановлення Windows або на іншому комп'ютері: ключ був лише в попередньої Windows. Якщо паролі є у файлі або лишилися в іншому браузері, перенеси їх сюди. Якщо ні, доведеться увійти на сайти знову.
+The old password list didn't open. This happens after reinstalling Windows or on another computer, because only the previous Windows had the key. If you have your passwords in a file or in another browser, bring them here. If not, you'll have to sign in to sites again.
+
+Видео не скачалось. Если интернет работает, значит, автор его убрал. Выбери другую тему, а эту попробуй позже.
+Відео не завантажилося. Якщо інтернет працює, то автор його прибрав. Обери іншу тему, а цю спробуй пізніше.
+The video didn't download. If your internet works, the author has removed it. Pick another theme and try this one later.
+
+Фон не скачался. Если интернет работает, значит, картинку убрали с сайта. Выбери другую тему, а эту попробуй позже.
+Фон не завантажився. Якщо інтернет працює, то картинку прибрали з сайту. Обери іншу тему, а цю спробуй пізніше.
+The wallpaper didn't download. If your internet works, the picture was removed from the site. Pick another theme and try this one later.
+
+. Если не поможет, поставь свежую версию поверх: закладки и настройки останутся.
+. Якщо не допоможе, постав свіжу версію поверх: закладки й налаштування залишаться.
+. If that doesn't help, install the latest version over this one: your bookmarks and settings will stay.
+
+При запуске и раз в сутки TenseiM смотрит на GitHub, нет ли новой версии.
+Під час запуску і раз на добу TenseiM дивиться на GitHub, чи немає нової версії.
+At startup and once a day TenseiM checks GitHub for a new version.
+
+Открыть страницу загрузки
+Відкрити сторінку завантаження
+Open download page
+
+Обновлять списки рекламы
+Оновлювати списки реклами
+Update ad lists
+
+Раз в неделю, тихо, около 10 МБ. Рекламные сети всё время меняются, со свежими списками блокировка не стареет.
+Раз на тиждень, тихо, близько 10 МБ. Рекламні мережі весь час змінюються, зі свіжими списками блокування не старіє.
+Once a week, quietly, about 10 MB. Ad networks keep changing, and fresh lists keep the blocker up to date.
+
+Списки сейчас
+Списки зараз
+Current lists
+
+Скачиваю… 
+Завантажую… 
+Downloading… 
+
+Списки uBlock, выпуск от {0}
+Списки uBlock, випуск від {0}
+uBlock lists released on {0}
+
+Списки ещё загружаются.
+Списки ще завантажуються.
+The lists are still loading.
+
+Проверять обновления
+Перевіряти оновлення
+Check for updates
+
+Скачалась версия посвежее. Она включится после перезапуска, вкладки вернутся.
+Завантажилася свіжіша версія. Вона увімкнеться після перезапуску, вкладки повернуться.
+A newer version has been downloaded. It starts working after a restart, and your tabs will come back.
+
+Версия, Windows и последние ошибки. Адресов сайтов, почты и паролей там нет.
+Версія, Windows і останні помилки. Адрес сайтів, пошти й паролів там немає.
+Version, Windows and recent errors. No site addresses, emails or passwords.
+
+Раз в день, если закладки изменились, TenseiM делает их копию. И ещё одну перед тем, как включить синхронизацию. Хранятся десять последних и ещё по одной за каждый месяц последнего года. Кнопка вернёт пропавшие закладки, а нынешние не тронет.
+Раз на день, якщо закладки змінилися, TenseiM робить їхню копію. І ще одну перед тим, як увімкнути синхронізацію. Зберігаються десять останніх і ще по одній за кожен місяць останнього року. Кнопка поверне зниклі закладки, а нинішні не зачепить.
+Once a day, if your bookmarks changed, TenseiM makes a copy. It makes one more before you turn on sync. It keeps the last ten and one for each month of the past year. The button brings back missing bookmarks and leaves the current ones alone.
+
+Расширение: 
+Розширення: 
+Extension: 
+
+» не запустилось. Нажми «Проверить обновления» в «Настройки» → «Расширения», а если не поможет, удали его и поставь снова
+» не запустилося. Натисни «Перевірити оновлення» в «Налаштування» → «Розширення», а якщо не допоможе, видали його й постав знову
+” didn't start. Press “Check for updates” in “Settings” → “Extensions”. If that doesn't help, remove it and install it again
+
+движок не принял новую версию, осталась прежняя
+рушій не прийняв нову версію, лишилася попередня
+the engine didn't accept the new version, so the previous one stays
+
+на диске мало места, освободи ещё 
+на диску мало місця, звільни ще 
+not enough disk space, free up another 
+
+в архиве другая версия
+в архіві інша версія
+the archive holds a different version
+
+файл с паролями занят другой программой. Перезапусти TenseiM
+файл із паролями зайнятий іншою програмою. Перезапусти TenseiM
+another program is using the password file. Restart TenseiM
+
+Этот пароль не открыть: его сохранили в другой Windows. Войди на сайт заново, и я его запомню
+Цей пароль не відкрити: його зберегли в іншій Windows. Увійди на сайт знову, і я його запам'ятаю
+This password can't be opened because it was saved in another Windows. Sign in to the site again and I'll remember it
+
+ не открылся из-за даты на компьютере. Исправь её, и сайт заработает
+ не відкрився через дату на комп'ютері. Виправ її, і сайт запрацює
+ didn't open because of the date on your computer. Fix it and the site will work
+
+Лишнее расширение: 
+Зайве розширення: 
+Unwanted extension: 
+
+Windows переустановлена, или профиль приехал с другого компьютера. Подключи синхронизацию заново
+Windows перевстановлено, або профіль приїхав з іншого комп'ютера. Підключи синхронізацію знову
+Windows was reinstalled, or the profile came from another computer. Connect sync again
+
+Пароли: список не открылся
+Паролі: список не відкрився
+Passwords: the list didn't open
+
+Щит: 
+Щит: 
+Shield: 
+
+Блокировка рекламы не запустилась. Перезапусти TenseiM, а если не поможет, поставь свежую версию поверх
+Блокування реклами не запустилося. Перезапусти TenseiM, а якщо не допоможе, постав свіжу версію поверх
+Ad blocking didn't start. Restart TenseiM. If that doesn't help, install a fresh version over this one
+
+). TenseiM открыл запасную копию, если она была, а испорченный файл сохранил рядом. Не хватает закладок? Верни их в «Настройки» → «Перенос данных»
+). TenseiM відкрив запасну копію, якщо вона була, а зіпсований файл зберіг поруч. Бракує закладок? Поверни їх у «Налаштування» → «Перенесення даних»
+). TenseiM opened a backup if there was one and kept the damaged file next to it. Missing bookmarks? Bring them back in “Settings” → “Import data”
+
+Проверка обновления: 
+Перевірка оновлення: 
+Update check: 
+
+Обновление: 
+Оновлення: 
+Update: 
+
+на диске кончилось место
+на диску скінчилося місце
+the disk is full
+
+Движок остановился
+Рушій зупинився
+The engine stopped
+
+Движок снова остановился. Вкладки на месте, сейчас TenseiM попробует открыться ещё раз. Если не поможет, перезагрузи компьютер: Windows могла не закончить обновление.
+Рушій знову зупинився. Вкладки на місці, зараз TenseiM спробує відкритися ще раз. Якщо не допоможе, перезавантаж комп'ютер: Windows могла не завершити оновлення.
+The engine stopped again. Your tabs are safe, and TenseiM will try to open once more. If that doesn't help, restart your computer: Windows may not have finished updating.
+
+Раньше:
+Раніше:
+Earlier:
+
+Не сохранился 
+Не зберігся 
+Not saved: 
+
+На диске кончилось место, поэтому последние изменения пока не записаны. Освободи немного, и TenseiM сохранит всё сам
+На диску скінчилося місце, тому останні зміни поки не записані. Звільни трохи, і TenseiM збереже все сам
+The disk is full, so your latest changes aren't saved yet. Free up some space and TenseiM will save everything itself
+
+Последние изменения пока не записались на диск. TenseiM будет пробовать, пока не получится
+Останні зміни поки не записалися на диск. TenseiM пробуватиме, доки не вийде
+Your latest changes aren't on the disk yet. TenseiM will keep trying until they are
+
+TenseiM уже открыт, но не отвечает. Закрыть его и открыть заново? Вкладки вернутся.
+TenseiM уже відкритий, але не відповідає. Закрити його й відкрити знову? Вкладки повернуться.
+TenseiM is already open but isn't responding. Close it and open again? Your tabs will come back.
+
+Прежний TenseiM всё ещё закрывается. Подожди минуту и открой его снова. Если не поможет, перезагрузи компьютер.
+Попередній TenseiM досі закривається. Зачекай хвилину й відкрий його знову. Якщо не допоможе, перезавантаж комп'ютер.
+The previous TenseiM is still closing. Wait a minute and open it again. If that doesn't help, restart your computer.
+
+VPN на 
+VPN на 
+VPN at 
+
+сеть не пускает в Tor даже в обход. Проверь дату и время на компьютере, обнови TenseiM или попробуй другую сеть, например с телефона
+мережа не пускає в Tor навіть в обхід. Перевір дату й час на комп'ютері, онови TenseiM або спробуй іншу мережу, наприклад із телефона
+this network blocks Tor, even through bridges. Check the date and time on your computer, update TenseiM or try another network, such as your phone's
+
+ответ пришёл без защиты
+відповідь прийшла без захисту
+the reply came over an unprotected connection
+
+не вышло установить защищённое соединение. Проверь, верные ли дата и время на компьютере
+не вийшло встановити захищене з'єднання. Перевір, чи правильні дата й час на комп'ютері
+couldn't set up a secure connection. Check that the date and time on your computer are right
+
+GitHub просит немного подождать. Попробуй через час
+GitHub просить трохи зачекати. Спробуй за годину
+GitHub asks you to wait a little. Try again in an hour
+
+на GitHub сейчас нет этой страницы. Попробуй позже
+на GitHub зараз немає цієї сторінки. Спробуй пізніше
+this page isn't on GitHub right now. Try again later
+
+GitHub сейчас не работает. Попробуй позже
+GitHub зараз не працює. Спробуй пізніше
+GitHub is down right now. Try again later
+
+архив странного размера
+архів дивного розміру
+the archive has a strange size
+
+на диске мало места
+на диску мало місця
+not enough disk space
+
+описание блокировщика изменилось
+опис блокувальника змінився
+the blocker's description has changed
+
+новому блокировщику нужны новые права
+новому блокувальнику потрібні нові права
+the new blocker needs new permissions
+
+новому блокировщику нужен движок посвежее
+новому блокувальнику потрібен свіжіший рушій
+the new blocker needs a newer engine
+
+блокировщик устроен по-новому
+блокувальник влаштований по-новому
+the blocker works differently now
+
+Движок обновился. Перезапусти TenseiM, когда будет удобно, вкладки вернутся
+Рушій оновився. Перезапусти TenseiM, коли буде зручно, вкладки повернуться
+The engine was updated. Restart TenseiM when it suits you, your tabs will come back
+
+Забота: 
+Турбота: 
+Upkeep: 
+
+На диске почти не осталось места: 
+На диску майже не лишилося місця: 
+The disk is almost full, free space left: 
+
+ МБ. Освободи немного, иначе закладки и вкладки могут не сохраниться
+ МБ. Звільни трохи, інакше закладки й вкладки можуть не зберегтися
+ MB. Free up some space, or your bookmarks and tabs may not be saved
+
+Списки рекламы и так свежие
+Списки реклами й так свіжі
+The ad lists are already up to date
+
+Списки рекламы обновлены. Обнови открытые страницы, чтобы они там заработали
+Списки реклами оновлено. Онови відкриті сторінки, щоб вони там запрацювали
+Ad lists updated. Reload open pages to use them there
+
+Новые списки не заработали, поэтому остались прежние. Реклама блокируется как раньше
+Нові списки не запрацювали, тому лишилися попередні. Реклама блокується, як і раніше
+The new lists didn't work, so the previous ones stay. Ads are blocked as before
+
+Списки: 
+Списки: 
+Lists: 
+
+Списки не обновились: 
+Списки не оновилися: 
+The lists didn't update: 
+
+новые списки не ответили
+нові списки не відповіли
+the new lists didn't respond
+
+Расширение не обновилось: 
+Розширення не оновилося: 
+Extension didn't update: 
+
+Новой версии 
+Новій версії 
+The new version of 
+
+ нужны новые права. Нажми «Проверить обновления», и TenseiM спросит.
+ потрібні нові права. Натисни «Перевірити оновлення», і TenseiM запитає.
+ needs new permissions. Press “Check for updates” and TenseiM will ask you.
+
+TenseiM несколько раз не смог запуститься, поэтому пока работает без видеокарты. Через неделю попробует снова
+TenseiM кілька разів не зміг запуститися, тому поки працює без відеокарти. За тиждень спробує знову
+TenseiM failed to start several times, so it's running without the graphics card for now. It will try again in a week
+
+Похоже, сбились часы компьютера
+Схоже, збився годинник комп'ютера
+The computer clock seems to be wrong
+
+Похоже, на компьютере сбилась дата, и сайты могут не открываться. Открой в Windows «Параметры» → «Время и язык» → «Дата и время» и включи автоматическую установку времени
+Схоже, на комп'ютері збилася дата, і сайти можуть не відкриватися. Відкрий у Windows «Параметри» → «Час і мова» → «Дата й час» та увімкни автоматичне встановлення часу
+The date on your computer seems to be wrong, so sites may not open. In Windows, open “Settings” → “Time & language” → “Date & time” and turn on setting the time automatically
+
+TenseiM давно не может проверить обновления. Открой «Настройки» → «О браузере» и нажми «Проверить обновления»
+TenseiM давно не може перевірити оновлення. Відкрий «Налаштування» → «Про браузер» і натисни «Перевірити оновлення»
+TenseiM hasn't been able to check for updates for a long time. Open “Settings” → “About” and press “Check for updates”
+
+Работает 
+Працює 
+Running for 
+
+ ч, неудачных запусков подряд 
+ год, невдалих запусків поспіль 
+ h, failed starts in a row 
+
+, без видеокарты
+, без відеокарти
+, without the graphics card
+
+, движок ждёт перезапуска
+, рушій чекає перезапуску
+, engine waiting for a restart
+
+Свободно на диске 
+Вільно на диску 
+Free disk space 
+
+ МБ, часы расходятся на 
+ МБ, годинник розходиться на 
+ MB, clock is off by 
+
+ мин, сайтов с просроченным сертификатом 
+ хв, сайтів із простроченим сертифікатом 
+ min, sites with an expired certificate 
+
+Закладок 
+Закладок 
+Bookmarks 
+
+, копий 
+, копій 
+, copies 
+
+, последняя 
+, остання 
+, latest 
+
+, записей истории 
+, записів історії 
+, history entries 
+
+, паролей 
+, паролів 
+, passwords 
+
+список не открылся
+список не відкрився
+list didn't open
+
+Свой щит 
+Свій щит 
+Own shield 
+
+работает
+працює
+works
+
+не запустился
+не запустився
+didn't start
+
+, свежие списки проверены 
+, свіжі списки перевірено 
+, fresh lists checked 
+
+, не подошла 
+, не підійшла 
+, rejected 
+
+Обновления проверены 
+Оновлення перевірено 
+Updates checked 
+
+, расширения 
+, розширення 
+, extensions 
+
+В Windows не нашёлся движок WebView2, без него TenseiM не откроется. Обычно он уже есть, но его могли удалить.\n\nОткрыть сайт Microsoft, чтобы поставить его заново? Там нужен «Evergreen Bootstrapper». Закладки и вкладки на месте.
+У Windows не знайшовся рушій WebView2, без нього TenseiM не відкриється. Зазвичай він уже є, але його могли видалити.\n\nВідкрити сайт Microsoft, щоб поставити його знову? Там потрібен «Evergreen Bootstrapper». Закладки й вкладки на місці.
+Windows doesn't have the WebView2 engine, and TenseiM can't open without it. It's usually there, but it may have been removed.\n\nOpen the Microsoft site to install it again? You need the “Evergreen Bootstrapper”. Your bookmarks and tabs are safe.
+
+Открой этот адрес в любом браузере:\n
+Відкрий цю адресу в будь-якому браузері:\n
+Open this address in any browser:\n
+
+Движок WebView2 не запустился. Перезагрузи компьютер и открой TenseiM снова. Если не поможет, обнови Windows. Закладки и вкладки на месте.\n\nДля поддержки: 
+Рушій WebView2 не запустився. Перезавантаж комп'ютер і відкрий TenseiM знову. Якщо не допоможе, онови Windows. Закладки й вкладки на місці.\n\nДля підтримки: 
+The WebView2 engine didn't start. Restart your computer and open TenseiM again. If that doesn't help, update Windows. Your bookmarks and tabs are safe.\n\nFor support: 
+
+\nДвижок 
+\nРушій 
+\nEngine 
+
+TenseiM уже несколько раз не смог открыться. Похоже, испортилась папка движка.\n\nНачать с новой? Закладки, история и настройки останутся, но на сайтах придётся войти заново. Прежнюю папку TenseiM не удалит, а положит рядом.
+TenseiM уже кілька разів не зміг відкритися. Схоже, зіпсувалася папка рушія.\n\nПочати з нової? Закладки, історія й налаштування залишаться, але на сайтах доведеться увійти знову. Попередню папку TenseiM не видалить, а покладе поруч.
+TenseiM has failed to open several times. The engine folder seems to be damaged.\n\nStart with a new one? Your bookmarks, history and settings will stay, but you'll have to sign in to sites again. TenseiM won't delete the old folder, it will put it next to the new one.
+
+
+Синхронизация: 
+Синхронізація: 
+Sync: 
+
+
+расширение уже удалено
+розширення вже видалено
+the extension has already been removed
+
+
+Сейчас TenseiM сам не проверяет обновления.
+Зараз TenseiM сам не перевіряє оновлення.
+TenseiM isn't checking for updates by itself right now.
+
+Включи блокировку рекламы, и списки можно будет обновить.
+Увімкни блокування реклами, і списки можна буде оновити.
+Turn on ad blocking to update the lists.
+
+Списки не обновились: новая версия пока не подходит. Работают прежние
+Списки не оновилися: нова версія поки не підходить. Працюють попередні
+The lists didn't update: the new version doesn't fit yet. The previous ones are working
+
+Обновить списки
+Оновити списки
+Update lists
+
+Файл с паролями занят другой программой. Пароли целы, перезапусти TenseiM.
+Файл із паролями зайнятий іншою програмою. Паролі цілі, перезапусти TenseiM.
+Another program is using the password file. Your passwords are safe, just restart TenseiM.
+
+закрытые вкладки
+закриті вкладки
+closed tabs
+
+серии
+серії
+episodes
+
+миры
+світи
+worlds

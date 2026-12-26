@@ -73,12 +73,14 @@ namespace TenseiM
             closed.AddRange((Read<List<Dictionary<string, object>>>("ring.json") ?? new List<Dictionary<string, object>>()).Where(x => Str(x, "url", "") != "" && Str(x, "id", "") != ""));
             series.AddRange(Read<List<Dictionary<string, object>>>("series.json") ?? new List<Dictionary<string, object>>());
             RingTrim();
+            bool r0, s0; lock (lost) { r0 = lost.Contains("ring.json"); s0 = lost.Contains("series.json"); }
+            if (r0) RingSave(); if (s0) { saveSeries = true; SeriesKeep(); } if (r0 || s0) return; // спасённое сразу кладём на место, а картинки пока не трогаем: список неполный
             var keep = new HashSet<string>(closed.Concat(series).Select(x => Str(x, "pic", ""))); string d = RingDir;
             Task.Run(() => { try { if (Directory.Exists(d)) foreach (string f in Directory.GetFiles(d, "*.jpg")) if (!keep.Contains(Path.GetFileName(f))) File.Delete(f); } catch { } });
         }
         void RingTrim()
         {
-            double old = Now() - Num(settings, "ringDays", 30) * 864e5;
+            double old = Now() - Num(settings, "ringDays", 30) * 864e5; if (Leapt() || clockBad || Web.Timed && Math.Abs(Web.Skew) > 1440) old = 0; // часам сейчас нельзя верить
             foreach (var x in closed.Where((x, i) => i < closed.Count - 200 || Num(x, "d", 0) < old).ToArray()) { closed.Remove(x); PicDrop(x); }
         }
         void PicDrop(Dictionary<string, object> d)
@@ -116,19 +118,19 @@ namespace TenseiM
         void RingWipe()
         {
             closed.Clear(); series.Clear(); foreach (Tab t in tabs) { t.Shot = null; t.ShotUrl = ""; }
-            Save("ring.json", new object[0]); Save("series.json", new object[0]); string d = RingDir;
+            Save("ring.json", new object[0]); Save("series.json", new object[0]); DropTwin("ring.json", "series.json"); string d = RingDir;
             saver = saver.ContinueWith(_ => { try { if (Directory.Exists(d)) Directory.Delete(d, true); } catch { } }, TaskScheduler.Default);
             RingPost(); SeriesPost();
         }
         void RingBefore(double when) // историю стёрли на другом компьютере
         {
-            var gone = closed.Where(x => Num(x, "d", 0) <= when).ToArray(); foreach (var x in gone) { closed.Remove(x); PicDrop(x); } if (gone.Length > 0) { RingSave(); RingPost(); }
-            var old = series.Where(x => Num(x, "d", 0) <= when).ToArray(); foreach (var x in old) SeriesDrop(x); if (old.Length > 0) { SeriesKeep(); SeriesPost(); }
+            var gone = closed.Where(x => Num(x, "d", 0) <= when).ToArray(); foreach (var x in gone) { closed.Remove(x); PicDrop(x); } if (gone.Length > 0) { RingSave(); DropTwin("ring.json"); RingPost(); }
+            var old = series.Where(x => Num(x, "d", 0) <= when).ToArray(); foreach (var x in old) SeriesDrop(x); if (old.Length > 0) { SeriesKeep(); DropTwin("series.json"); SeriesPost(); }
         }
         void RingForget(string url)
         {
             var gone = closed.Where(x => Str(x, "url", "") == url).ToArray(); if (gone.Length == 0) return;
-            foreach (var x in gone) { closed.Remove(x); PicDrop(x); } RingSave(); RingPost();
+            foreach (var x in gone) { closed.Remove(x); PicDrop(x); } RingSave(); DropTwin("ring.json"); RingPost();
         }
 
         void RingPost()
@@ -141,9 +143,9 @@ namespace TenseiM
             string act = Str(m, "act", ""), id = Str(m, "ring", ""); var d = closed.FirstOrDefault(x => Str(x, "id", "") == id);
             if (act == "list") RingPost();
             else if (act == "open" && d != null) Reborn(d, Bool(m, "back", false));
-            else if (act == "drop" && d != null) { closed.Remove(d); PicDrop(d); RingSave(); RingPost(); }
+            else if (act == "drop" && d != null) { closed.Remove(d); PicDrop(d); RingSave(); DropTwin("ring.json"); RingPost(); }
             else if (act == "nopics") { foreach (var x in closed) { PicDrop(x); x["pic"] = ""; } foreach (Tab t in tabs) { t.Shot = null; t.ShotUrl = ""; } RingSave(); RingPost(); }
-            else if (act == "clear") { foreach (var x in closed.ToArray()) { closed.Remove(x); PicDrop(x); } RingSave(); RingPost(); }
+            else if (act == "clear") { foreach (var x in closed.ToArray()) { closed.Remove(x); PicDrop(x); } RingSave(); DropTwin("ring.json"); RingPost(); }
         }
 
         void Reborn()
@@ -245,7 +247,7 @@ namespace TenseiM
         void SeriesCommand(Dictionary<string, object> m)
         {
             string act = Str(m, "act", ""), id = Str(m, "film", ""); var d = series.FirstOrDefault(x => Str(x, "id", "") == id); if (act == "list") SeriesPost(); if (d == null) return;
-            if (act == "drop") { SeriesDrop(d); SeriesKeep(); SeriesPost(); }
+            if (act == "drop") { SeriesDrop(d); SeriesKeep(); DropTwin("series.json"); SeriesPost(); }
             else if (act == "go")
             {
                 Tab t = tabs.FirstOrDefault(x => x.Url == Str(d, "u", "") && !x.Private); if (t != null) { Activate(t); if (t.Core != null && t.Ready && !t.Asleep) return; } // уже открыта: там и так нужное место

@@ -11,7 +11,7 @@ const DEF = {
   wid: 'slab', widPos: 'bl', wid2: 'none', wid2Pos: 'tr', widSize: 100, widSkin: 'plain', widColor: 'theme', widOwn: '#ffd36e', widFont: 'theme', widFx: 'roll', widLive: true, widSec: true, widDate: true, note: '', focusMin: 25, tiles: true, tileSize: 100, tileView: 'icon', tileName: 'site', tileLines: 1, tileTint: 'theme', tileOwn: '#3f86e0', tileHover: 'ring', tileIcon: 48, tileGap: 0, tileCols: 0, tileMax: 12, tileOften: false, tileAdd: true, tileHide: [], engine: 'google', startup: 'restore',
   saver: 'max', memLimit: 512, warm: true, shield: true, vpnBtn: true, httpsOnly: true, tracking: 'balanced', popups: true, popOk: [], askPw: true, fillPw: true, trOk: false, lang: LANG, autofill: true, scheme: 'dark', base: '#0d2031',
   wallCols: true, lineKind: 'auto', lineBy: {}, line: 'auto', lineAng: 118, lineStyle: 'flow', lineTime: 12, lineDir: 'cw', lineLen: 30, lineCount: 1, lineBase: 20, lineEco: false, lineEase: false, lineAll: true,
-  fTab: 'cut', fBtn: 'cut', fIcon: 'cut', fPanel: 'cut', nTab: 'auto', nBtn: 'auto', nIcon: 'auto', nPanel: 'auto', fTile: 'auto', nTile: 'auto', bk: 8, tabFill: false, splash: 'on', splashSpeed: 100, splashHold: 500, hello: '', lives: 0, seen: 0, updates: true, tray: true,
+  fTab: 'cut', fBtn: 'cut', fIcon: 'cut', fPanel: 'cut', nTab: 'auto', nBtn: 'auto', nIcon: 'auto', nPanel: 'auto', fTile: 'auto', nTile: 'auto', bk: 8, tabFill: false, splash: 'on', splashSpeed: 100, splashHold: 500, hello: '', lives: 0, seen: 0, updates: true, lists: true, extAuto: true, tray: true,
   ring: true, ringDays: 30, ringPics: true, series: true, rune: 'auto', rankSeen: -1, worlds: [], btnWorld: true, guideKey: 'ctrl', crow: true, crowCols: false, accentNow: '', bar: {}, barG: {}, barSplit: false, barLooks: [], tabOn: 'auto', tabOnCol: '', tabPic: 'gold', wx: null, tabTint: 'fill', siteLooks: {},
   year: 'auto', yearGar: true, yearCol: 'mix', yearGo: true, yearSnow: true, yearHat: true, yearBang: true, yearSeen: 0, yearSaid: 0
 };
@@ -82,7 +82,7 @@ function palette() {
 }
 // Тёмный текст для светлой темы. Если в своей теме и третий цвет светлый, затемняем, пока не станет легко читать
 const deep = (c, k, bg) => { const a = mix(c, '#000000', k), b = fit(a, bg); return a === b ? a : shade(b, -.14); };
-const inkVars = (v, ink) => { v('ink', `rgb(${ink})`); v('ink2', `rgba(${ink},.72)`); v('line', `rgba(${ink},.15)`); v('fill', `rgba(${ink},.08)`); v('fill2', `rgba(${ink},.16)`); };
+const inkVars = (v, ink) => { v('ink', `rgb(${ink})`); v('ink2', `rgba(${ink},.8)`); v('line', `rgba(${ink},.15)`); v('fill', `rgba(${ink},.08)`); v('fill2', `rgba(${ink},.16)`); };
 // Меняем только то, что действительно изменилось: каждая лишняя переменная заставляет браузер пересчитать весь интерфейс.
 const varSeen = new Map(), v = (k, x) => { x = String(x); if (varSeen.get(k) !== x) { varSeen.set(k, x); document.documentElement.style.setProperty('--' + k, x); } };
 let applyT = 0, again = ''; // again: взять картинки обоев заново
@@ -116,7 +116,7 @@ async function morph(kind, change, ev) {
   if (S.anim !== 'full' || vtBusy || !document.startViewTransition) return change();
   const el = document.documentElement; vtBusy = true;
   el.style.setProperty('--vx', (ev?.clientX || innerWidth / 2) + 'px'); el.style.setProperty('--vy', (ev?.clientY || innerHeight / 2) + 'px'); el.dataset.vt = kind;
-  try { await document.startViewTransition(change).finished; } catch { } finally { delete el.dataset.vt; vtBusy = false; }
+  try { const v = document.startViewTransition(change); v.ready.catch(() => {}); await v.finished; } catch { } finally { delete el.dataset.vt; vtBusy = false; }
 }
 async function preload(src) { const i = new Image(); i.src = src; try { await i.decode(); } catch { } }
 async function pickTheme(id, ev) {
@@ -182,10 +182,10 @@ function homePage(t) {
   const card = h('div', { class: 'card' + (S.card ? '' : ' bare') }, notch); if (S.logo !== 'none') card.append(logo());
   if (S.greet) card.append(h('div', { class: 'greet' }, S.greet));
   if (S.clock !== 'none') {
-    const clk = h('div', { class: 'clock ' + S.clock }), tm = h('time'), dt = h('small'), sec = h('div', { class: 'sec' }); let arc = null;
+    const clk = h('div', { class: 'clock ' + S.clock }), tm = h('time'), dt = h('small'), sec = h('div', { class: 'sec' }); let arc = null, shown1 = '';
     if (S.clock === 'ring') { clk.innerHTML = '<svg viewBox="0 0 200 200"><circle class="track" cx="100" cy="100" r="94"/><circle class="arc" cx="100" cy="100" r="94" pathLength="60" stroke-dasharray="60 60"/></svg>'; arc = clk.querySelector('.arc'); }
     clk.append(h('div', {}, tm, dt)); if (!arc) clk.append(sec);
-    const tick = d => { const s = d.getSeconds(); if (arc) arc.style.strokeDashoffset = 60 - Math.max(.6, s); else sec.style.setProperty('--s', s + 1); if (!s || !tm.textContent) { tm.textContent = d.toLocaleTimeString(LANG, { hour: '2-digit', minute: '2-digit' }); dt.textContent = d.toLocaleDateString(LANG, { weekday: 'long', day: 'numeric', month: 'long' }); } };
+    const tick = d => { const s = d.getSeconds(); if (arc) arc.style.strokeDashoffset = 60 - Math.max(.6, s); else sec.style.setProperty('--s', s + 1); const now = d.toDateString() + d.getHours() + ':' + d.getMinutes(); if (now !== shown1) { shown1 = now; tm.textContent = d.toLocaleTimeString(LANG, { hour: '2-digit', minute: '2-digit' }); dt.textContent = d.toLocaleDateString(LANG, { weekday: 'long', day: 'numeric', month: 'long' }); } };
     ticks.push(tick); card.append(clk);
   }
   card.append(box);
@@ -264,7 +264,7 @@ const SECT = {
     sw('warm', 'Быстрое открытие вкладок', 'Одна пустая вкладка всегда ждёт наготове. Памяти берёт немного.'),
     opt('Перед игрой', 'Сразу убирает фоновые вкладки из памяти. Закреплённые, приватные и с недописанным текстом просто уснут, а те, где играет звук, продолжат работать.', btn('Освободить память', () => send('sleepAll')))]],
   priv: ['shield', 'Приватность', () => [
-    sub('Реклама и слежка', 'shield'), sw('shield', 'Блокировать рекламу и счётчики', 'Работают сразу двое: свой блокировщик и uBlock Origin Lite. Убирают рекламу на сайтах и в видео YouTube, баннеры и записи с пометкой «Реклама». Если какой-то сайт из-за этого сломался, отключи блокировку на нём щитом в адресной строке.'), shieldList(), seg('tracking', 'Защита от слежки', 'Строгая иногда ломает сайты.', { basic: 'Базовая', balanced: 'Обычная', strict: 'Строгая' }),
+    sub('Реклама и слежка', 'shield'), sw('shield', 'Блокировать рекламу и счётчики', 'Работают сразу двое: свой блокировщик и uBlock Origin Lite. Убирают рекламу на сайтах и в видео YouTube, баннеры и записи с пометкой «Реклама». Если какой-то сайт из-за этого сломался, отключи блокировку на нём щитом в адресной строке.'), ...listsOpt(), shieldList(), seg('tracking', 'Защита от слежки', 'Строгая иногда ломает сайты.', { basic: 'Базовая', balanced: 'Обычная', strict: 'Строгая' }),
     sw('popups', 'Блокировать всплывающие окна', ''), S.popups && S.popOk.length ? opt('Сайты, которым окна разрешены', 'Нажми на сайт, и его окна снова будут блокироваться.', h('div', { class: 'chips' }, S.popOk.map(d => h('button', { type: 'button', class: 'chip', onclick: () => set('popOk', S.popOk.filter(x => x !== d)) }, d, icon('x'))))) : null,
     sub('Соединение', 'lock'), sw('httpsOnly', 'Только защищённое соединение', 'Если сайт не умеет шифровать, TenseiM сначала спросит. Роутер и домашняя сеть открываются как обычно.'),
     withPic('tor', sw('vpnBtn', 'Кнопка VPN', 'Бесплатный, через сеть Tor. Нажимаешь одну кнопку и выбираешь страну. Работает для всех вкладок, а остальные программы выходят в интернет как раньше.')),

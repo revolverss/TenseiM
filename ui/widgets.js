@@ -88,7 +88,9 @@ const focus = { end: 0, left: null }; let focusT = 0;
 function focusTick() { clearInterval(focusT); focusT = setInterval(() => { if (!focus.end) return clearInterval(focusT); if (Date.now() >= focus.end) { focus.end = 0; focus.left = null; clearInterval(focusT); toast('Время вышло. Можно отдохнуть'); } }, 1000); }
 
 let ticks = [];
-function runTicks() { clearTimeout(clockT); if (!ticks.length) return; const go = () => { const d = new Date(); ticks.forEach(f => f(d)); clockT = setTimeout(go, 1003 - d.getMilliseconds()); }; go(); }
+function runTicks() { clearTimeout(clockT); if (!ticks.length || document.hidden) return; const go = () => { const d = new Date(); ticks.forEach(f => f(d)); clockT = setTimeout(go, nextTick(d)); }; go(); }
+const nextTick = d => focused ? 1003 - d.getMilliseconds() : 60003 - d.getSeconds() * 1e3 - d.getMilliseconds(); // окно на втором мониторе: часы идут, но просыпаемся раз в минуту
+addEventListener('visibilitychange', () => { runTicks(); widRun(); });
 const widPerf = m => document.querySelectorAll('#stage > .wid').forEach(e => e.perf?.(m));
 function makeWid(kind, cls = '') { const e = h('div', { class: `wid w-${kind} ${cls}` }), upd = WID[kind][2](e); upd(new Date()); return [e, upd]; }
 const widLook = () => `c-${S.widColor} s-${S.widSkin}${S.widSkin === 'glass' ? ' gl' : ''}${S.widLive && S.anim !== 'off' ? ' live' : ''}`;

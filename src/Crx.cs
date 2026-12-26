@@ -31,7 +31,7 @@ namespace TenseiM
         const long Max = 80L << 20;
         public static byte[] Load(string id, string engine, Action<int> step)
         {
-            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            Web.Tls();
             var q = (HttpWebRequest)WebRequest.Create("https://clients2.google.com/service/update2/crx?response=redirect&os=win&arch=x64&prod=chromiumcrx&prodchannel=&prodversion=" + Uri.EscapeDataString(engine) + "&acceptformat=crx3&x=id%3D" + id + "%26uc");
             q.UserAgent = "TenseiM"; q.Timeout = 20000; q.ReadWriteTimeout = 30000;
             try
@@ -54,6 +54,29 @@ namespace TenseiM
                 var a = ex.Response as HttpWebResponse; if (a != null && a.StatusCode == HttpStatusCode.NotFound) throw new Exception("в магазине нет такого расширения");
                 throw new Exception("магазин Chrome не отвечает");
             }
+        }
+
+        // Номер новой версии в магазине или null, если её нет. Само расширение при этом не скачивается
+        public static string Next(string id, string mine, string engine)
+        {
+            var q = Web.Ask("https://clients2.google.com/service/update2/crx?response=updatecheck&os=win&arch=x64&prod=chromiumcrx&prodchannel=&prodversion=" + Uri.EscapeDataString(engine) + "&acceptformat=crx3&x=id%3D" + id + "%26v%3D" + Uri.EscapeDataString(mine) + "%26uc");
+            string text; using (WebResponse a = q.GetResponse()) using (var s = new StreamReader(a.GetResponseStream(), Encoding.UTF8)) { char[] c = new char[65536]; text = new string(c, 0, s.ReadBlock(c, 0, c.Length)); }
+            Match m = Regex.Match(text, "<updatecheck [^>]*?\\bversion=\"([\\d.]{1,40})\""); return m.Success ? m.Groups[1].Value : null;
+        }
+
+        // Стало ли у новой версии больше власти. Сравниваем сами описания, а не их пересказ: о незнакомом праве тоже надо спросить
+        static readonly HashSet<string> Quiet = new HashSet<string> { "alarms", "storage", "unlimitedStorage", "offscreen", "contextMenus", "sidePanel", "idle" };
+        public static bool Grown(string old, string fresh)
+        {
+            try
+            {
+                Func<string, Dictionary<string, object>> read = d => Js.Deserialize<Dictionary<string, object>>(File.ReadAllText(Path.Combine(d, "manifest.json"))); var a = read(old); var b = read(fresh);
+                foreach (string k in new[] { "permissions", "optional_permissions" }) if (List(b, k).Except(List(a, "permissions")).Except(List(a, k)).Any(x => !Quiet.Contains(x))) return true;
+                if (Hosts(b).Concat(List(b, "optional_host_permissions")).Except(Hosts(a)).Except(List(a, "optional_host_permissions")).Any()) return true;
+                foreach (string k in new[] { "externally_connectable", "chrome_url_overrides", "chrome_settings_overrides", "devtools_page" }) { object x, y; a.TryGetValue(k, out x); b.TryGetValue(k, out y); if (y != null && Js.Serialize(x) != Js.Serialize(y)) return true; }
+                return false;
+            }
+            catch { return true; }
         }
 
         // ---------- подпись ----------
@@ -173,7 +196,7 @@ namespace TenseiM
             c.AllSites = hosts.Any(x => x == "<all_urls>" || Regex.IsMatch(x, @"^[^:]+://\*?/"));
             c.Sites = hosts.Where(x => x != "<all_urls>").Select(x => Regex.Match(x, @"^[^:]+://(?:\*\.)?([^/*]+)").Groups[1].Value).Where(x => x != "").Distinct().ToArray();
             Say(m, out c.Can, out c.Warn);
-            string lang = Text(m, "default_locale"); c.Name = Cut(Word(to, lang, Text(m, "name")), 60); c.About = Cut(Word(to, lang, Text(m, "description")), 200); c.Ver = Cut(Text(m, "version"), 20); if (c.Name == "") c.Name = id;
+            string lang = Text(m, "default_locale"); c.Name = Cut(Word(to, lang, Text(m, "name")), 60); c.About = Cut(Word(to, lang, Text(m, "description")), 200); c.Ver = Cut(Text(m, "version"), 32); if (c.Name == "") c.Name = id;
             c.Side = Inside(Text(Sub(m, "side_panel"), "default_path")); c.Popup = Inside(Text(Sub(m, "action"), "default_popup")); c.Options = Inside(Text(m, "options_page")); if (c.Options == "") c.Options = Inside(Text(Sub(m, "options_ui"), "page"));
             var ic = Sub(m, "icons"); int px = 0, sz;
             if (ic != null) foreach (var x in ic) { string p = x.Value as string; if (p != null && int.TryParse(x.Key, out sz) && (px == 0 || (sz >= 48 ? px < 48 || sz < px : sz > px && px < 48))) { px = sz; c.Icon = p.TrimStart('/').Replace('/', '\\'); } }

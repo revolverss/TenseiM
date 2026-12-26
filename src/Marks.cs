@@ -229,7 +229,7 @@ namespace TenseiM
         }
         static byte[] Fetch(Uri url, int max, bool part, out Uri end)
         {
-            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            Web.Tls();
             HttpWebRequest q = (HttpWebRequest)WebRequest.Create(url); q.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) TenseiM"; q.Accept = "*/*"; q.Timeout = 7000; q.ReadWriteTimeout = 7000; q.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
             byte[] cut = null; end = url;
             try { using (WebResponse r = q.GetResponse()) using (Stream s = r.GetResponseStream()) using (MemoryStream m = new MemoryStream())

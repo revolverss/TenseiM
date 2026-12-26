@@ -126,7 +126,7 @@ namespace TenseiM
                 if (a.IsSuccess || a.HttpStatusCode > 0 || a.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled || a.WebErrorStatus == CoreWebView2WebErrorStatus.HostNameNotResolved || a.WebErrorStatus == CoreWebView2WebErrorStatus.Disconnected) { g.Over = true; upgrades.Remove(t); }
                 else AskPlain(t, g);
             };
-            c.ServerCertificateErrorDetected += (s, a) => { string h = FullHost(a.RequestUri); badCert.Add(h); foreach (Tab x in tabs) if (x.CertOk == h) x.CertOk = ""; Dirty(); };
+            c.ServerCertificateErrorDetected += (s, a) => { string h = FullHost(a.RequestUri); badCert.Add(h); CertDate(h, a); foreach (Tab x in tabs) if (x.CertOk == h) x.CertOk = ""; Dirty(); };
             CertAgain(c, () => badCert, h => { if (t.CertOk == h) return; t.CertOk = h; Dirty(); });
             c.LaunchingExternalUriScheme += (s, a) => { if (Safe.BadScheme(a.Uri)) { a.Cancel = true; Toast("Сайт пытался запустить опасную команду Windows. Остановлено"); } };
             c.PermissionRequested += (s, a) =>
@@ -179,6 +179,7 @@ namespace TenseiM
             g.Over = true; upgrades.Remove(t); t.Loading = false; Dirty();
             if (t.Closed || t.Core == null || IsDisposed) return;
             if (!OnView(t)) { Toast(g.Host + " не поддерживает защищённое соединение, страница остановлена"); refused[g.Host] = DateTime.UtcNow; return; }
+            if (clockBad && badCert.Contains(g.Host)) { refused[g.Host] = DateTime.UtcNow; Toast(g.Host + " не открылся из-за даты на компьютере. Исправь её, и сайт заработает"); return; } // сайт защищённый, виноваты часы: открывать без защиты не предлагаем
             t.Core.Stop();
             if (Sure("Сайт без защиты", g.Host + " не поддерживает защищённое соединение.\n\nВсё, что ты там введёшь, могут увидеть или подменить посторонние. Не вводи там пароли и данные карты.\n\nВсё равно открыть?"))
             { plain.Add(g.Host); if (!t.Closed && t.Core != null) t.Core.Navigate(g.Http); }
@@ -209,7 +210,7 @@ namespace TenseiM
         async Task OnlyOurs()
         {
             foreach (var x in await (await Keep()).Profile.GetBrowserExtensionsAsync())
-                if (!exts.Any(y => y.Id == x.Id) && !Own(x.Id) && !BuiltIn.Contains(x.Id)) { string n = x.Name; await x.RemoveAsync(); Toast(n.StartsWith("Proton VPN") ? "Вместо Proton VPN теперь свой VPN: кнопка наверху" : "Удалено постороннее расширение: " + n); }
+                if (!exts.Any(y => y.Id == x.Id) && !Own(x.Id) && !BuiltIn.Contains(x.Id)) { string n = x.Name; try { await x.RemoveAsync(); } catch (Exception ex) { Fault("Лишнее расширение: " + ex.Message); continue; } Toast(n.StartsWith("Proton VPN") ? "Вместо Proton VPN теперь свой VPN: кнопка наверху" : "Удалено постороннее расширение: " + n); }
         }
         // Просмотр PDF и служебные части самого движка
         static readonly HashSet<string> BuiltIn = new HashSet<string> { "mhjfbmdgcfjbbpaeojofohoefgiehjai", "dgiklkfkllikcanfonkcabmbdfmgleag", "ghbmnnjooekpmoecnnnilnnbdlolhkhi" };

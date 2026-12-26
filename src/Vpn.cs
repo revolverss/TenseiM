@@ -128,15 +128,25 @@ namespace TenseiM
         }
 
         // Каким адресом нас видят сайты: спрашиваем через сам Tor. [адрес, страна]
-        public string[] Where()
+        // other: сайт проекта Tor не отвечает, спрашиваем у запасного. Запрос всё равно идёт только через Tor
+        public string[] Where(bool other)
         {
-            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            Web.Tls(); if (other) return Spare();
             var q = (HttpWebRequest)WebRequest.Create("https://check.torproject.org/api/ip"); q.UserAgent = "Mozilla/5.0"; q.Timeout = q.ReadWriteTimeout = 12000; q.KeepAlive = false; q.Proxy = new WebProxy("127.0.0.1", Tunnel);
             string text; using (WebResponse r = q.GetResponse()) using (var s = new StreamReader(r.GetResponseStream())) text = s.ReadToEnd();
             var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(text); string ip = d["IP"] as string ?? "";
             if (!(d["IsTor"] is bool) || !(bool)d["IsTor"]) throw new Exception("соединение идёт не через Tor");
             string cc; return new[] { ip, Lands(new[] { ip }).TryGetValue(ip, out cc) ? cc : "" };
         }
+        string[] Spare()
+        {
+            var q = (HttpWebRequest)WebRequest.Create("https://www.cloudflare.com/cdn-cgi/trace"); q.UserAgent = "Mozilla/5.0"; q.Timeout = q.ReadWriteTimeout = 12000; q.KeepAlive = false; q.Proxy = new WebProxy("127.0.0.1", Tunnel);
+            string text; using (WebResponse r = q.GetResponse()) using (var s = new StreamReader(r.GetResponseStream())) text = s.ReadToEnd();
+            string ip = Regex.Match(text, @"(?m)^ip=([0-9a-fA-F.:]+)\s*$").Groups[1].Value, land = Regex.Match(text, @"(?m)^loc=([A-Z]{2})\s*$").Groups[1].Value.ToLowerInvariant(); if (ip == "") throw new Exception("нет ответа");
+            string cc; return new[] { ip, Lands(new[] { ip }).TryGetValue(ip, out cc) ? cc : land };
+        }
+        // Что о своей версии думает сама сеть Tor: recommended, old, obsolete
+        public string Age() { try { return Regex.Match(string.Join(" ", Ask("GETINFO status/version/current")), @"version/current=(\w+)").Groups[1].Value; } catch { return ""; } }
     }
 
     partial class Shell
@@ -149,14 +159,16 @@ namespace TenseiM
         string TorBin { get { return Path.Combine(root, "tor", "bin"); } }
 
         void PostVpn() { Post(new { t = "vpn", state = vpnState, step = vpnStep, cc = vpnCc, ip = vpnIp, real = vpnReal, error = vpnError, live = vpnLive, list = vpnList }); }
-        void SaveVpn() { Save("vpn.json", new { on = vpnWant, cc = vpnCc, way = vpnWay, list = vpnList }); }
-        void SetVpn(string state, string error = "") { vpnState = state; vpnError = error; PostVpn(); }
+        void SaveVpn() { Save("vpn.json", new { on = vpnWant, cc = vpnCc, way = vpnWay, wayAt = vpnWayAt, list = vpnList }); }
+        double vpnWayAt; // когда прямой путь последний раз не сработал
+        void SetVpn(string state, string error = "") { vpnState = state; vpnError = error; if (state == "error") Fault("VPN на " + vpnStep + "%: " + error); PostVpn(); if (state == "on" && tor != null) { Tor t = tor; Task.Run(() => torAge = t.Age()); } }
+        volatile string torAge = "";
 
         void ReadVpn()
         {
             var d = Read<Dictionary<string, object>>("vpn.json"); if (d == null) return;
             vpnWant = Bool(d, "on", false); string cc = Str(d, "cc", ""), way = Str(d, "way", ""); object l;
-            if (Regex.IsMatch(cc, "^([a-z]{2})?$")) vpnCc = cc; if (way == "obfs4" || way == "snowflake") vpnWay = way;
+            if (Regex.IsMatch(cc, "^([a-z]{2})?$")) vpnCc = cc; if (way == "obfs4" || way == "snowflake") vpnWay = way; vpnWayAt = Num(d, "wayAt", 0);
             if (d.TryGetValue("list", out l) && l is System.Collections.IEnumerable && !(l is string)) { string[] a = ((System.Collections.IEnumerable)l).OfType<string>().Where(x => Regex.IsMatch(x, "^[a-z]{2}$")).ToArray(); if (a.Length > 0) vpnList = a; }
             if (vpnWant) { MakeTor(); vpnState = "wait"; Through(true); netPause = true; } // собственные запросы браузера тоже сразу идут в Tor
         }
@@ -270,7 +282,8 @@ namespace TenseiM
             {
                 if (!File.Exists(Path.Combine(TorBin, "tor.exe"))) throw new Exception("нет файла tor.exe. Похоже, его удалил антивирус. Поставь TenseiM заново.");
                 string way = null;
-                foreach (string w in new[] { vpnWay, "", "obfs4", "snowflake" }.Distinct())
+                bool direct = vpnWay == "" || Math.Abs(Now() - vpnWayAt) > 3 * 864e5; // раз в три дня снова пробуем прямой путь: обходной медленнее
+                foreach (string w in new[] { direct ? "" : vpnWay, vpnWay, "", "obfs4", "snowflake" }.Distinct())
                 {
                     for (int again = 0; again < 7; again++)
                     {
@@ -288,8 +301,8 @@ namespace TenseiM
                     }
                     if (way != null) break;
                 }
-                if (way == null) throw new Exception(NetworkInterface.GetIsNetworkAvailable() ? "сеть не пускает в Tor даже в обход" : "нет интернета");
-                vpnWay = way;
+                if (way == null) throw new Exception(NetworkInterface.GetIsNetworkAvailable() ? "сеть не пускает в Tor даже в обход. Проверь дату и время на компьютере, обнови TenseiM или попробуй другую сеть, например с телефона" : "нет интернета");
+                vpnWay = way; if (direct && way != "") vpnWayAt = Now();
                 if (cc != vpnCc) await Task.Run(() => t.Route(vpnCc));
                 if (!vpnLive) { await NetExts(true); if (run != vpnRun) return; await PointAt(t.Socks); if (run != vpnRun) { return; } vpnLive = true; }
                 vpnWant = true; Through(true); SaveVpn(); MovePrivate(); PostVpn(); // сайты уже в безопасности, дальше уточняем адрес
@@ -307,10 +320,10 @@ namespace TenseiM
             string[] at = null; string cc = vpnCc, bad = ""; DateTime began = DateTime.UtcNow;
             for (int i = 0; i < 4; i++)
             {
-                at = null; Task<string[]> ask = Task.Run(() => t.Where()); // свой предел: у запроса через посредника он не срабатывает
+                bool other = i > 0 && at == null; at = null; Task<string[]> ask = Task.Run(() => t.Where(other)); // свой предел: у запроса через посредника он не срабатывает
                 try { if (await Task.WhenAny(ask, Task.Delay(12000)) == ask) at = await ask; else bad = "нет ответа"; } catch (Exception ex) { bad = ex.Message; at = null; }
                 if (run != vpnRun) return;
-                if (at != null && (cc == "" || at[1] == cc) || (DateTime.UtcNow - began).TotalSeconds > 11) break;
+                if (at != null && (cc == "" || at[1] == cc) || (i > 0 || at != null) && (DateTime.UtcNow - began).TotalSeconds > 11) break;
                 if (i < 3) { await Task.Run(() => t.Route(cc)); if (run != vpnRun) return; }
             }
             if (at == null) throw new Exception(cc == "" ? "Tor подключился, но сайты не отвечают (" + bad + ")" : "в этой стране сейчас нет свободного сервера, выбери другую");

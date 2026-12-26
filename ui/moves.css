@@ -23,7 +23,7 @@ body.calm .float > * { animation: none; }
 #toast.bye, #news.bye { transform: translateY(1rem); transition: opacity .18s linear, transform .18s cubic-bezier(.4,0,1,1); }
 
 /* ---------- выбранное переезжает ---------- */
-body:not(.game) :is(.seg button.on, .set nav button.on) { background: none; position: relative; isolation: isolate; } body:not(.game) :is(.seg button.on, .set nav button.on)::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--accent); clip-path: none; }
+body:not(.game) :is(.seg button.on, .set nav button.on) { background: none; position: relative; isolation: isolate; } body:not(.game) :is(.seg button.on, .set nav button.on)::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--af); clip-path: none; }
 .seg button { transition: color .2s, scale calc(.22s / var(--t)) var(--out); }
 /* ползунок двигает видеокарта */
 .sw::after { transition: transform calc(.3s / var(--t)) var(--out), width calc(.3s / var(--t)) var(--out); } .sw[aria-checked=true]::after { left: .2rem; transform: translateX(1.25rem); } .sw[aria-checked=true]:hover::after { left: .2rem; transform: translateX(.9rem); }

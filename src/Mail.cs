@@ -31,7 +31,7 @@ namespace TenseiM
         {
             try
             {
-                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                Web.Tls();
                 var q = (HttpWebRequest)WebRequest.Create(Url); q.Method = "POST"; q.ContentType = "application/json"; q.UserAgent = "TenseiM"; q.Timeout = q.ReadWriteTimeout = 30000; q.ServicePoint.Expect100Continue = false;
                 byte[] b = Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(body)); q.ContentLength = b.Length; using (Stream s = q.GetRequestStream()) s.Write(b, 0, b.Length);
                 using (WebResponse r = q.GetResponse()) using (var s = new StreamReader(r.GetResponseStream(), Encoding.UTF8)) { char[] c = new char[16384]; int n = s.ReadBlock(c, 0, c.Length); return new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(new string(c, 0, n)); }

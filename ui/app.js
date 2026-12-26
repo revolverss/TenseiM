@@ -103,13 +103,15 @@ addEventListener('keydown', e => {
 addEventListener('contextmenu', e => e.preventDefault());
 const item = (ic, text, fn, hint) => h('button', { class: 'mi g', type: 'button', onclick: () => { closePop(); fn(); } }, icon(ic), h('span', {}, text), hint ? h('small', {}, hint) : null);
 const sep = () => h('div', { class: 'sep' });
-let toastT;
-function toast(text, act, fn) {
+let toastT, toastNow = null, toastBack = null;
+function toast(text, act, fn, again) {
+  if (!again && toastNow && toastNow.a[0] !== text && toastNow.a[0].length > 90 && Date.now() - toastNow.at < toastNow.ms * .6 && $('toast')) toastBack = toastNow.a; // длинное не успели дочитать: покажем его ещё раз после нового
   document.querySelectorAll('#toast').forEach(e => e.remove());
   const t = h('div', { id: 'toast', class: 'float', role: 'status' }, h('div', {}, text), act ? h('button', { type: 'button', class: 'btn', onclick: () => { popGone(t); fn(); } }, act) : null);
   document.body.append(t); decorate(t);
   t.style.left = Math.round((innerWidth - t.offsetWidth) / 2) + 'px'; t.style.top = Math.round(innerHeight - t.offsetHeight - 28) + 'px';
-  sendLayout(); clearTimeout(toastT); if (moving()) t.animate([{ transform: 'translateY(2.2rem) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: moveMs(340), easing: EASE }); toastT = setTimeout(() => popGone(t), act ? 7000 : Math.max(2600, text.length * 75));
+  sendLayout(); clearTimeout(toastT); if (moving()) t.animate([{ transform: 'translateY(2.2rem) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: moveMs(340), easing: EASE }); const ms = Math.max(act ? 7000 : 3000, 2000 + text.length * 75), end = () => { popGone(t); toastNow = null; const b = toastBack; toastBack = null; if (b) setTimeout(() => $('toast') || toast(...b, true), 400); };
+  toastNow = { a: [text, act, fn], at: Date.now(), ms }; toastT = setTimeout(end, ms); t.onpointerenter = () => clearTimeout(toastT); t.onpointerleave = () => { clearTimeout(toastT); toastT = setTimeout(end, 2500); };
 }
 
 // ---------- верхняя панель ----------
@@ -336,7 +338,7 @@ const ON = {
     toast('Заблокировано окно ' + (host(m.url) || ''), 'Открыть', () => { send('newTab', { url: m.url, private: m.priv }); if (!m.priv && m.from) toast('Всегда пускать окна сайта ' + m.from + '?', 'Пускать', () => set('popOk', [...new Set([...S.popOk, m.from])], true)); });
   },
   max(m) { document.body.classList.toggle('max', m.on); setIcon(bMax, m.on ? 'unmax' : 'max'); bMax.title = m.on ? 'Свернуть в окно' : 'Развернуть'; },
-  focus(m) { focused = m.on; document.body.classList.toggle('idle', !m.on); if (m.on && sys.known) send('sys'); hudRun(); fx(); if (m.on) runTicks(); else clearTimeout(clockT); },
+  focus(m) { focused = m.on; document.body.classList.toggle('idle', !m.on); if (m.on && sys.known) send('sys'); hudRun(); fx(); runTicks(); },
   full(m) { fullOn = m.on; sendLayout(); }, omni(m) { if (m.back && document.activeElement === addr) toPage(); else addr.focus(); }, star, sidebar: toggleSide
 };
 chrome.webview.addEventListener('message', e => ON[e.data.t]?.(e.data));

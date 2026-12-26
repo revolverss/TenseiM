@@ -91,7 +91,7 @@ namespace TenseiM
         public Dictionary<string, Reg> Set = new Dictionary<string, Reg>(); public Dictionary<string, double> Gone = new Dictionary<string, double>();
 
         // Относится к этому компьютеру: своя картинка, размеры, память
-        static readonly HashSet<string> Mine = new HashSet<string> { "own", "worlds", "rankSeen", "yearSeen", "yearSaid", "wx", "accentNow", "v", "base", "boot", "seen", "lives", "looks", "memLimit", "saver", "warm", "gameGuard", "scale", "sideW", "dockW", "dockLast", "updates", "tray", "savePw", "askPw", "fillPw", "lang", "trOk" };
+        static readonly HashSet<string> Mine = new HashSet<string> { "own", "worlds", "rankSeen", "yearSeen", "yearSaid", "wx", "accentNow", "v", "base", "boot", "seen", "lives", "looks", "memLimit", "saver", "warm", "gameGuard", "scale", "sideW", "dockW", "dockLast", "updates", "tray", "savePw", "askPw", "fillPw", "lang", "trOk", "lists", "extAuto" };
         static readonly JavaScriptSerializer js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
 
         public double Tick(double now) { return Max = Math.Max(Max + 1, now); }
@@ -161,7 +161,7 @@ namespace TenseiM
             if (marks && o.OrderM > 0 && Later(o.OrderM, string.Join("\n", o.Order), OrderM, string.Join("\n", Order))) { Order = o.Order.ToList(); OrderM = o.OrderM; ch = true; }
             foreach (var p in o.Set) { Reg r; if (Set.TryGetValue(p.Key, out r)) { if (Later(p.Value.M, p.Value.C, r.M, r.C)) { r.M = p.Value.M; r.V = p.Value.V; r.C = p.Value.C; ch = true; } } else { Set[p.Key] = new Reg { M = p.Value.M, V = p.Value.V, C = p.Value.C }; ch = true; } }
             foreach (var p in o.Gone) { double was; if (!Gone.TryGetValue(p.Key, out was) || was < p.Value) { Gone[p.Key] = p.Value; ch = true; } }
-            if (o.Cleared > Cleared) { Cleared = o.Cleared; ch = true; }
+            if (o.Cleared > Cleared && o.Cleared < Now() + 864e5) { Cleared = o.Cleared; ch = true; }
             return ch;
         }
 
@@ -172,9 +172,12 @@ namespace TenseiM
             Order = l.Select(x => x.Key).ToList(); return l.Select(x => new Dictionary<string, object>(x.Value.V)).ToList();
         }
 
+        static double Now() { return (DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds; }
+        // Отметки об удалении живут два года: компьютер, который долго не включали, не вернёт удалённое
         public void Trim(double now)
         {
-            double old = now - 180 * 86400000.0; foreach (string u in Marks.Where(x => x.Value.V == null && x.Value.M < old).Select(x => x.Key).ToList()) Marks.Remove(u);
+            double top = Marks.Count == 0 ? 0 : Marks.Max(x => x.Value.M); if (now - top > 400 * 86400000.0) return; // часы убежали далеко вперёд
+            double old = now - 730 * 86400000.0; foreach (string u in Marks.Where(x => x.Value.V == null && x.Value.M < old).Select(x => x.Key).ToList()) Marks.Remove(u);
             if (Gone.Count > 3000) foreach (string k in Gone.OrderByDescending(x => x.Value).Skip(3000).Select(x => x.Key).ToList()) Gone.Remove(k);
         }
 
@@ -191,7 +194,7 @@ namespace TenseiM
         public static double N(Dictionary<string, object> d, string k) { object o; return d.TryGetValue(k, out o) ? N(o) : 0; }
         public static Ledger In(Dictionary<string, object> d, Func<Dictionary<string, object>, Dictionary<string, object>> clean)
         {
-            var l = new Ledger { Max = N(d, "max"), OrderM = N(d, "orderM"), Cleared = N(d, "cleared") }; object o;
+            var l = new Ledger { Max = N(d, "max"), OrderM = N(d, "orderM"), Cleared = N(d, "cleared") }; object o; if (l.Cleared > Now() + 864e5) l.Cleared = 0; // историю чистили при сбитых часах: иначе она стиралась бы на всех компьютерах до этой даты
             foreach (var r in Rows(d, "marks", 3).Take(20000))
             {
                 var v = r[2] as Dictionary<string, object>; if (v != null) { v = clean(v); if (v == null || v["u"] as string != (string)r[0]) continue; }
@@ -263,6 +266,7 @@ namespace TenseiM
 
     partial class Shell
     {
+        string syncSaid = ""; // последняя ошибка, уже попавшая в отчёт
         Ledger book; bool syncOn, syncBusy, syncDirty, syncJoin, syncFresh, histDirty; string syncId = "", syncName = "", syncDir = "", syncPhrase, syncErr = "", syncHash = ""; byte[] syncSalt, syncKey; int syncRounds; double syncAt, syncWrote, syncHistAt;
         bool syMarks = true, syHist = true, sySet = true, syTabs = true, syExt = true;
         readonly Dictionary<string, SyncBook.Doc> docs = new Dictionary<string, SyncBook.Doc>(); readonly Dictionary<string, string> docStamp = new Dictionary<string, string>(); readonly Dictionary<string, double> syncSent = new Dictionary<string, double>();
@@ -278,9 +282,9 @@ namespace TenseiM
             if (!SyncBook.IsDev(syncId)) syncId = "";
             if (!Bool(d, "on", false)) return;
             syncPhrase = Vault.Show(Str(d, "phrase", "")); try { syncSalt = Convert.FromBase64String(Str(d, "salt", "")); } catch { }
-            if (syncPhrase == null || syncSalt == null || syncSalt.Length != 16 || syncId == "" || syncRounds < 100000) { syncId = ""; syncPhrase = null; syncErr = "профиль перенесён с другого компьютера. Подключи синхронизацию заново"; return; } // Windows не отдаёт фразу чужому компьютеру
+            if (syncPhrase == null || syncSalt == null || syncSalt.Length != 16 || syncId == "" || syncRounds < 100000) { syncId = ""; syncPhrase = null; syncErr = "Windows переустановлена, или профиль приехал с другого компьютера. Подключи синхронизацию заново"; return; } // Windows не отдаёт фразу чужому компьютеру
             syncJoin = Bool(d, "join", false); syncMine = Bool(d, "mine", false); marksJoin = Bool(d, "marksJoin", false); syncOn = true;
-            var s = Read<Dictionary<string, object>>("sync-state.json"); book = s == null ? new Ledger() : Ledger.In(s, x => x); if (s == null) syncJoin = syncFresh = true;
+            var s = Read<Dictionary<string, object>>("sync-state.json"); book = s == null ? new Ledger() : Ledger.In(s, x => x); if (s == null) syncJoin = syncFresh = true; else if (Num(s, "cleared", 0) > Ms() + 864e5) book.Cleared = Ms(); // чистили при убежавших часах
             // Закладки не прочитались: берём общие, а не рассылаем всем удаление
             if (!File.Exists(Path.Combine(dir, "bookmarks.json")) && book.Marks.Any(x => x.Value.V != null) || marksLost || lost.Contains("settings.json") || !File.Exists(Path.Combine(dir, "settings.json"))) { book = new Ledger(); syncJoin = syncFresh = true; syncMine = false; }
             syncDirty = true;
@@ -319,7 +323,7 @@ namespace TenseiM
                 if (force || syncDirty || histDirty && Ms() - syncHistAt > 120000 || Ms() - syncWrote > 1200000) { var body = SyncBody(); syncDirty = false; if (histDirty) { histDirty = false; syncHistAt = Ms(); } string mine = SyncBook.FileOf(syncDir, syncId); bool wrote = await Task.Run(() => SyncWrite(body)); if (run != syncRun) { if (mine == syncGone) File.Delete(mine); return; } if (wrote) syncWrote = Ms(); }
                 syncAt = Ms(); syncErr = "";
             }
-            catch (Exception ex) { if (run == syncRun) { syncDirty = true; syncErr = ex is UnauthorizedAccessException ? "нет прав на запись в эту папку" : ex.Message.TrimEnd('.'); } }
+            catch (Exception ex) { if (run == syncRun) { syncDirty = true; syncErr = ex is UnauthorizedAccessException ? "нет прав на запись в эту папку" : ex.Message.TrimEnd('.'); if (syncErr != syncSaid) Fault("Синхронизация: " + (syncSaid = syncErr)); } }
             finally { if (run == syncRun) syncBusy = false; PostSync(); }
         }
         int syncRun; string syncGone; byte[] swapSalt, swapKey; int swapRounds; readonly HashSet<string> saltSeen = new HashSet<string>();
@@ -373,7 +377,7 @@ namespace TenseiM
             }
             if (syHist)
             {
-                bool hist = history.RemoveAll(h => { double d = Num(h, "d", 0); return d <= book.Cleared || book.Gone.Count > 0 && book.Gone.ContainsKey(HistKey(Str(h, "u", ""), d)); }) > 0;
+                bool hist = history.RemoveAll(h => { double d = Num(h, "d", 0); return d <= book.Cleared || book.Gone.Count > 0 && book.Gone.ContainsKey(HistKey(Str(h, "u", ""), d)); }) > 0, less = hist;
                 if (fresh.Any(d => d.Hist.Count > 0))
                 {
                     var have = new HashSet<string>(history.Select(h => HistKey(Str(h, "u", ""), Num(h, "d", 0)))); int n = 0;
@@ -385,7 +389,7 @@ namespace TenseiM
                         }
                     if (n > 0) { var all = history.OrderBy(h => Num(h, "d", 0)).ToList(); history.Clear(); history.AddRange(all.Skip(Math.Max(0, all.Count - 5000))); hist = true; }
                 }
-                if (hist) { topCache = null; saveHistory = true; }
+                if (hist) { topCache = null; saveHistory = true; } if (less) { saveHistory = false; Save("history.json", history.ToArray()); DropTwin("history.json"); } // стёртое не должно остаться в прежней копии
                 RingBefore(book.Cleared);
             }
             foreach (var d in fresh) { d.Book = null; d.Hist = null; d.Pics = null; }
@@ -427,7 +431,7 @@ namespace TenseiM
         }
 
         void SyncForget(string u, double d) { if (syncOn && syHist) { book.Gone[HistKey(u, d)] = book.Tick(Ms()); syncDirty = true; SaveBook(); } }
-        void SyncWipe() { if (syncOn && syHist) { book.Cleared = Ms(); book.Gone.Clear(); syncDirty = true; SaveBook(); } }
+        void SyncWipe() { if (syncOn && syHist) { book.Cleared = Ms() - (Math.Abs(Web.Skew) > 2 ? Web.Skew * 60000.0 : 0); book.Gone.Clear(); syncDirty = true; SaveBook(); } }
 
         void PostSync()
         {

@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("3.5.0.0")]
+[assembly: AssemblyVersion("3.6.0.0")]
 
 namespace TenseiM
 {
@@ -58,7 +58,7 @@ namespace TenseiM
             bool first;
             using (Mutex m = new Mutex(true, key, out first))
             {
-                if (!first) { Native.SendToRunning(key, url ?? ""); return; }
+                if (!first && !Native.TakeOver(m, key, url ?? "")) return;
                 Ahead.Start(root, profile, key);
                 Updater.Clean(root);
                 Application.EnableVisualStyles();
@@ -167,6 +167,7 @@ namespace TenseiM
         public int Id;
         public string Url = "", Title = "", Fav = "", CertOk = ""; // CertOk: сайт, сертификат которого движок подтвердил для открытой страницы
         public bool Loading, Pinned, Private, Muted, Audio, Ready, Asleep, Closed, Typed, Dock, Pip, Popup, Slim, Blocked; public string Home = "", Guard; // Typed: на странице есть недописанный текст, её не выгружаем
+        public bool Renew; public string NoteUrl = ""; public Dictionary<string, object> Note; // своя запись в истории
         public double Scroll; public int Paint;
         public byte[] Shot; public string ShotUrl = ""; public DateTime ShotAt, FilmAt; public bool Shooting, Watching; public Dictionary<string, object> Seek; public readonly List<CoreWebView2Frame> Frames = new List<CoreWebView2Frame>(); // Shot: маленькая картинка страницы для круга перерождений
         public WebView2 View;
@@ -262,8 +263,8 @@ namespace TenseiM
             if (readRest) return; readRest = true;
             bookmarks = (Read<List<Dictionary<string, object>>>("bookmarks.json") ?? bookmarks).Where(x => Str(x, "u", "") != "").Select(TidyMark).ToList();
             marksLost = lost.Contains("bookmarks.json");
-            history = pastTask.Result ?? history; history.RemoveAll(x => Str(x, "u", "") == "" || !x.ContainsKey("d")); pastTask = null; RingRead();
-            vault = new PassBook(dir); LoadFavs(); ReadMe(); ReadAcc(); ReadSync();
+            history = pastTask.Result ?? history; history.RemoveAll(x => Str(x, "u", "") == "" || !x.ContainsKey("d")); pastTask = null; care = Read<Dictionary<string, object>>("care.json") ?? care; RingRead();
+            ReadFaults(); vault = new PassBook(dir); if (vault.Broken) Fault("Пароли: список не открылся"); LoadFavs(); ReadMe(); ReadAcc(); ReadSync();
             foreach (var d in Read<List<Dictionary<string, object>>>("downloads.json") ?? new List<Dictionary<string, object>>())
                 downloads.Add(new Download { Id = nextId++, File = Str(d, "f", ""), Host = Str(d, "h", ""), Size = Num(d, "s", 0), Date = Num(d, "d", 0) });
             bootMax = WindowState == FormWindowState.Maximized; bootData = js.Serialize(InitData(startUrl == null));
@@ -295,6 +296,7 @@ namespace TenseiM
             base.OnLoad(e);
             try
             {
+                string found = CoreWebView2Environment.GetAvailableBrowserVersionString(); Boots.Begin(dir, found);
                 var opt = new CoreWebView2EnvironmentOptions();
                 opt.AreBrowserExtensionsEnabled = true;
                 opt.ScrollBarStyle = CoreWebView2ScrollbarStyle.FluentOverlay;
@@ -302,17 +304,21 @@ namespace TenseiM
 #if TEST
                 opt.AdditionalBrowserArguments = "--remote-debugging-port=" + (Environment.GetEnvironmentVariable("TENSEIM_PORT") ?? "9333") + " " + Environment.GetEnvironmentVariable("TENSEIM_FLAGS");
 #endif
+                if (Boots.NoGpu) opt.AdditionalBrowserArguments = (opt.AdditionalBrowserArguments + " --disable-gpu").Trim();
                 Program.Mark("onLoad");
                 if (!Ahead.Engine.IsCompleted) { ReadRest(); await Ahead.Wait(1500); } Program.Mark("ahead");
+                if (Boots.Failed >= 5 && AskFresh() && Boots.Fresh(dir)) opt.AdditionalBrowserArguments = (opt.AdditionalBrowserArguments ?? "").Replace("--disable-gpu", "").Trim();
+                Boots.Heal(dir);
                 env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(dir, "engine"), opt); Program.Mark("env");
 
                 Task built = MakeUi(); ReadRest(); CleanShots(); CleanBar(); // движок поднимается около полусекунды, за это время читаем свои файлы
                 await built;
+                env.NewBrowserVersionAvailable += delegate { try { BeginInvoke((Action)(() => { engineNew = true; SendSys(); })); } catch { } };
                 slow.Start(); guard.Start(); TrayShow();
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "Не удалось запустить движок WebView2.\n\n" + ex.Message, "TenseiM", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                NoEngine(ex);
                 Close();
             }
         }
@@ -336,24 +342,10 @@ namespace TenseiM
                 Program.Mark("shieldReady");
                 Post(new { t = "shield", id = ShieldId, fresh = fresh }); adTask = SetupAd();
             }
-            catch (Exception ex) { Toast("Блокировка рекламы не запустилась: " + ex.Message); }
+            catch (Exception ex) { Fault("Щит: " + ex.Message); Toast("Блокировка рекламы не запустилась. Перезапусти TenseiM, а если не поможет, поставь свежую версию поверх"); }
         }
 
-        // Второй слой: uBlock Origin Lite с большими списками. Свой блокировщик уже работает, поэтому вкладки его не ждут.
-        CoreWebView2BrowserExtension adBlock; Task adTask;
-        async Task SetupAd()
-        {
-            try
-            {
-                string from = Path.Combine(root, "shield", "ublock"), about = Path.Combine(from, "tenseim.txt"), stampFile = Path.Combine(dir, "ublock.txt"); if (!File.Exists(about)) return;
-                string stamp = from + "|" + File.ReadAllText(about); var prof = (await Keep()).Profile;
-                var had = (await prof.GetBrowserExtensionsAsync()).FirstOrDefault(x => x.Id == AdId); bool fresh = had == null || !File.Exists(stampFile) || File.ReadAllText(stampFile) != stamp;
-                if (fresh) { if (had != null) await had.RemoveAsync(); had = await prof.AddBrowserExtensionAsync(from); File.WriteAllText(stampFile, stamp); }
-                bool want = Bool(settings, "shield", true); if (had.IsEnabled != want) await had.EnableAsync(want); adBlock = had;
-                var again = ShieldOff(Strs(settings, "shieldOff")); // список сайтов без блокировки мог измениться, пока блокировщик был выключен
-            }
-            catch (Exception ex) { Fault("uBlock: " + ex.Message); }
-        }
+        CoreWebView2BrowserExtension adBlock; Task adTask; // uBlock Origin Lite, см. Years.cs
 
         bool shieldReady; bool? shieldOn;
 
@@ -415,9 +407,10 @@ namespace TenseiM
         void Boot()
         {
             UiAnswered();
-            if (uiReady) { SendInit(); SendSys(); if (shieldReady) Post(new { t = "shield", id = ShieldId }); PostDock(); PostVpn(); PostExt(); SendWho(); PostAcc(); PostSync(); GuidePost(); CrowCommand("say"); dlDirty = true; Kick(); Unhold(0); LayoutAll(); return; }
+            if (uiReady) { SendInit(); SendSys(); if (shieldReady) Post(new { t = "shield", id = ShieldId }); PostDock(); PostVpn(); PostExt(); PostLists(); SendWho(); PostAcc(); PostSync(); GuidePost(); CrowCommand("say"); dlDirty = true; Kick(); Unhold(0); LayoutAll(); return; }
             Program.Mark("uiReady");
             uiReady = true;
+            if (Boots.NoGpu) SoftToast();
             ReadVpn(); ReadExt(); PostExt(); shieldTask = SetupShield(); vpnSetup = SetupVpn(); StartExt();
             held = startUrl == null; // сайт начнёт открываться, когда приветствие уже нарисовано
             var ses = Read<Dictionary<string, object>>("session.json"); WorldsRead(ses);
@@ -445,14 +438,14 @@ namespace TenseiM
             AutoUpdate(); var readNow = Notes; // заметки читаем здесь же, чтобы об испорченном файле стало известно сразу
             foreach (string u in early) NewTab(u, false, true); early.Clear();
             bool b0, h0; lock (lost) { b0 = lost.Contains("bookmarks.json"); h0 = lost.Contains("history.json"); }
-            string[] what = new[] { "settings.json", "bookmarks.json", "history.json", "notes.json" }, names = { "настройки", "закладки", "история", "заметки" }; string bad; lock (lost) bad = string.Join(", ", names.Where((x, i) => lost.Contains(what[i])));
+            string[] what = new[] { "settings.json", "bookmarks.json", "history.json", "notes.json", "session.json", "ring.json", "series.json", "worlds.json" }, names = { "настройки", "закладки", "история", "заметки", "вкладки", "закрытые вкладки", "серии", "миры" }; string bad; lock (lost) bad = string.Join(", ", names.Where((x, i) => hurt.Contains(what[i])));
             if (bad != "") LostToast(bad);
             if (b0) Save("bookmarks.json", bookmarks.ToArray()); else KeepCopy(false); if (h0) Save("history.json", history.ToArray()); // спасённое сразу кладём на место
             Unhold(4000);
         }
 
         readonly List<string> early = new List<string>(); // ссылки из других программ, пришедшие во время запуска
-        async void LostToast(string what) { await Task.WhenAny(greetedTask.Task, Task.Delay(8000)); await Task.Delay(1500); if (!IsDisposed) Toast("Файл испортился (" + what + "). TenseiM взял запасную копию, если она была, а сам файл отложил рядом"); }
+        async void LostToast(string what) { await Task.WhenAny(greetedTask.Task, Task.Delay(8000)); await Task.Delay(1500); if (!IsDisposed) Toast("Файл испортился (" + what + "). TenseiM открыл запасную копию, если она была, а испорченный файл сохранил рядом. Не хватает закладок? Верни их в «Настройки» → «Перенос данных»"); }
         bool held; Tab waitOpen;
         async void Unhold(int ms)
         {
@@ -468,7 +461,7 @@ namespace TenseiM
         async void AutoUpdate()
         {
             await Task.Delay(9000);
-            if (Bool(settings, "updates", true) && !IsDisposed) CheckUpdate(true);
+            if (Bool(settings, "updates", true) && !IsDisposed) { Did("upd", 1, true); CheckUpdate(true); }
         }
 
         async void syncSoon() { await Task.Delay(6000); if (!IsDisposed) SyncNow(false); } // после приветствия
@@ -484,11 +477,11 @@ namespace TenseiM
             if (!quiet) Post(new { t = "upd", state = "check" });
             try
             {
-                update = await Task.Run(() => Updater.Check());
+                update = await Task.Run(() => Updater.Check()); care["updOk"] = Now(); care["updAsk"] = 0; KeepCare(); if (Math.Abs(Web.Skew) > 1440) ClockToast();
                 if (update != null) Post(new { t = "upd", state = "found", ver = update.Ver, size = update.Size, quiet = quiet });
                 else if (!quiet) Post(new { t = "upd", state = "latest" });
             }
-            catch (Exception ex) { if (!quiet) Post(new { t = "upd", state = "error", text = ex is System.Net.WebException ? "нет связи с GitHub. Проверь интернет" : ex.Message }); }
+            catch (Exception ex) { Fault("Проверка обновления: " + ex.Message); UpdStale(); if (!quiet) Post(new { t = "upd", state = "error", text = Web.Why(ex) }); }
             finally { updating = false; }
         }
 
@@ -504,7 +497,7 @@ namespace TenseiM
                 installed = true; Post(new { t = "upd", state = "ready", ver = f.Ver });
             }
             catch (UnauthorizedAccessException) { Post(new { t = "upd", state = "error", text = "нет прав на запись в папку браузера" }); }
-            catch (Exception ex) { Post(new { t = "upd", state = "error", text = ex.Message }); }
+            catch (Exception ex) { Fault("Обновление: " + ex.Message); Post(new { t = "upd", state = "error", text = Web.Full(ex) ? "на диске кончилось место" : Web.Why(ex) }); }
             finally { updating = false; }
         }
 
@@ -559,7 +552,7 @@ namespace TenseiM
             Post(new { t = "imported", id = id, marks = nm, hist = nh, full = full, error = r.Error });
         }
 
-        void SendSys() { Post(new { t = "sys", known = true, ver = Updater.Say(Updater.Mine), lang = engineLang, def = WinLink.IsDefault(), auto = WinLink.AutoRun(), ready = WinLink.Ready() }); }
+        void SendSys() { Post(new { t = "sys", known = true, ver = Updater.Say(Updater.Mine), lang = engineLang, def = WinLink.IsDefault(), auto = WinLink.AutoRun(), ready = WinLink.Ready(), engine = engineNew }); }
 
         object InitData(object hello) { return new { t = "init", hello = hello, settings = settings, bookmarks = bookmarks, favs = favHosts, favSmall = FavSmall(), anime = AnimePics(), series = SeriesList(), world = world, version = CoreWebView2Environment.GetAvailableBrowserVersionString(), max = WindowState == FormWindowState.Maximized }; }
         void SendInit() { Post(InitData(null)); tabsDirty = true; Flush(); }
@@ -648,7 +641,7 @@ namespace TenseiM
             c.ContentLoading += (s, a) => { Program.Mark("siteContent"); v.DefaultBackgroundColor = BackColor; t.Paint++; if (!t.Dock) Reveal(t); };
             c.DOMContentLoaded += (s, a) => Painted(t, c);
             c.SourceChanged += (s, a) => { if (c.Source != "about:blank" || t.Url == "" || t.Popup) t.Url = c.Source; t.Fav = FavFor(t.Url); Dirty(); };
-            c.HistoryChanged += (s, a) => Dirty();
+            c.HistoryChanged += (s, a) => Dirty(); c.ContentLoading += (s, a) => t.Renew = true;
             c.DocumentTitleChanged += (s, a) => { t.Title = c.DocumentTitle; if (t.Dock) PostDock(); else Record(t); Dirty(); };
             c.NavigationCompleted += (s, a) => { t.Loading = false; if (!a.IsSuccess) { v.DefaultBackgroundColor = Color.White; Reveal(t); } else { if (!t.Dock) Reveal(t); Painted(t, c); } if (a.IsSuccess && !t.Dock) { Record(t); ShootSoon(t); } Dirty(); if (t.Scroll > 0) { double y = t.Scroll; t.Scroll = 0; var go = c.ExecuteScriptAsync(ScrollCode(y)); } };
             t.Frames.Clear(); c.FrameCreated += (s, a) => AddFrame(t, a.Frame);
@@ -737,12 +730,13 @@ namespace TenseiM
             finally { d.Complete(); }
         }
 
-        bool restarting;
+        bool restarting, crashed; // crashed: закрываемся из-за падения движка, удачным такой запуск не считаем
         void Restart()
         {
             if (restarting || IsDisposed) return;
-            restarting = true;
-            MessageBox.Show(this, "Движок внезапно остановился. Вкладки на месте, сейчас TenseiM откроется заново.", "TenseiM");
+            restarting = crashed = true;
+            Fault("Движок остановился"); KeepFaults();
+            MessageBox.Show(this, Boots.Failed > 0 ? "Движок снова остановился. Вкладки на месте, сейчас TenseiM попробует открыться ещё раз. Если не поможет, перезагрузи компьютер: Windows могла не закончить обновление." : "Движок внезапно остановился. Вкладки на месте, сейчас TenseiM откроется заново.", "TenseiM");
             RestartNew();
         }
 
@@ -949,11 +943,11 @@ namespace TenseiM
         async void SlowTick()
         {
             slowTicks++;
-            SaveAll(false); SyncTick(); if (slowTicks % 30 == 0) KeepCopy(false);
+            SaveAll(false); SaveAgain(); KeepFaults(); SyncTick(); if (slowTicks % 30 == 0) KeepCopy(false);
             string mode = Str(settings, "saver", "max");
             double nap = mode == "max" ? .5 : 3, drop = mode == "max" ? 3 : 15;
             int keep = mode == "max" ? 2 : 5;
-            DateTime now = DateTime.UtcNow;
+            DateTime now = DateTime.UtcNow; CareTick(now);
             await CheckPips(); await SeriesTick(); await ShootTick(now); await RestDocks(now); RestKeeper(); CrowTick(); if (mode != "off") StepAway(now);
             foreach (Tab t in tabs) if (!t.Slim && Quiet(t) && !t.Asleep && (now - t.Last).TotalSeconds >= 10) Thin(t, true);
             if (mode != "off")
@@ -1041,7 +1035,7 @@ namespace TenseiM
                 Controls.Add(v);
                 v.SendToBack();
                 v.Bounds = PageRect();
-                await v.EnsureCoreWebView2Async(env, env.CreateCoreWebView2ControllerOptions());
+                try { await v.EnsureCoreWebView2Async(env, env.CreateCoreWebView2ControllerOptions()); } catch { if (!IsDisposed) { Controls.Remove(v); v.Dispose(); } throw; }
                 if (IsDisposed || !uiReady) { v.Dispose(); return; }
                 v.CoreWebView2.NewWindowRequested += (s, a) => { if (v == spare) Child(null, a); }; // новую вкладку от имени расширения движок может попросить и здесь
                 spare = v; try { v.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low; } catch { }
@@ -1103,6 +1097,8 @@ namespace TenseiM
                     case "extOn": ExtOn(Str(m, "ext", ""), Bool(m, "on", false)); break;
                     case "extDrop": ExtDrop(Str(m, "ext", "")); break;
                     case "extUpd": ExtUpdate(); break;
+                    case "listsGo": var fr = FreshLists(true); break;
+                    case "restart": RestartNew(); break;
                     case "extPop": ExtPop(Str(m, "ext", "")); break;
                     case "extShut": ExtShut(false); break;
                     case "extPage": ExtPage(Str(m, "ext", "")); break;
@@ -1245,11 +1241,12 @@ namespace TenseiM
             CoreWebView2BrowsingDataKinds k = 0;
             if (Bool(m, "history", false)) { SyncWipe(); history.Clear(); topCache = null; WipeFavs(); RingWipe(); saveHistory = false; Save("history.json", history.ToArray()); DropTwin("history.json", "session.json"); k |= CoreWebView2BrowsingDataKinds.BrowsingHistory; }
             if (Bool(m, "cache", false)) k |= CoreWebView2BrowsingDataKinds.DiskCache | CoreWebView2BrowsingDataKinds.CacheStorage;
+            if (k != 0 || Bool(m, "cookies", false) || Bool(m, "words", false) || Bool(m, "forms", false)) { string[] olds = Directory.GetDirectories(dir, "engine-old-*"); if (olds.Length > 0) { var wiping = Task.Run(() => { foreach (string old in olds) Wipe(old); }); } } // отложенная папка движка тоже всё это помнит
             if (Bool(m, "cookies", false)) k |= CoreWebView2BrowsingDataKinds.Cookies | CoreWebView2BrowsingDataKinds.AllDomStorage;
             if (Bool(m, "words", false)) k |= CoreWebView2BrowsingDataKinds.PasswordAutosave;
             if (Bool(m, "forms", false)) k |= CoreWebView2BrowsingDataKinds.GeneralAutofill;
             var prof = (await Keep()).Profile;
-            if (k != 0) await prof.ClearBrowsingDataAsync(k); if (Bool(m, "words", false)) { vault.Rows.Clear(); vault.Save(true); PwList(); }
+            if (k != 0) await prof.ClearBrowsingDataAsync(k); if (Bool(m, "words", false)) { vault.Rows.Clear(); vault.Save(true); Tidy("passwords.dat*.bad-*", 0); PwList(); }
             if (Bool(m, "perms", false))
             {
                 int n = 0;
@@ -1669,12 +1666,12 @@ namespace TenseiM
             if (full) SetFull(false);
             if (uiReady) saveSession = true;
             if (guide != null) guide.Close(); if (crow != null) try { CrowStop(); } catch { }
-            SeriesKeep(); SaveAll(); if (uiReady) SyncClosing();
+            SaveAgain(); SeriesKeep(); SaveAll(); if (uiReady) SyncClosing();
             Rectangle b = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
             Save("window.json", new { x = b.X, y = b.Y, w = b.Width, h = b.Height, max = WindowState == FormWindowState.Maximized });
-            TrayGone(); uiReady = false; vpnRun++; if (tor != null) tor.Stop();
+            if (uiReady && !crashed) Boots.Good(); TrayGone(); uiReady = false; vpnRun++; if (tor != null) tor.Stop();
             try { saver.Wait(5000); } catch { }
-            base.OnFormClosing(e);
+            KeepFaults(); base.OnFormClosing(e);
         }
 
         // ---------- обмен с интерфейсом ----------
@@ -1683,9 +1680,17 @@ namespace TenseiM
         readonly List<string> faults = new List<string>();
         void Fault(string s)
         {
-            s = Regex.Replace(s ?? "", @"[a-z][a-z0-9+.-]*://\S+", "[адрес]", RegexOptions.IgnoreCase); s = Regex.Replace(s, @"[^\s@]+@[^\s@]+", "[почта]"); s = Regex.Replace(s, @"(?:[A-Za-z]:|\\)\\[^""«»\r\n]*", "[путь]"); s = Regex.Replace(s, @"\b(?:[\w-]+\.)+[a-zа-я]{2,}\b", "[имя]", RegexOptions.IgnoreCase);
-            lock (faults) { faults.Add(DateTime.Now.ToString("HH:mm:ss ") + (s.Length > 200 ? s.Substring(0, 200) : s)); if (faults.Count > 30) faults.RemoveAt(0); }
+            s = Regex.Replace(s ?? "", @"[a-z][a-z0-9+.-]*://\S+", "[адрес]", RegexOptions.IgnoreCase); s = Regex.Replace(s, @"[^\s@]+@[^\s@]+", "[почта]"); s = Regex.Replace(s, @"(?:[A-Za-z]:|\\)\\[^""«»\r\n]*", "[путь]"); s = Regex.Replace(s, @"\b(?:[\w-]+\.)+[a-zа-я]{2,}\b", x => Regex.IsMatch(x.Value, @"^(TenseiM\..+|[a-z]+\.(json|dat)|tor\.exe|[\w.]+\.dll)$") ? x.Value : "[имя]", RegexOptions.IgnoreCase); // свои файлы и места в коде оставляем: по ним и ищут причину
+            lock (faults) { faults.Add(DateTime.Now.ToString("dd.MM HH:mm:ss ", System.Globalization.CultureInfo.InvariantCulture) + (s.Length > 200 ? s.Substring(0, 200) : s)); if (faults.Count > 30) faults.RemoveAt(0); faultsNew = true; }
         }
+        // Уже вычищенные строки переживают закрытие: причину падения видно и после нового запуска
+        bool faultsNew; string[] faultsWas = new string[0];
+        void KeepFaults()
+        {
+            string[] l; lock (faults) { if (!faultsNew) return; faultsNew = false; l = faultsWas.Concat(faults).ToArray(); }
+            try { File.WriteAllLines(Path.Combine(dir, "faults.txt"), l.Skip(Math.Max(0, l.Length - 40)).ToArray()); } catch { }
+        }
+        void ReadFaults() { try { string f = Path.Combine(dir, "faults.txt"); if (File.Exists(f)) { string[] l = File.ReadAllLines(f); faultsWas = l.Skip(Math.Max(0, l.Length - 20)).Select(x => x.Length > 240 ? x.Substring(0, 240) : x).ToArray(); } } catch { } }
         // Ошибка, которую никто не поймал: записываем в отчёт и работаем дальше. Говорим о ней не чаще раза в минуту.
         DateTime oopsAt;
         public void Oops(Exception e)
@@ -1700,8 +1705,9 @@ namespace TenseiM
             try { using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion")) { build = k.GetValue("CurrentBuildNumber") + "." + k.GetValue("UBR"); name = k.GetValue("DisplayVersion"); } } catch { }
             var r = new List<string> { "TenseiM " + Updater.Mine.ToString(3) + ", отчёт " + DateTime.Now.ToString("dd.MM.yyyy HH:mm"), "Windows " + name + ", сборка " + build, "Движок WebView2 " + env.BrowserVersionString,
                 "Окно " + ClientSize.Width + "×" + ClientSize.Height + ", масштаб " + Math.Round(dpr * 100) + "%, режим " + Str(settings, "mode", ""), "Память " + Math.Round(u[0]) + " МБ, процессор " + Math.Round(u[1], 1) + "%, вкладок " + tabs.Count + ", в памяти " + tabs.Count(x => x.View != null),
-                "Предел памяти " + Num(settings, "memLimit", 512) + " МБ, блокировщик " + (Bool(settings, "shield", true) ? "включён" : "выключен") + ", VPN " + vpnState, "Расширений " + exts.Count, faults.Count == 0 ? "Ошибок в этом запуске не было" : "Ошибки этого запуска:" };
-            r.AddRange(faults); string text = string.Join("\r\n", r);
+                "Предел памяти " + Num(settings, "memLimit", 512) + " МБ, блокировщик " + (Bool(settings, "shield", true) ? "включён" : "выключен") + ", VPN " + vpnState, "Расширений " + exts.Count };
+            r.AddRange(ReportMore()); lock (faults) { r.Add(faults.Count == 0 ? "Ошибок в этом запуске не было" : "Ошибки этого запуска:"); r.AddRange(faults); } if (faultsWas.Length > 0) { r.Add("Раньше:"); r.AddRange(faultsWas); }
+            string text = string.Join("\r\n", r);
 #if TEST
             File.WriteAllText(Path.Combine(dir, "report.txt"), text); Toast("Отчёт скопирован. Вставь его в сообщение поддержке");
 #else
@@ -1806,15 +1812,18 @@ namespace TenseiM
             if (t.Private || !t.Url.StartsWith("http")) return;
             var last = history.Count > 0 ? history[history.Count - 1] : null;
             string title = t.Title == "" ? t.Url : t.Title;
-            if (last != null && Str(last, "u", "") == t.Url)
+            // Страницу открыли заново: новая запись нужна, если прежнюю стёрли или ей больше часа. Чаще не пишем, есть страницы, которые обновляют себя сами
+            if (t.Renew) { t.Renew = false; if (t.Note != null && (history.LastIndexOf(t.Note) < 0 || Math.Abs(Now() - Num(t.Note, "d", 0)) > 36e5)) { t.Note = null; t.NoteUrl = ""; last = null; } }
+            // Страница та же, меняется только заголовок (таймер, счётчик писем): правим её запись, а новых не добавляем, иначе она вытеснит всю историю
+            if (t.NoteUrl == t.Url && t.Note != null || last != null && Str(last, "u", "") == t.Url)
             {
-                if (Str(last, "t", "") == title) return;
-                history[history.Count - 1] = new Dictionary<string, object> { { "u", t.Url }, { "t", title }, { "d", last["d"] } };
+                int at = t.NoteUrl == t.Url && t.Note != null ? history.LastIndexOf(t.Note) : history.Count - 1; if (at < 0) return; var was = history[at]; t.NoteUrl = t.Url; t.Note = was;
+                if (Str(was, "t", "") == title) return; history[at] = t.Note = new Dictionary<string, object> { { "u", t.Url }, { "t", title }, { "d", was["d"] } }; historyWords = true; return;
             }
             else
             {
                 history.Add(new Dictionary<string, object> { { "u", t.Url }, { "t", title }, { "d", (double)(long)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds } });
-                if (history.Count > 5000) history.RemoveRange(0, history.Count - 5000);
+                t.NoteUrl = t.Url; t.Note = history[history.Count - 1]; if (history.Count > 5000) history.RemoveRange(0, history.Count - 5000);
             }
             saveHistory = histDirty = true;
         }
@@ -1859,20 +1868,23 @@ namespace TenseiM
             var keep = tabs.Where(x => !x.Private).ToList();
             Save("session.json", new { world = world, active = Math.Max(0, keep.IndexOf(active)), tabs = keep.Select(x => new { url = x.Url, title = x.Title, pinned = x.Pinned, look = x.Look, group = x.Group }).ToArray() });
         }
+        bool historyWords;
         void SaveAll(bool all = true)
         {
             SaveSession();
-            if (saveHistory && (all || slowTicks % 3 == 0)) { saveHistory = false; Save("history.json", history.ToArray()); }
+            if (historyWords && (all || slowTicks % 30 == 0)) saveHistory = true; // одни заголовки пишем реже
+            if (saveHistory && (all || slowTicks % 3 == 0)) { saveHistory = historyWords = false; Save("history.json", history.ToArray()); }
         }
 
         // Самое ценное хранится вместе с прежней версией рядом: если файл испортился, берём её
-        static readonly HashSet<string> Twin = new HashSet<string> { "settings.json", "bookmarks.json", "history.json", "notes.json", "session.json", "worlds.json" };
+        static readonly HashSet<string> Twin = new HashSet<string> { "settings.json", "bookmarks.json", "history.json", "notes.json", "session.json", "worlds.json", "ring.json", "series.json" };
         readonly HashSet<string> lost = new HashSet<string>(); // не прочитались в этом запуске
+        readonly HashSet<string> hurt = new HashSet<string>(); // то же, но не забываем после новой записи: об этом надо сказать человеку
         T Read<T>(string name) where T : class
         {
             string f = Path.Combine(dir, name); if (!File.Exists(f) && !(Twin.Contains(name) && File.Exists(f + ".bak"))) return null;
             T d = Take<T>(f); if (d != null) return d;
-            lock (lost) lost.Add(name); Fault("Не прочитался " + name); return Twin.Contains(name) ? Take<T>(f + ".bak") : null;
+            lock (lost) { lost.Add(name); hurt.Add(name); } Fault("Не прочитался " + name); return Twin.Contains(name) ? Take<T>(f + ".bak") : null;
         }
         T Take<T>(string f) where T : class
         {
@@ -1882,9 +1894,18 @@ namespace TenseiM
                 catch (UnauthorizedAccessException) { if (i >= 12) return null; Thread.Sleep(120); }
                 catch { return null; }
         }
-        static string Stamp { get { return DateTime.Now.ToString("yyyyMMdd-HHmmss"); } }
+        static string Stamp { get { return Boots.Stamp; } }
+        // Не записалось (кончилось место, файл занят): держим последнюю версию и пробуем снова, пока не получится
+        readonly Dictionary<string, object> unsaved = new Dictionary<string, object>(); DateTime unsavedSaid;
+        readonly Dictionary<string, object> newest = new Dictionary<string, object>(); readonly HashSet<string> twinDue = new HashSet<string>(); // twinDue: после удачной записи убрать и прежнюю копию
+        void SaveAgain() { KeyValuePair<string, object>[] l; lock (unsaved) { l = unsaved.ToArray(); unsaved.Clear(); } foreach (var x in l) Save(x.Key, x.Value); }
+        void NotSaved(string name, Exception ex)
+        {
+            Fault("Не сохранился " + name + ": " + ex.Message); if ((DateTime.UtcNow - unsavedSaid).Duration().TotalMinutes < 15) return; unsavedSaid = DateTime.UtcNow;
+            Toast(Web.Full(ex) ? "На диске кончилось место, поэтому последние изменения пока не записаны. Освободи немного, и TenseiM сохранит всё сам" : "Последние изменения пока не записались на диск. TenseiM будет пробовать, пока не получится");
+        }
         // После очистки истории прежняя версия на диске не нужна
-        void DropTwin(params string[] names) { saver = saver.ContinueWith(_ => { foreach (string n in names) { try { File.Delete(Path.Combine(dir, n + ".bak")); } catch { } Tidy(n + ".bad-*", 0); } }, TaskScheduler.Default); }
+        void DropTwin(params string[] names) { saver = saver.ContinueWith(_ => { foreach (string n in names) { lock (unsaved) if (unsaved.ContainsKey(n)) { twinDue.Add(n); continue; } try { File.Delete(Path.Combine(dir, n + ".bak")); } catch { } Tidy(n + ".bad-*", 0); } }, TaskScheduler.Default); }
 
         Task saver = Task.FromResult(0);
         void Save(string name, object o)
@@ -1892,8 +1913,10 @@ namespace TenseiM
             if (name == "bookmarks.json" || name == "settings.json") syncDirty = true;
             // Объекты сюда передаются готовыми снимками: после вызова их никто не меняет. Настройки живые, с них снимок делаем здесь.
             if (o == settings) o = new Dictionary<string, object>(settings);
+            lock (unsaved) { unsaved.Remove(name); newest[name] = o; }
             saver = saver.ContinueWith(_ =>
             {
+                object top; lock (unsaved) if (!newest.TryGetValue(name, out top) || top != o) return; // в очереди уже есть версия новее
                 string f = Path.Combine(dir, name), tmp = f + ".tmp"; bool twin = Twin.Contains(name);
                 for (int i = 0; ; i++)
                     try
@@ -1903,12 +1926,16 @@ namespace TenseiM
                         bool bad; lock (lost) bad = lost.Contains(name);
                         if (bad && File.Exists(f)) { File.Move(f, f + ".bad-" + Stamp); Tidy(name + ".bad-*", 3); } // непрочитанный файл не затираем, а откладываем
                         if (File.Exists(f)) File.Replace(tmp, f, twin ? f + ".bak" : null); else File.Move(tmp, f);
-                        lock (lost) lost.Remove(name); return;
+                        lock (lost) lost.Remove(name);
+                        bool due; lock (unsaved) { if (newest.TryGetValue(name, out top) && top == o) newest.Remove(name); due = twinDue.Remove(name); }
+                        if (due) { try { File.Delete(f + ".bak"); } catch { } Tidy(name + ".bad-*", 0); } return;
                     }
                     catch (Exception ex)
                     {
                         if (i < 6 && (ex is IOException || ex is UnauthorizedAccessException)) { Thread.Sleep(250); continue; }
-                        try { BeginInvoke((Action)(() => Toast("Не удалось сохранить " + name + ": " + ex.Message))); } catch { } return;
+                        try { File.Delete(tmp); } catch { }
+                        lock (unsaved) if (newest.TryGetValue(name, out top) && top == o) unsaved[name] = o; else return;
+                        try { BeginInvoke((Action)(() => NotSaved(name, ex))); } catch { } return;
                     }
             }, TaskScheduler.Default);
         }
@@ -1922,12 +1949,25 @@ namespace TenseiM
             try
             {
                 string f = Path.Combine(dir, "bookmarks.json"); if (bookmarks.Count == 0 || !File.Exists(f)) return; Directory.CreateDirectory(CopyDir);
-                string last = Directory.GetFiles(CopyDir, "bookmarks-*.json").OrderBy(x => x, StringComparer.Ordinal).LastOrDefault();
-                if (last != null && (!now && Path.GetFileName(last).StartsWith("bookmarks-" + DateTime.Now.ToString("yyyyMMdd")) || File.ReadAllBytes(last).SequenceEqual(File.ReadAllBytes(f)))) return;
-                string st = Stamp; File.Copy(f, Path.Combine(CopyDir, "bookmarks-" + st + ".json"), true); string set = Path.Combine(dir, "settings.json"); if (File.Exists(set)) File.Copy(set, Path.Combine(CopyDir, "settings-" + st + ".json"), true);
-                Tidy("bookmarks-*.json", 10, "copies"); Tidy("settings-*.json", 10, "copies");
+                string st = Stamp, last = Copies("bookmarks", st).FirstOrDefault();
+                if (last != null && (!now && Path.GetFileName(last).StartsWith("bookmarks-" + st.Substring(0, 8)) || File.ReadAllBytes(last).SequenceEqual(File.ReadAllBytes(f)))) return;
+                File.Copy(f, Path.Combine(CopyDir, "bookmarks-" + st + ".json"), true); string set = Path.Combine(dir, "settings.json"); if (File.Exists(set)) File.Copy(set, Path.Combine(CopyDir, "settings-" + st + ".json"), true);
+                ThinCopies("bookmarks", st); ThinCopies("settings", st);
             }
             catch (Exception ex) { Fault("Копия закладок: " + ex.Message); }
+        }
+        // Свежие первыми. Копии «из будущего» появляются, если часы сбились: они в самом конце и не мешают делать новые
+        string[] Copies(string what, string now, bool late = false)
+        {
+            string head = Path.Combine(CopyDir, what + "-"); var all = Directory.GetFiles(CopyDir, what + "-*.json").OrderByDescending(x => x, StringComparer.Ordinal).ToArray();
+            Func<string, bool> past = x => string.CompareOrdinal(x.Substring(head.Length), now + "~") <= 0; return all.Where(past).Concat(late ? all.Where(x => !past(x)) : new string[0]).ToArray();
+        }
+        // Десять последних и по одной за месяц в течение года: пропажу иногда замечают не сразу
+        void ThinCopies(string what, string now)
+        {
+            int head = Path.Combine(CopyDir, what + "-").Length; var all = Copies(what, now, true);
+            var keep = new HashSet<string>(all.Take(10)); foreach (var g in all.Skip(10).GroupBy(x => x.Length > head + 6 ? x.Substring(head, 6) : "").Take(12)) keep.Add(g.First());
+            foreach (string x in all) if (!keep.Contains(x)) try { File.Delete(x); } catch { }
         }
         async void SendCopies()
         {
@@ -1980,7 +2020,6 @@ namespace TenseiM
         [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc p, IntPtr l);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetProp(IntPtr h, string s);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SetProp(IntPtr h, string s, IntPtr v);
-        [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, ref COPYDATA l);
         [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, int m, IntPtr w, IntPtr l);
         [DllImport("user32.dll")] public static extern bool ReleaseCapture();
         [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int k);
@@ -2007,18 +2046,42 @@ namespace TenseiM
                 return false; }, IntPtr.Zero); return ok;
         }
 
-        public static void SendToRunning(string key, string url)
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h, int m, IntPtr w, ref COPYDATA d, int how, int ms, out IntPtr res);
+        [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr h, out int pid);
+        [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
+        // Отдаёт ссылку открытому окну. 1 принял, 0 окна нет, -1 окно зависло
+        static int SendToRunning(string key, string url, out int pid)
         {
-            EnumWindows((h, l) =>
+            IntPtr at = IntPtr.Zero; EnumWindows((h, l) => { if (GetProp(h, key) == IntPtr.Zero) return true; at = h; return false; }, IntPtr.Zero);
+            pid = 0; if (at == IntPtr.Zero) return 0; GetWindowThreadProcessId(at, out pid);
+            IntPtr p = Marshal.StringToHGlobalUni(url), res; COPYDATA d = new COPYDATA { Size = url.Length * 2, Data = p }; SetForegroundWindow(at);
+            bool ok = SendMessageTimeout(at, 0x4A, IntPtr.Zero, ref d, 0, 15000, out res) != IntPtr.Zero; Marshal.FreeHGlobal(p);
+            return ok ? 1 : IsWindow(at) ? -1 : 0;
+        }
+
+        // Профиль уже открыт. Обычно отдаём ссылку и уходим. Если прежнее окно ещё закрывается, ждём и открываемся сами, если зависло, предлагаем его закрыть.
+        // true: место свободно, можно запускаться
+        public static bool TakeOver(Mutex m, string key, string url)
+        {
+            for (int i = 0; i < 40; i++)
             {
-                if (GetProp(h, key) == IntPtr.Zero) return true;
-                IntPtr p = Marshal.StringToHGlobalUni(url);
-                COPYDATA d = new COPYDATA { Size = url.Length * 2, Data = p };
-                SetForegroundWindow(h);
-                SendMessage(h, 0x4A, IntPtr.Zero, ref d);
-                Marshal.FreeHGlobal(p);
-                return false;
-            }, IntPtr.Zero);
+                int pid, r = SendToRunning(key, url, out pid); if (r == 1) return false;
+                if (r < 0)
+                {
+                    if (!Say("TenseiM уже открыт, но не отвечает. Закрыть его и открыть заново? Вкладки вернутся.", true)) return false;
+                    try { using (Process q = Process.GetProcessById(pid)) { if (!string.Equals(q.MainModule.FileName, Application.ExecutablePath, StringComparison.OrdinalIgnoreCase)) return false; q.Kill(); q.WaitForExit(8000); } } catch { }
+                }
+                try { if (m.WaitOne(500)) return true; } catch (AbandonedMutexException) { return true; }
+            }
+            Say("Прежний TenseiM всё ещё закрывается. Подожди минуту и открой его снова. Если не поможет, перезагрузи компьютер.", false); return false;
+        }
+        static bool Say(string text, bool ask)
+        {
+#if TEST
+            return Environment.GetEnvironmentVariable("TENSEIM_ASK") == "yes" && text != "";
+#else
+            return MessageBox.Show(text, "TenseiM", ask ? MessageBoxButtons.YesNo : MessageBoxButtons.OK, ask ? MessageBoxIcon.Question : MessageBoxIcon.Information) == DialogResult.Yes;
+#endif
         }
     }
 }

@@ -46,3 +46,5 @@
 }
 /* невысокое окно: все разделы видны без прокрутки */
 @media (max-height: 860px) and (min-width: 861px) { .set nav { padding-block: .7rem .4rem; } .nhead { padding-bottom: .45rem; } .nhead img { width: 1.7rem; height: 1.7rem; } .set nav h1 { font-size: 1.2rem; } .finder.nfind { height: 2rem; margin: 0; } .set nav button { padding-block: .12rem; } .ngroup { padding-top: .2rem; } .ngroup:last-of-type { margin-block: .2rem; } }
+.btn[aria-disabled=true] { opacity: .5; pointer-events: none; }
+.opt:has(> .btns) { flex-wrap: wrap; } .opt:has(> .btns) > div:first-child { flex: 1 1 24rem; }

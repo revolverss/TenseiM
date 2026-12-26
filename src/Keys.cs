@@ -20,7 +20,7 @@ namespace TenseiM
     {
         public class Row { public string Id = Guid.NewGuid().ToString("N"), Host = "", User = "", Word = ""; public bool Plain; public double At, Used; } // Word зашифрован и в памяти; Plain: сохранён на сайте без шифрования
         static readonly byte[] Salt = Encoding.UTF8.GetBytes("TenseiM.passwords.1");
-        readonly string file; public readonly List<Row> Rows = new List<Row>(); public readonly HashSet<string> Never = new HashSet<string>(); public bool Broken;
+        readonly string file; public readonly List<Row> Rows = new List<Row>(); public readonly HashSet<string> Never = new HashSet<string>(); public bool Broken, Busy;
         public PassBook(string dir) { file = Path.Combine(dir, "passwords.dat"); Read(); }
 
         static JavaScriptSerializer Js { get { return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }; } }
@@ -32,8 +32,11 @@ namespace TenseiM
             foreach (string f in new[] { file, file + ".bak" })
                 try
                 {
-                    if (!File.Exists(f)) continue;
-                    var d = Js.Deserialize<Dictionary<string, object>>(Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(f), Salt, DataProtectionScope.CurrentUser)));
+                    if (!File.Exists(f)) continue; byte[] raw = null;
+                    for (int i = 0; raw == null; i++)
+                        try { raw = File.ReadAllBytes(f); } // на миг занят антивирусом или копированием: ждём, а не берём старую копию
+                        catch (Exception ex) { if (!(ex is IOException || ex is UnauthorizedAccessException)) throw; if (i >= 15) { Busy = Broken = true; return; } System.Threading.Thread.Sleep(120); }
+                    var d = Js.Deserialize<Dictionary<string, object>>(Encoding.UTF8.GetString(ProtectedData.Unprotect(raw, Salt, DataProtectionScope.CurrentUser)));
                     foreach (var r in ((System.Collections.IEnumerable)d["rows"]).OfType<Dictionary<string, object>>())
                         Rows.Add(new Row { Id = (string)r["i"], Host = (string)r["h"], User = (string)r["u"], Word = (string)r["p"], Plain = r.ContainsKey("n"), At = Convert.ToDouble(r["a"]), Used = Convert.ToDouble(r["l"]) });
                     foreach (object n in (System.Collections.IEnumerable)d["never"]) Never.Add(n + "");
@@ -42,15 +45,21 @@ namespace TenseiM
                 catch { Broken = true; Rows.Clear(); Never.Clear(); }
         }
 
+        public static string BusyText { get { return "файл с паролями занят другой программой. Перезапусти TenseiM"; } }
         // clean: прежнюю копию тоже убираем, иначе удалённый пароль остался бы в ней
         public void Save(bool clean)
         {
+            if (Busy) throw new Exception(BusyText); // сами пароли целы, поверх них не пишем
             byte[] raw = Encoding.UTF8.GetBytes(Js.Serialize(new { rows = Rows.Select(r => { var d = new Dictionary<string, object> { { "i", r.Id }, { "h", r.Host }, { "u", r.User }, { "p", r.Word }, { "a", r.At }, { "l", r.Used } }; if (r.Plain) d["n"] = 1; return d; }).ToArray(), never = Never.ToArray() }));
             byte[] b = ProtectedData.Protect(raw, Salt, DataProtectionScope.CurrentUser); string tmp = file + ".tmp";
-            using (var s = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None)) { s.Write(b, 0, b.Length); s.Flush(true); }
-            if (Broken) { foreach (string f in new[] { file, file + ".bak" }) if (File.Exists(f)) File.Move(f, f + ".bad-" + DateTime.Now.ToString("yyyyMMdd-HHmmss")); Broken = false; } // непрочитанный файл откладываем, а не затираем
-            if (File.Exists(file)) File.Replace(tmp, file, file + ".bak"); else File.Move(tmp, file);
+            for (int i = 0; ; i++) try { Put(b, tmp); break; } catch (IOException) { if (i >= 8) throw; System.Threading.Thread.Sleep(120); } // на миг занят антивирусом
             if (clean) File.Delete(file + ".bak");
+        }
+        void Put(byte[] b, string tmp)
+        {
+            using (var s = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None)) { s.Write(b, 0, b.Length); s.Flush(true); }
+            if (Broken) { foreach (string f in new[] { file, file + ".bak" }) if (File.Exists(f)) File.Move(f, f + ".bad-" + Boots.Stamp); Broken = false; } // непрочитанный файл откладываем, а не затираем
+            if (File.Exists(file)) File.Replace(tmp, file, file + ".bak"); else File.Move(tmp, file);
         }
 
         public static string Site(string host) { host = (host ?? "").ToLowerInvariant(); return host.StartsWith("www.") ? host.Substring(4) : host; }
@@ -252,7 +261,7 @@ document.addEventListener('click',e=>{if(!e.isTrusted)return;const b=e.composedP
 
         int PwCount(Tab t) { if (vault == null || t == null || t.Internal || !t.Url.StartsWith("http")) return 0; return vault.For(PassBook.Site(FullHost(t.Url)), t.Url.StartsWith("https:")).Count; }
         static string Nice(string host) { try { return new System.Globalization.IdnMapping().GetUnicode(host); } catch { return host; } }
-        void PwList() { Post(new { t = "pw", broken = vault.Broken, never = vault.Never.OrderBy(x => x).ToArray(), list = vault.Rows.OrderBy(r => r.Host).ThenBy(r => r.User).Select(r => new { id = r.Id, h = r.Host, s = Nice(r.Host), u = r.User, at = r.At, n = r.Plain }).ToArray() }); Dirty(); }
+        void PwList() { Post(new { t = "pw", broken = vault.Broken, busy = vault.Busy, never = vault.Never.OrderBy(x => x).ToArray(), list = vault.Rows.OrderBy(r => r.Host).ThenBy(r => r.User).Select(r => new { id = r.Id, h = r.Host, s = Nice(r.Host), u = r.User, at = r.At, n = r.Plain }).ToArray() }); Dirty(); }
 
         async void PwCommand(string cmd, Dictionary<string, object> m, Tab t)
         {
@@ -260,6 +269,7 @@ document.addEventListener('click',e=>{if(!e.isTrusted)return;const b=e.composedP
             {
                 PassBook.Row r = m.ContainsKey("row") ? vault.Rows.FirstOrDefault(x => x.Id == Str(m, "row", "")) : null; if (m.ContainsKey("row") && r == null) { PwList(); return; }
                 string act = Str(m, "act", "");
+                if (vault.Busy && cmd != "pwList") throw new Exception(PassBook.BusyText);
                 if (cmd == "pwList") PwList();
                 else if (cmd == "pwAns")
                 {
@@ -271,12 +281,12 @@ document.addEventListener('click',e=>{if(!e.isTrusted)return;const b=e.composedP
                 else if (cmd == "pwFill")
                 {
                     if (t == null || t.Core == null || PassBook.Site(FullHost(t.Core.Source)) != r.Host || !r.Plain && !t.Core.Source.StartsWith("https:")) return;
-                    int n = await PwInto(t.Core, await PwWorld(t.Core), new Uri(t.Core.Source).GetLeftPart(UriPartial.Authority), r, true); if (n == 0) Toast("На этой странице нет полей для входа"); else if (n < 0) Toast("Этот пароль не открыть: его сохранили под другой учётной записью Windows");
+                    int n = await PwInto(t.Core, await PwWorld(t.Core), new Uri(t.Core.Source).GetLeftPart(UriPartial.Authority), r, true); if (n == 0) Toast("На этой странице нет полей для входа"); else if (n < 0) Toast("Этот пароль не открыть: его сохранили в другой Windows. Войди на сайт заново, и я его запомню");
                 }
                 else if (cmd == "pwShow")
                 {
                     if (!await Human.Ok(Handle, act == "copy" ? "Скопировать пароль" : "Показать пароль", false)) return;
-                    string p = PassBook.Safely(r); if (p == null) { Toast("Этот пароль не открыть: его сохранили под другой учётной записью Windows"); return; }
+                    string p = PassBook.Safely(r); if (p == null) { Toast("Этот пароль не открыть: его сохранили в другой Windows. Войди на сайт заново, и я его запомню"); return; }
                     if (act == "copy") { CopyOnce(p); Toast("Пароль скопирован. Через минуту он сам сотрётся из буфера"); } else Post(new { t = "pwOne", id = r.Id, pass = p, edit = act == "edit" });
                 }
                 else if (cmd == "pwSave")
@@ -285,7 +295,9 @@ document.addEventListener('click',e=>{if(!e.isTrusted)return;const b=e.composedP
                     if (!Uri.TryCreate(site.Contains("://") ? site : "https://" + site, UriKind.Absolute, out u) || !Regex.IsMatch(u.Scheme, "^https?$") || u.Host == "" || !u.IdnHost.Contains(".") && u.IdnHost != "localhost") { Post(new { t = "pwNo", text = "Проверь адрес сайта" }); return; }
                     if (pass == "") { Post(new { t = "pwNo", text = "Впиши пароль" }); return; }
                     site = PassBook.Site(u.IdnHost); if (vault.Rows.Any(x => x != r && x.Host == site && string.Equals(x.User, user, StringComparison.OrdinalIgnoreCase))) { Post(new { t = "pwNo", text = "Для этого сайта такой логин уже есть" }); return; }
-                    if (r == null) vault.Rows.Add(r = new PassBook.Row { Plain = u.Scheme == "http" }); r.Host = site; r.User = user; r.Word = PassBook.Hide(pass); r.At = Now(); vault.Save(true); Post(new { t = "pwDone" }); PwList();
+                    bool added = r == null; if (added) vault.Rows.Add(r = new PassBook.Row { Plain = u.Scheme == "http" }); r.Host = site; r.User = user; r.Word = PassBook.Hide(pass); r.At = Now();
+                    try { vault.Save(true); } catch { if (added) vault.Rows.Remove(r); throw; } // не записалось: иначе вторая попытка ответит «такой логин уже есть»
+                    Post(new { t = "pwDone" }); PwList();
                 }
                 else if (cmd == "pwDrop") { vault.Rows.Remove(r); vault.Save(true); PwList(); }
                 else if (cmd == "pwNever") { vault.Never.Remove(Str(m, "host", "")); vault.Save(false); PwList(); }

@@ -292,9 +292,9 @@ const focusLeft = () => Math.max(0, focus.end ? Math.ceil((focus.end - Date.now(
 function widText(e, d) {
   const t = e.querySelector('.wv'), k = e.wid; if (!t) return; if (k === 'clock') put(t, hm(d)); else if (k === 'date') put(t, dayName(d, { weekday: 'short', day: 'numeric', month: 'short' })); else if (k === 'tabs') put(t, String(T.list.length)); else if (k === 'text') put(t, e.say || 'Надпись'); else if (k === 'focus') { const s = focusLeft(); put(t, two(s / 60 | 0) + ':' + two(s % 60)); e.classList.toggle('run', !!focus.end); } else if (!t.textContent) put(t, '…');
 }
-function widRun() { // раз в секунду и только на глазах; датчик нагрузки реже
-  clearTimeout(widTm); widTm = 0; const l = widEls(); if (!l.length || !focused) return; const d = new Date(); l.forEach(([, e]) => widText(e, d)); if (l.some(([, e]) => e.wid === 'load') && widN++ % 4 === 0) send('perf');
-  if (l.some(([, e]) => !['text', 'tabs', 'rank'].includes(e.wid))) widTm = setTimeout(widRun, 1003 - d.getMilliseconds());
+function widRun() { // раз в секунду, а без внимания к окну раз в минуту; датчик нагрузки реже
+  clearTimeout(widTm); widTm = 0; const l = widEls(); if (!l.length || document.hidden) return; const d = new Date(); l.forEach(([, e]) => widText(e, d)); if (focused && l.some(([, e]) => e.wid === 'load') && widN++ % 4 === 0) send('perf');
+  if (l.some(([, e]) => !['text', 'tabs', 'rank'].includes(e.wid))) widTm = setTimeout(widRun, focused || focus.end ? 1003 - d.getMilliseconds() : nextTick(d));
 }
 { const was = ON.perf; ON.perf = m => { was(m); for (const [, e] of widEls()) if (e.wid === 'load') put(e.querySelector('.wv'), Math.round(m.cpu) + '% · ' + gb(m.mem)); }; }
 { const was = drawTabs; drawTabs = () => { was(); for (const [, e] of widEls()) if (e.wid === 'tabs') widText(e); }; } // eslint-disable-line no-func-assign

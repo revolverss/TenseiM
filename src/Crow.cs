@@ -103,14 +103,17 @@ namespace TenseiM
 
     partial class Shell
     {
-        object crow; bool crowOff; // object, чтобы класс не загружался, пока не понадобится
+        object crow; bool crowOff; int crowFalls, crowWait; // object, чтобы класс не загружался, пока не понадобится
+        void CrowFell() { crow = null; crowOff = ++crowFalls > 5; crowWait = 6; } // служба Windows могла не успеть: пробуем через минуту, но не бесконечно
         void CrowTick()
         {
             bool want = Bool(settings, "crow", true) && !crowOff && uiReady;
+            if (crowWait > 0 && crow == null) { crowWait--; return; }
             try { if (want && crow == null) CrowStart(); else if (!want && crow != null) { CrowStop(); Post(new { t = "crow", on = false }); } }
-            catch { crow = null; crowOff = true; }
+            catch { CrowFell(); }
         }
-        [MethodImpl(MethodImplOptions.NoInlining)] async void CrowStart() { var c = new Crow(this, Post); crow = c; try { await c.Start(); } catch { crow = null; crowOff = true; } }
+        [MethodImpl(MethodImplOptions.NoInlining)] async void CrowStart() { object c = new Crow(this, Post); crow = c; try { await ((Crow)c).Start(); } catch { CrowHush(c); if (crow == c) CrowFell(); } } // c хранится как object: поле с типом Crow заставило бы загрузить класс при запуске
+        [MethodImpl(MethodImplOptions.NoInlining)] static void CrowHush(object c) { ((Crow)c).Stop(); }
         [MethodImpl(MethodImplOptions.NoInlining)] void CrowStop() { ((Crow)crow).Stop(); crow = null; }
         [MethodImpl(MethodImplOptions.NoInlining)] void CrowDo(string act) { if (act == "say") ((Crow)crow).Say(true); else ((Crow)crow).Do(act); }
         void CrowCommand(string act) { if (crow == null) { CrowTick(); return; } try { CrowDo(act); } catch { } }

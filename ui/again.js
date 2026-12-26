@@ -40,7 +40,7 @@ function ringSet() {
   });
   const o = ringList[((ringNo % n) + n) % n]; if (!o) return; ringEl.name.textContent = o.t || host(o.u); ringEl.say.textContent = host(o.u) + ' · ' + ringAgo(o.d); ringEl.go.onclick = () => ringBack(o);
 }
-const ringAgo = d => { const m = Math.round((Date.now() - d) / 6e4); return m < 1 ? 'только что' : m < 60 ? plural(m, 'минуту', 'минуты', 'минут') + ' назад' : fmt(new Date(d), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); };
+const ringAgo = d => { const m = Math.round((Date.now() - d) / 6e4); return m < 1 ? 'только что' : m < 60 ? plural(m, 'минуту', 'минуты', 'минут') + ' назад' : fmt(new Date(d), withYear(new Date(d), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })); };
 function ringBack(o) {
   const e = [...ringEl.halo.children].find(x => x.o === o); if (!e || S.anim !== 'full') return ringOpen(o);
   e.animate([{ filter: 'none' }, { filter: 'brightness(2.4)', transform: e.style.transform + ' scale(1.25)', opacity: 0 }], { duration: 260 / (S.speed / 100), easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' }).onfinish = () => ringOpen(o);

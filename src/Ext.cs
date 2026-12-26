@@ -147,7 +147,7 @@ namespace TenseiM
                         if (e == null || x.At != at) { e = await p.AddBrowserExtensionAsync(at); if (e.Id != x.Id) { await e.RemoveAsync(); throw new Exception("не тот код"); } x.At = at; dirty = true; }
                         if (e.IsEnabled != Awake(x)) await e.EnableAsync(Awake(x));
                     }
-                    catch (Exception ex) { Toast("Расширение «" + x.Name + "» не запустилось: " + ex.Message); }
+                    catch (Exception ex) { Fault("Расширение: " + ex.Message); Toast("«" + x.Name + "» не запустилось. Нажми «Проверить обновления» в «Настройки» → «Расширения», а если не поможет, удали его и поставь снова"); }
                 }
                 if (dirty) SaveExt();
             }
@@ -179,7 +179,7 @@ namespace TenseiM
                 extNew = await ExtFetch(id, p => { try { BeginInvoke((Action)(() => { if (extBusy) { extSay = "Скачиваю из магазина Chrome… " + p + "%"; PostExt(); } })); } catch { } });
                 TakeIcon(extNew); ExtSay("");
             }
-            catch (Exception ex) { extNew = null; ExtSay("Не получилось: " + ex.Message); }
+            catch (Exception ex) { extNew = null; Fault("Расширение: " + ex.Message); ExtSay("Не получилось: " + ex.Message); }
         }
         void ExtNo()
         {
@@ -190,15 +190,18 @@ namespace TenseiM
         {
             if (extBusy || extNew == null || extNew.Id != id) return; Crx c = extNew; extBusy = true; extSay = "Устанавливаю…"; PostExt();
             try { await ExtPut(c); extNew = null; ExtSay(""); Toast("«" + c.Name + "» установлено. Обнови открытые страницы"); }
-            catch (Exception ex) { ExtNo(); ExtSay("Не установилось: " + ex.Message); }
+            catch (Exception ex) { ExtNo(); Fault("Расширение: " + ex.Message); ExtSay("Не установилось: " + ex.Message); }
         }
         async Task ExtPut(Crx c)
         {
             if (vpnSetup != null) await vpnSetup; // сначала свои расширения, они направляют сайты в VPN
             ExtItem was = exts.FirstOrDefault(x => x.Id == c.Id), n = new ExtItem { Id = c.Id, Folder = Path.GetFileName(c.Folder), At = c.Folder, Name = c.Name, Ver = c.Ver, About = c.About, Popup = c.Popup, Options = c.Options, Warn = c.Warn, All = c.AllSites, Sites = c.Sites, Can = c.Can, Net = c.Net, Side = c.Side, On = was == null || was.On };
-            var p = (await Keep()).Profile; var e = await p.AddBrowserExtensionAsync(c.Folder);
+            bool again = false; var p = (await Keep()).Profile; var e = await p.AddBrowserExtensionAsync(c.Folder);
             if (e.Id != c.Id) { await e.RemoveAsync(); throw new Exception("движок не признал расширение"); }
-            if (e.IsEnabled != Awake(n)) await e.EnableAsync(Awake(n));
+            try { if (e.IsEnabled != Awake(n)) await e.EnableAsync(Awake(n)); }
+            catch { again = was != null && Directory.Exists(Path.Combine(ExtDir, was.Folder)); if (!again) throw; }
+            if (again) { await p.AddBrowserExtensionAsync(Path.Combine(ExtDir, was.Folder)); throw new Exception("движок не принял новую версию, осталась прежняя"); }
+            if (was != null && !exts.Contains(was)) { await e.RemoveAsync(); Wipe(c.Folder); throw new Exception("расширение уже удалено"); } // удалили, пока ставилась новая версия
             if (was == null) exts.Add(n); else { exts[exts.IndexOf(was)] = n; Wipe(Path.Combine(ExtDir, was.Folder)); }
             SaveExt(); TakeIcon(c);
         }
@@ -236,8 +239,8 @@ namespace TenseiM
                 try
                 {
                     Crx c = await ExtFetch(x.Id, p => { });
-                    if (!Newer(c.Ver, x.Ver)) { Wipe(c.Folder); continue; }
-                    if (c.AllSites && !x.All || !x.All && c.Sites.Except(x.Sites).Any() || c.Can.Except(x.Can).Any()) { if (extNew == null) { extNew = c; TakeIcon(c); } else Wipe(c.Folder); continue; }
+                    if (!exts.Contains(x) || !Newer(c.Ver, x.Ver)) { Wipe(c.Folder); continue; }
+                    if (Wants(c, x)) { if (extNew == null) { extNew = c; TakeIcon(c); } else Wipe(c.Folder); continue; }
                     await ExtPut(c); done++;
                 }
                 catch (Exception ex) { bad.Add(x.Name + ": " + ex.Message); }

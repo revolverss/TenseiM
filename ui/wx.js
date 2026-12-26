@@ -6,10 +6,10 @@ const WX_SAY = [[[0], 'Ясно', 'sun'], [[1], 'Почти ясно', 'cloudsun
 const wxOf = (k, day = true) => { const x = WX_SAY.find(q => q[0].includes(k)) || WX_SAY[3]; return [x[1], day ? x[2] : { sun: 'night', cloudsun: 'cloudmoon' }[x[2]] || x[2]]; };
 const wxPlace = () => { const p = S.wx; return p && typeof p === 'object' && typeof p.n === 'string' && p.n && Number.isFinite(p.la) && Number.isFinite(p.lo) ? p : null; };
 const wxT = v => { const n = Math.round(S.wx?.f ? v * 9 / 5 + 32 : v) || 0; return (n < 0 ? '−' + -n : n) + '°'; };
-const wxEls = () => widEls().filter(([, e]) => e.wid === 'wx').map(([, e]) => e), wxFresh = () => wx.data && Date.now() - wx.at < 9e5;
+const wxEls = () => widEls().filter(([, e]) => e.wid === 'wx').map(([, e]) => e), wxFresh = () => wx.data && Math.abs(Date.now() - wx.at) < 9e5;
 let wx = { data: null, at: 0, bad: false }, wxSeq = 0, wxAsk = 0, wxDraw = null, wxFound = null;
 function wxGet(force) { // свежий ответ живёт 15 минут, неудачу повторяем не чаще раза в минуту
-  const p = wxPlace(); if (!p || !force && (wxFresh() || Date.now() - wxAsk < 6e4)) return; wxAsk = Date.now(); send('weather', { act: 'get', seq: ++wxSeq, la: p.la, lo: p.lo });
+  const p = wxPlace(); if (!p || !force && (wxFresh() || Math.abs(Date.now() - wxAsk) < 6e4)) return; wxAsk = Date.now(); send('weather', { act: 'get', seq: ++wxSeq, la: p.la, lo: p.lo });
 }
 ON.wx = m => {
   if (m.act === 'find') { wxFound?.(m); return; } if (m.seq !== wxSeq) return;

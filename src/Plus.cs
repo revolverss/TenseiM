@@ -55,7 +55,7 @@ namespace TenseiM
             c.NewWindowRequested += (s, a) => { a.Handled = true; };
             c.WebMessageReceived += OnUi;
             c.ContentLoading += (s, a) => { if (c.Source.StartsWith(UiHome)) uiLoaded = true; Program.Mark("uiContent"); };
-            c.NavigationCompleted += (s, a) => { if (!a.IsSuccess && !uiAlive && v == ui) BeginInvoke((Action)(() => OpenUi())); };
+            c.NavigationCompleted += (s, a) => { if (!a.IsSuccess && !uiAlive && v == ui) MissUi(v); };
             c.ProcessFailed += (s, a) =>
             {
                 if (v != ui) return;
@@ -87,6 +87,9 @@ namespace TenseiM
 #endif
 
         // Интерфейс обязан ответить «готов». Если загрузка потерялась, открываем его снова, а затем пересоздаём.
+        // Окно не открылось: пробуем снова с передышкой, а если не выходит, дальше решает WatchUi
+        int uiMiss;
+        async void MissUi(WebView2 v) { if (uiMiss > 12) return; await Task.Delay(Math.Min(4, uiMiss++) * 400); if (!IsDisposed && !uiAlive && v == ui) OpenUi(); }
         async void WatchUi()
         {
             int run = ++uiRun;
@@ -99,7 +102,7 @@ namespace TenseiM
                 {
                     if (uiBuilds >= 4)
                     {
-                        MessageBox.Show(this, "Окно не загрузилось. Закрой TenseiM и открой снова, вкладки сохранились.", "TenseiM");
+                        MessageBox.Show(this, "Окно не загрузилось. Закрой TenseiM и открой снова, вкладки сохранились. Если повторится, перезагрузи компьютер, а потом поставь свежую версию поверх.", "TenseiM");
                         return;
                     }
                     WebView2 old = ui; ui = null; Controls.Remove(old); old.Dispose();
@@ -111,7 +114,7 @@ namespace TenseiM
 
         void UiAnswered()
         {
-            uiAlive = true;
+            uiAlive = true; uiBuilds = uiMiss = 0;
             if (hello != null) { ui.CoreWebView2.RemoveScriptToExecuteOnDocumentCreated(hello); hello = null; }
         }
 
@@ -431,7 +434,7 @@ namespace TenseiM
             {
                 var old = Read<Dictionary<string, object>>("news.json");
                 if (old != null) Post(new { t = "news", list = old["list"], at = Num(old, "at", 0) });
-                if (!force && old != null && Now() - Num(old, "at", 0) < 3 * 3600e3) return;
+                if (!force && old != null && Math.Abs(Now() - Num(old, "at", 0)) < 3 * 3600e3) return;
                 string pics = Path.Combine(dir, "wall", "news");
                 List<Dictionary<string, object>> list = await Task.Run(() => News.Load(pics));
                 if (list.Count == 0) { Post(new { t = "news", list = old == null ? new object[0] : old["list"], at = old == null ? 0 : Num(old, "at", 0), fail = true }); return; }
@@ -578,7 +581,7 @@ namespace TenseiM
 
         static byte[] Get(string url, int max)
         {
-            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            Web.Tls();
             HttpWebRequest q = (HttpWebRequest)WebRequest.Create(url); q.UserAgent = "TenseiM"; q.Timeout = 12000; q.ReadWriteTimeout = 12000; q.AutomaticDecompression = DecompressionMethods.GZip; // без Deflate: погода присылает его с заголовком, а Windows такой не читает
             using (WebResponse r = q.GetResponse()) using (Stream s = r.GetResponseStream()) using (MemoryStream m = new MemoryStream())
             {
@@ -673,7 +676,7 @@ namespace TenseiM
         }
         static byte[] Pull(string url, CookieContainer jar, int max)
         {
-            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            Web.Tls();
             HttpWebRequest q = (HttpWebRequest)WebRequest.Create(url); q.CookieContainer = jar; q.Referer = "https://www.tiktok.com/"; q.Timeout = 20000; q.ReadWriteTimeout = 20000; q.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
             q.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
             using (WebResponse r = q.GetResponse()) using (Stream s = r.GetResponseStream()) using (MemoryStream m = new MemoryStream()) { byte[] b = new byte[65536]; int n; while ((n = s.Read(b, 0, b.Length)) > 0) { m.Write(b, 0, n); if (m.Length > max) throw new Exception("слишком большой ответ"); } return m.ToArray(); }
