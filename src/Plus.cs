@@ -579,7 +579,7 @@ namespace TenseiM
         static byte[] Get(string url, int max)
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            HttpWebRequest q = (HttpWebRequest)WebRequest.Create(url); q.UserAgent = "TenseiM"; q.Timeout = 12000; q.ReadWriteTimeout = 12000; q.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
+            HttpWebRequest q = (HttpWebRequest)WebRequest.Create(url); q.UserAgent = "TenseiM"; q.Timeout = 12000; q.ReadWriteTimeout = 12000; q.AutomaticDecompression = DecompressionMethods.GZip; // без Deflate: погода присылает его с заголовком, а Windows такой не читает
             using (WebResponse r = q.GetResponse()) using (Stream s = r.GetResponseStream()) using (MemoryStream m = new MemoryStream())
             {
                 byte[] b = new byte[32768]; int n;
@@ -588,6 +588,19 @@ namespace TenseiM
             }
         }
         static object Json(string url) { return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.DeserializeObject(Encoding.UTF8.GetString(Get(url, 6 << 20))); }
+
+        public static object[] Cities(string url)
+        {
+            return L(At(Json(url), "results")).Select(x => (object)new { n = S(x, "name"), a = string.Join(", ", new[] { S(x, "admin1"), S(x, "country") }.Where(q => q != "" && q != S(x, "name")).Distinct()), la = N(x, "latitude"), lo = N(x, "longitude") }).ToArray();
+        }
+        // Из большого ответа берём только нужное окошку
+        public static object Weather(string url)
+        {
+            object j = Json(url), c = At(j, "current"); if (D(c) == null || At(c, "temperature_2m") == null) throw new Exception("нет погоды");
+            Func<object, string, object[]> col = (o, k) => L(At(o, k)).ToArray(); object h = At(j, "hourly"), d = At(j, "daily");
+            return new { at = S(c, "time"), t = N(c, "temperature_2m"), f = N(c, "apparent_temperature"), k = N(c, "weather_code"), day = N(c, "is_day") > 0, w = N(c, "wind_speed_10m"), h = N(c, "relative_humidity_2m"),
+                hours = new { at = col(h, "time"), t = col(h, "temperature_2m"), k = col(h, "weather_code"), day = col(h, "is_day") }, days = new { at = col(d, "time"), k = col(d, "weather_code"), hi = col(d, "temperature_2m_max"), lo = col(d, "temperature_2m_min") } };
+        }
 
         static Dictionary<string, object> Item(string kind, string title, string url, string pic, string src)
         { return new Dictionary<string, object> { { "k", kind }, { "t", title }, { "u", url }, { "pic", pic }, { "s", src }, { "p", 0.0 }, { "o", 0.0 }, { "off", 0.0 }, { "c", "" }, { "img", "" } }; }

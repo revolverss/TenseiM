@@ -9,8 +9,10 @@ onmessage = ({ data }) => {
   }
   if ('run' in data && data.run !== run) { run = data.run; cancelAnimationFrame(raf); clearTimeout(nap); if (run) { last = due = performance.now(); raf = requestAnimationFrame(step); } }
 };
+// Общий такт с другим потоком: снег и фон меняются в одном и том же кадре, а не по очереди
+const beat = (now, ms) => (Math.floor((performance.timeOrigin + now) / ms + .2) + 1) * ms - performance.timeOrigin;
 function step(now) {
-  if (!run) return; if (due - now > 3) { raf = requestAnimationFrame(step); return; } due = Math.max(due + (o.kind === 'snow' ? 33 : 16.6), now); nap = setTimeout(() => { raf = requestAnimationFrame(step); }, Math.max(0, due - now - 9));
+  if (!run) return; if (due - now > 3) { raf = requestAnimationFrame(step); return; } due = beat(now, o.kind === 'snow' ? 100 / 3 : 50 / 3); nap = setTimeout(() => { raf = requestAnimationFrame(step); }, Math.max(0, due - now - 9));
   const dt = Math.max(0, Math.min(.06, (now - last) / 1000)); last = now; t += dt; g.clearRect(0, 0, W, H); if (o.kind === 'snow') snow(dt * o.speed); else boom(dt);
 }
 function snow(dt) {

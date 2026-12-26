@@ -55,39 +55,40 @@ function sendLayout(extra = 0) { // extra: на сколько панель ши
   if (k !== lastLayout) { lastLayout = k; send('layout', o); }
 }
 addEventListener('resize', () => { if (!booted) return; closePop(); shotFit(); dockPlace(); mark(); sendLayout(); fitWid(); splitDraw(); fx(); });
-let pop = null, popKey = '';
+let pop = null, popKey = '', downX = 0, downY = 0; // где нажали последний раз: оттуда окошко и разворачивается
 let byKey = false, fullOn = false; addEventListener('keydown', () => { byKey = true; }, true); addEventListener('pointerdown', () => { byKey = false; }, true); // чем человек пользовался последним
-const popStops = () => [...pop.querySelectorAll('button,input,select,textarea')].filter(e => !e.disabled && e.tabIndex >= 0 && e.offsetWidth);
+const popStops = (box = pop) => [...box.querySelectorAll('button,input,select,textarea')].filter(e => !e.disabled && e.tabIndex >= 0 && e.offsetWidth);
 // Стрелки ходят по окошку, Tab не выпускает из него
 function popKeys(e) {
-  const l = popStops(), at = l.indexOf(document.activeElement); if (!l.length || e.defaultPrevented) return; const typing = e.target.matches('input,select,textarea,[role=slider]');
+  if (e.key === 'ArrowRight' && e.target.kids) { e.preventDefault(); subOpen(e.target, true); return; } if (side2 && e.currentTarget === side2.el && (e.key === 'ArrowLeft' || e.key === 'Escape')) { e.preventDefault(); e.stopPropagation(); subShut(true); return; }
+  const l = popStops(e.currentTarget), at = l.indexOf(document.activeElement); if (!l.length || e.defaultPrevented) return; const typing = e.target.matches('input,select,textarea,[role=slider]');
   if (e.key === 'Tab') { if (e.shiftKey ? at <= 0 : at === l.length - 1) { e.preventDefault(); l[e.shiftKey ? l.length - 1 : 0].focus(); } return; }
   const step = { ArrowDown: 1, ArrowUp: -1 }[e.key], edge = { Home: 0, End: l.length - 1 }[e.key]; if (typing || step === undefined && edge === undefined) return;
   e.preventDefault(); l[edge ?? (at < 0 ? step > 0 ? 0 : l.length - 1 : (at + step + l.length) % l.length)].focus();
 }
 function popGone(e) { // окошко гаснет, а не обрывается; пока оно видно, место под ним не отдаём сайту
   if (S.anim === 'off' || ['ext', 'sug'].includes(popKey)) return e.remove();
-  e.classList.add('bye'); setTimeout(() => { if (e.isConnected) { e.remove(); sendLayout(); } }, 120);
+  e.classList.add('bye'); setTimeout(() => { if (e.isConnected) { e.remove(); sendLayout(); } }, e.id ? 190 : 120);
 }
-function closePop() { if (!pop) return; if (popKey === 'ext') extGone(); popGone(pop); pop = null; popKey = ''; clearInterval(perfT); document.querySelectorAll('.ib.on').forEach(e => e.classList.remove('on')); sendLayout(); }
+function closePop() { if (!pop) return; subShut(); if (popKey === 'ext') extGone(); popGone(pop); pop = null; popKey = ''; clearInterval(perfT); document.querySelectorAll('.ib.on').forEach(e => e.classList.remove('on')); sendLayout(); }
 function openPop(key, at, width, kids, cls = '') {
-  const same = popKey === key; closePop();
+  const same = popKey === key, still = key === 'sug' && !!document.querySelector('.float.sug'); closePop();
   if (same) return null;
   document.querySelectorAll('.float.bye').forEach(e => e.remove());
   kids.forEach((k, i) => k.style.setProperty('--i', i));
-  pop = h('div', { class: 'float gb ' + cls }, kids); popKey = key;
+  pop = h('div', { class: 'float gb ' + cls + (key === 'sug' ? ' sug' : '') + (still ? ' still' : '') }, kids); popKey = key;
   if (width) pop.style.width = width + 'px';
   document.body.append(pop);
   const w = pop.offsetWidth, hh = pop.offsetHeight;
   pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, at.x))) + 'px';
   pop.style.top = Math.round(Math.max(8, Math.min(innerHeight - hh - 8, at.y))) + 'px';
-  pop.back = byKey ? document.activeElement : null; decorate(pop); sendLayout();
+  pop.back = byKey ? document.activeElement : null; decorate(pop); if (!still && key !== 'ext') unfold(pop, byKey ? at.x : downX, byKey ? at.y : downY); sendLayout();
   if (key !== 'sug' && key !== 'pal') { pop.tabIndex = -1; pop.addEventListener('keydown', popKeys); (byKey && popStops()[0] || pop).focus({ preventScroll: true }); }
   return pop;
 }
 const popW = () => Math.min(innerWidth - 16, Math.round(320 * S.scale / 100)); // окно растёт вместе с размером интерфейса
 const under = (btn, w) => { let r = btn.getBoundingClientRect(); if (!r.width) r = bMenu.getBoundingClientRect(); /* в узком окне кнопка спрятана в меню */ return { x: r.right - w, y: r.bottom + 6 }; };
-addEventListener('pointerdown', e => { if (pop && !pop.contains(e.target) && !e.target.closest('[data-pop],#omni,.search')) closePop(); }, true);
+addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; if (pop && !inPop(e.target) && !e.target.closest('[data-pop],#omni,.search')) closePop(); }, true);
 addEventListener('blur', () => { if (popKey !== 'ext' && !whoAsk) closePop(); }); // щелчок внутри окошка расширения его не закрывает
 // Окно получает фокус программно: не подсвечивать первую кнопку, пока человек сам не нажал Tab
 let tabKey = 0;
@@ -104,11 +105,11 @@ const item = (ic, text, fn, hint) => h('button', { class: 'mi g', type: 'button'
 const sep = () => h('div', { class: 'sep' });
 let toastT;
 function toast(text, act, fn) {
-  $('toast')?.remove();
-  const t = h('div', { id: 'toast', class: 'float', role: 'status' }, h('div', {}, text), act ? h('button', { type: 'button', class: 'btn', onclick: () => { t.remove(); sendLayout(); fn(); } }, act) : null);
+  document.querySelectorAll('#toast').forEach(e => e.remove());
+  const t = h('div', { id: 'toast', class: 'float', role: 'status' }, h('div', {}, text), act ? h('button', { type: 'button', class: 'btn', onclick: () => { popGone(t); fn(); } }, act) : null);
   document.body.append(t); decorate(t);
   t.style.left = Math.round((innerWidth - t.offsetWidth) / 2) + 'px'; t.style.top = Math.round(innerHeight - t.offsetHeight - 28) + 'px';
-  sendLayout(); clearTimeout(toastT); toastT = setTimeout(() => { t.remove(); sendLayout(); }, act ? 7000 : Math.max(2600, text.length * 75));
+  sendLayout(); clearTimeout(toastT); if (moving()) t.animate([{ transform: 'translateY(2.2rem) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: moveMs(340), easing: EASE }); toastT = setTimeout(() => popGone(t), act ? 7000 : Math.max(2600, text.length * 75));
 }
 
 // ---------- верхняя панель ----------
@@ -123,7 +124,7 @@ $('tools').append(bMode, bDl, bPerf, bMenu);
 const wb = (n, t, a) => h('button', { type: 'button', class: 'g', title: t, 'aria-label': t, onclick: () => send('win', { act: a }) }, icon(n));
 const bMax = wb('max', 'Развернуть', 'max');
 $('wins').append(wb('min', 'Свернуть', 'min'), bMax, wb('wx', 'Закрыть', 'close'));
-$('star').append(icon('star')); $('star').onclick = star;
+$('star').append(icon('star')); $('star').onclick = () => { star(); popStar(); };
 $('grip').onpointerdown = () => send('win', { act: 'top' });
 // За пустое место панели окно перетаскивается, двойной щелчок разворачивает, правая кнопка открывает системное меню
 const hold = e => !e.target.closest('button,input,a,#omni,.tab,.ib,#hud,#sites') && (e.target.closest('#bar') || document.body.classList.contains('ptop') && e.target.closest('#side'));

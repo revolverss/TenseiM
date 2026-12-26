@@ -294,7 +294,7 @@ function widText(e, d) {
 }
 function widRun() { // раз в секунду и только на глазах; датчик нагрузки реже
   clearTimeout(widTm); widTm = 0; const l = widEls(); if (!l.length || !focused) return; const d = new Date(); l.forEach(([, e]) => widText(e, d)); if (l.some(([, e]) => e.wid === 'load') && widN++ % 4 === 0) send('perf');
-  if (l.some(([, e]) => e.wid !== 'text' && e.wid !== 'tabs')) widTm = setTimeout(widRun, 1003 - d.getMilliseconds());
+  if (l.some(([, e]) => !['text', 'tabs', 'rank'].includes(e.wid))) widTm = setTimeout(widRun, 1003 - d.getMilliseconds());
 }
 { const was = ON.perf; ON.perf = m => { was(m); for (const [, e] of widEls()) if (e.wid === 'load') put(e.querySelector('.wv'), Math.round(m.cpu) + '% · ' + gb(m.mem)); }; }
 { const was = drawTabs; drawTabs = () => { was(); for (const [, e] of widEls()) if (e.wid === 'tabs') widText(e); }; } // eslint-disable-line no-func-assign

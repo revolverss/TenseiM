@@ -1,6 +1,6 @@
 /* Новый год: гирлянда, снег, шапки, отсчёт и салют */
 #garland { position: fixed; top: 0; left: 0; right: 0; height: 26px; z-index: 1; pointer-events: none; overflow: hidden; contain: strict; }
-#garland i { position: absolute; inset: 0; background: repeat-x 0 0; } #garland .lit { opacity: .12; transition: opacity .5s; }
+#garland i { position: absolute; inset: 0; background: repeat-x 0 0; } #garland .lit { opacity: .12; transition: opacity .5s steps(8); } /* плавная смена будила бы видеокарту на каждом кадре */
 #garland[data-n=all] .lit, #garland[data-n="0"] .lit:nth-child(2), #garland[data-n="1"] .lit:nth-child(3), #garland[data-n="2"] .lit:nth-child(4) { opacity: 1; }
 .ysnow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .game .hero > .ysnow { margin-block: 0; }
 .yboom { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; background: linear-gradient(rgba(4,8,22,.78), rgba(4,8,22,.45)); animation: ynight .7s ease both; } @keyframes ynight { from { opacity: 0; } }

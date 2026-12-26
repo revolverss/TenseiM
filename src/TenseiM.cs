@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("3.3.1.0")]
+[assembly: AssemblyVersion("3.4.0.0")]
 
 namespace TenseiM
 {
@@ -1109,6 +1109,10 @@ namespace TenseiM
                     case "newTab": NewTab(Str(m, "url", ""), Bool(m, "private", Str(m, "url", "") != "" && active != null && active.Private), !Bool(m, "back", false)); break;
                     case "close": CloseTab(t); break;
                     case "closeOthers": foreach (Tab x in tabs.ToArray()) if (x != t && !x.Pinned) CloseTab(x); Activate(t); break;
+                    case "closeMany": CloseMany(m, t); break;
+                    case "newNear": Tab near = NewTab("", false, false, t); if (!t.Pinned) near.Group = t.Group; Activate(near); break;
+                    case "refresh": if (t.Internal) break; if (t.Core != null && t.Ready && !t.Asleep) t.Core.Reload(); else Activate(t); break;
+                    case "weather": WeatherCommand(m); break;
                     case "activate": Activate(t); break;
                     case "move":
                         tabs.Remove(t);

@@ -17,7 +17,7 @@ const updText = () => ({ check: 'Проверяю…', latest: `У тебя са
 const updBtn = () => upd.state === 'found' ? btn('Обновить', () => send('updGo')) : upd.state === 'ready' ? btn('Перезапустить', () => send('updRestart')) : ['check', 'load'].includes(upd.state) ? null : btn('Проверить обновления', () => send('updCheck'));
 function newsToast() {
   $('news')?.remove(); const e = h('div', { id: 'news', class: 'float', role: 'status' }, h('div', {}, h('b', {}, 'Вышла версия ' + upd.ver), h('div', { class: 'sub' }, 'Закладки и настройки останутся.')), btn('Обновить', () => { end(); tab = 'about'; shown = ''; send('open', { page: 'settings' }); send('updGo'); }), h('button', { type: 'button', class: 'ib', title: 'Не сейчас', 'aria-label': 'Не сейчас', onclick: () => end() }, icon('x')));
-  const end = () => { e.remove(); sendLayout(); }; document.body.append(e); decorate(e); e.style.left = innerWidth - e.offsetWidth - 24 + 'px'; e.style.top = innerHeight - e.offsetHeight - 24 + 'px'; sendLayout(); setTimeout(() => e.isConnected && end(), 15000);
+  const end = () => popGone(e); document.body.append(e); decorate(e); e.style.left = innerWidth - e.offsetWidth - 24 + 'px'; e.style.top = innerHeight - e.offsetHeight - 24 + 'px'; sendLayout(); setTimeout(() => e.isConnected && end(), 15000);
 }
 const brand = n => h('img', { src: `brand/${n}.svg${location.search}`, alt: '', draggable: false }), go = url => () => send('newTab', { url });
 const product = (pic, name, what, url) => h('div', { class: 'opt prod' }, h('div', {}, brand(pic), h('div', {}, name, h('div', { class: 'sub' }, what))), url ? btn('Открыть', go(url)) : h('span', { class: 'sub' }, 'Этот браузер'));

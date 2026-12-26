@@ -1,0 +1,51 @@
+/* Движение, большие меню и подменю */
+:root { interpolate-size: allow-keywords; }
+/* у всего, что нажимается, мягкая смена цвета. Правило самое слабое: у кого движение уже своё, у того остаётся своё */
+:where(button, summary, .row, .hrow, .field, .chip, .mi, .who-row, .theme, .tile, .film, .ncard, .rcard, .fgo) { transition: color .18s, background-color .18s, border-color .18s, opacity .18s, box-shadow .2s, scale calc(.22s / var(--t)) var(--out); }
+.ib { transition: opacity .15s, color .2s, scale calc(.22s / var(--t)) var(--out); } .btn { transition: background-size calc(.3s / var(--t)) var(--out), color .2s, scale calc(.22s / var(--t)) var(--out); }
+.ib:active, .btn:active, .mi:active { opacity: 1; } .ib:not(.wid1):active { scale: .86; } :is(.btn, .chip, .add):active { scale: .96; } :is(.tile, .theme, .film, .rcard):active { scale: .97; } .mi:active { scale: .985; } .seg button:active { scale: .95; }
+:is(body.calm, body.off) :active { scale: none !important; }
+#omni { transition: background .2s, border-color .2s, box-shadow .25s; } #omni:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); } .game #omni:focus-within { box-shadow: none; }
+.field { transition: border-color .2s, box-shadow .2s, background-color .2s; } .field:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); } .game .field:focus { box-shadow: none; }
+
+/* ---------- окошки ---------- */
+.float > :not(.glide, .fr) { animation: drop calc(.26s / var(--t)) var(--out) backwards; animation-delay: calc(min(var(--i, 0), 14) * 9ms / var(--t)); }
+@keyframes drop { from { opacity: 0; transform: translateY(-.45rem); } }
+.float:is(.still, .long) > * { animation: none !important; } /* в длинном меню едет только само окошко: двадцать строк по отдельности дёргают картинку */
+.float.bye { transform: scale(.985); transition: opacity .11s linear, transform .11s linear; }
+.float.rows { max-height: calc(100vh - 16px); overflow: hidden auto; scrollbar-width: none; box-shadow: none; }
+.mi:disabled { opacity: .38; pointer-events: none; } .mi.on { transition: background-color .12s; }
+.mhat { display: flex; align-items: center; gap: .7rem; padding: .35rem .7rem .5rem; margin-bottom: .3rem; border-bottom: 1px solid var(--line); } .mhat b { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mi .chev { flex: none; width: .42rem; height: .42rem; margin-right: .15rem; border: solid var(--ink2); border-width: 1.6px 1.6px 0 0; transform: rotate(45deg); transition: translate calc(.22s / var(--t)) var(--out), border-color .2s; } .mi.deep:is(:hover, .open) .chev { translate: .2rem 0; border-color: var(--accent); } .mi.deep.open { background: var(--fill2); }
+.mi .gdot { margin: 0 .18rem; } .mi .gdot:not(:empty) { margin: 0 -.12rem; }
+.sub2 { min-width: 15rem; } .sub2 > :not(.glide, .fr) { animation-name: dropx; } @keyframes dropx { from { opacity: 0; transform: translateX(-.5rem); } }
+body.calm .float > * { animation: none; }
+#toast.bye, #news.bye { transform: translateY(1rem); transition: opacity .18s linear, transform .18s cubic-bezier(.4,0,1,1); }
+
+/* ---------- выбранное переезжает ---------- */
+body:not(.game) :is(.seg button.on, .set nav button.on) { background: none; position: relative; isolation: isolate; } body:not(.game) :is(.seg button.on, .set nav button.on)::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--accent); clip-path: none; }
+.seg button { transition: color .2s, scale calc(.22s / var(--t)) var(--out); }
+/* ползунок двигает видеокарта */
+.sw::after { transition: transform calc(.3s / var(--t)) var(--out), width calc(.3s / var(--t)) var(--out); } .sw[aria-checked=true]::after { left: .2rem; transform: translateX(1.25rem); } .sw[aria-checked=true]:hover::after { left: .2rem; transform: translateX(.9rem); }
+input[type=range]::-webkit-slider-thumb { transition: scale .18s var(--out); } input[type=range]:hover::-webkit-slider-thumb { scale: 1.12; } input[type=range]:active::-webkit-slider-thumb { scale: 1.28; }
+
+/* ---------- раскрывающиеся разделы ---------- */
+details::details-content { height: 0; opacity: 0; overflow: clip; transition: height calc(.3s / var(--t)) var(--out), opacity .2s, content-visibility .3s allow-discrete; } details[open]::details-content { height: auto; opacity: 1; }
+.fine .more svg { transition: rotate calc(.45s / var(--t)) var(--out); } .fine .more[aria-expanded=true] svg { rotate: 90deg; }
+.fine > .grp { animation: finein calc(.32s / var(--t)) var(--out); } .fine > .grp.calm { animation: none; } @keyframes finein { from { transform: translateY(-.8rem); opacity: .2; } }
+.ncard, .bcard, .rcard, .dcard { transition: background .2s, translate calc(.28s / var(--t)) var(--out); } :is(.ncard, .rcard):hover { translate: 0 -2px; }
+.hrow .main, .row .main { transition: translate calc(.25s / var(--t)) var(--out); } .hrow:hover .main, .row:hover .main { translate: .2rem 0; }
+.blank svg { animation: blankin calc(.6s / var(--t)) var(--out); } @keyframes blankin { from { transform: scale(.7) rotate(-12deg); opacity: 0; } }
+:is(body.calm, body.off) :is(.fine > .grp, .blank svg) { animation: none; }
+
+/* ---------- погода и ранг в панели ---------- */
+.wxbox { padding: .5rem .8rem .8rem; } .wxbox > .field { width: 100%; margin-top: .6rem; } .wxnow { display: grid; grid-template-columns: auto 1fr; gap: 0 .9rem; align-items: center; } .wxnow svg { width: 3.4rem; height: 3.4rem; color: var(--ink); } .wxnow strong { display: block; margin: .1rem 0 .2rem; font: 600 2.5rem/1 var(--display); font-variant-numeric: tabular-nums; } .wxnow .sub { font-size: .8rem; }
+.wxhours, .wxdays { display: grid; gap: .15rem; margin-top: .8rem; padding-top: .7rem; border-top: 1px solid var(--line); } .wxhours { grid-template-columns: repeat(6, 1fr); text-align: center; } .wxhours span { display: grid; justify-items: center; gap: .25rem; font-size: .75rem; color: var(--ink2); } .wxhours b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; } .wxbox svg.s { width: 1.25rem; height: 1.25rem; }
+.wxdays div { display: grid; grid-template-columns: 1fr 1.6rem 2.6rem 5.5rem 2.6rem; align-items: center; gap: .4rem; height: 1.85rem; font-size: .84rem; font-variant-numeric: tabular-nums; } .wxdays small { color: var(--ink2); text-align: right; font-size: .84rem; } .wxdays i { display: block; height: 5px; border-radius: 5px; background: var(--fill2); position: relative; } .wxdays i::after { content: ""; position: absolute; left: var(--a); right: var(--b); top: 0; bottom: 0; border-radius: 5px; background: linear-gradient(90deg, #6fb6ff, #ffd36e); }
+.wxfoot { display: flex; align-items: center; gap: .5rem; margin-top: .8rem; } .wxfoot .sub { flex: 1; } .wxlist { margin: .5rem -.4rem 0; min-height: 2.1rem; }
+.ib.wid1 .seal { width: 1.6rem; height: 1.6rem; margin: -.3rem 0; } .ib.wid1 .seal svg { width: 100%; height: 100%; } .rankpop .rankme { padding: .8rem; margin: 0; border: 0; background: none; }
+
+/* ---------- рамка-картинка у открытой вкладки ---------- */
+body[data-ton=pic] #mark#mark { background: color-mix(in srgb, var(--ton) 14%, transparent); border-radius: .5rem; clip-path: none; } body[data-ton=pic] #mark#mark::before { display: none; }
+body[data-ton=pic] #mark#mark::after { content: ""; position: absolute; inset: 0; border: 14px solid transparent; border-image: var(--tpic) var(--tcut, 14) / 14px stretch; pointer-events: none; }
+.tpics { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.4rem, 1fr)); gap: .6rem; margin: .5rem 0 .9rem; } .tpics button { display: grid; gap: .35rem; justify-items: center; color: var(--ink2); font-size: .8rem; } .tpics i { display: block; width: 100%; height: 2.4rem; border-radius: .5rem; position: relative; background: var(--fill); transition: background-color .2s, translate calc(.28s / var(--t)) var(--out); } .tpics i::after { content: ""; position: absolute; inset: 0; border: 14px solid transparent; border-image: var(--p) var(--q, 14) / 14px stretch; } .tpics button:hover i { translate: 0 -2px; background: var(--fill2); } .tpics .on { color: var(--accent); } .tpics .on i { background: var(--fill2); box-shadow: 0 0 0 1.5px var(--accent); }

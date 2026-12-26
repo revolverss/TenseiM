@@ -104,22 +104,22 @@ function tabDrag(p, e, block) {
 }
 
 // ---------- вид открытой вкладки ----------
-const TAB_ON = { auto: 'Как в теме', fill: 'Заливка', grad: 'Градиент', line: 'Полоска', out: 'Обводка', glow: 'Сияние' };
+const TAB_ON = { auto: 'Как в теме', fill: 'Заливка', grad: 'Градиент', line: 'Полоска', out: 'Обводка', glow: 'Сияние', pic: 'Рамка-картинка' };
 function tabsLook() {
   const b = document.body, on = Object.hasOwn(TAB_ON, S.tabOn) && S.tabOn !== 'auto' ? S.tabOn : '', p = palette(), c = HEX6.test(S.tabOnCol) ? S.tabOnCol : p.accent; if (on) b.dataset.ton = on; else delete b.dataset.ton; b.dataset.dye = S.tabTint === 'line' ? 'line' : 'fill';
   tbPut(b, '--ton', on ? c : null); tbPut(b, '--ton2', on === 'grad' ? mix(c, p.c[1], .7) : null); tbPut(b, '--tonk', on === 'fill' ? onCol(c) : on === 'grad' ? onCol(mix(c, p.c[1], .35)) : null);
 }
 { const was = apply; apply = () => { was(); tabsLook(); }; } // eslint-disable-line no-func-assign
-LOOK.push('tabOn', 'tabOnCol', 'tabTint');
+LOOK.push('tabOn', 'tabPic', 'tabOnCol', 'tabTint');
 
 // ---------- раздел настроек ----------
 function tabsSect() {
   const g = grpAll(), sites = Object.entries(S.siteLooks).filter(([, l]) => Object.keys(lookClean(l)).length), spot = e => { const r = e.currentTarget.getBoundingClientRect(); return [r.left, r.bottom + 6]; };
   return [
-    sub('Открытая вкладка', 'side'), seg('tabOn', 'Как её выделять', '', TAB_ON, true), S.tabOn !== 'auto' ? opt('Цвет', S.tabOnCol ? '' : 'Сейчас взят из темы.', h('div', { class: 'cols' }, h('input', { type: 'color', value: S.tabOnCol || palette().accent, 'aria-label': 'Цвет', oninput: e => set('tabOnCol', e.target.value, true), onchange: () => redrawTab('tabs') }), S.tabOnCol ? btn('Из темы', () => { set('tabOnCol', ''); }) : null)) : null,
+    sub('Открытая вкладка', 'side'), seg('tabOn', 'Как её выделять', '', TAB_ON, true), S.tabOn === 'pic' ? picRow() : null, S.tabOn !== 'auto' ? opt('Цвет', S.tabOnCol ? '' : S.tabOn === 'pic' ? 'Сейчас у каждой рамки свой.' : 'Сейчас взят из темы.', h('div', { class: 'cols' }, h('input', { type: 'color', value: S.tabOnCol || palette().accent, 'aria-label': 'Цвет', oninput: e => set('tabOnCol', e.target.value, true), onchange: () => redrawTab('tabs') }), S.tabOnCol ? btn('Из темы', () => { set('tabOnCol', ''); }) : null)) : null,
     sub('Имена, значки и цвета', 'brush'), h('p', { class: 'sub' }, 'Нажми на вкладку, чтобы её поменять. То же самое есть в меню правой кнопки.'), h('div', { class: 'chips tnow' }, T.list.map(t => h('button', { type: 'button', class: 'chip', 'data-pop': 1, onclick: e => tabForm(t.id, ...spot(e)) }, tabIcon(t), h('span', {}, tabName(t))))), seg('tabTint', 'Свой цвет вкладки', '', { fill: 'Вся вкладка', line: 'Только полоска' }, true),
     sites.length ? opt('Для целых сайтов', 'Любая вкладка этих сайтов сразу выглядит так.', h('div', { class: 'chips' }, sites.map(([k, l]) => h('span', { class: 'chip', style: l.c ? '--tc:' + l.c : '' }, l.k ? marking(l.k, l.v, () => fav('https://' + k)) : fav('https://' + k), l.n || k, twiceIcon('x', 'Забыть', () => { const a = { ...S.siteLooks }; delete a[k]; set('siteLooks', a); }))))) : null,
-    sub('Группы', 'folder'), g.length ? h('div', { class: 'chips' }, g.map(x => h('button', { type: 'button', class: 'chip', 'data-pop': 1, onclick: e => grpForm(x.id, ...spot(e)) }, h('i', { class: 'gdot', style: '--gc:' + x.c }, x.e), grpName(x), h('small', {}, String(grpTabs(x.id).length))))) : h('p', { class: 'sub' }, 'Групп пока нет. Нажми на вкладку правой кнопкой и выбери «В группу».'),
+    sub('Группы', 'folder'), g.length ? h('div', { class: 'chips' }, g.map(x => h('button', { type: 'button', class: 'chip', 'data-pop': 1, onclick: e => grpForm(x.id, ...spot(e)) }, h('i', { class: 'gdot', style: '--gc:' + x.c }, x.e), grpName(x), h('small', {}, String(grpTabs(x.id).length))))) : h('p', { class: 'sub' }, 'Групп пока нет. Нажми на вкладку правой кнопкой и выбери «Добавить в группу».'),
     opt('Собрать по сайтам', 'Вкладки одного сайта встанут вместе, если их больше одной.', btn('Собрать', () => { grpBySite(); setTimeout(() => redrawTab('tabs'), 300); })), g.length ? opt('Убрать все группы', 'Сами вкладки останутся.', btn('Разгруппировать', () => { g.forEach(x => send('group', { act: 'drop', gid: x.id })); setTimeout(() => redrawTab('tabs'), 300); })) : null,
     sub('Место и форма', 'shape'), opt('Слева, справа или сверху', '', btn('К панелям', () => goTo('look'))), opt('Углы и срезы вкладок', '', btn('К формам', () => goTo('forms')))
   ];

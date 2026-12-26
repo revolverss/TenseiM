@@ -19,7 +19,7 @@ const TB_ACTS = {
   shot: ['shot', 'Снимок страницы', () => send('shot')], guide: ['book', 'Гайд поверх игры', () => guideGo()], sleep: ['moon', 'Освободить память', () => send('sleepAll')], gear: ['gear', 'Настройки', () => send('open', { page: 'settings' })]
 };
 const tbIco = v => !!v && (v.k === 'e' ? typeof v.v === 'string' && !!v.v && v.v.length <= 24 : v.k === 'p' ? TB_FILE.test(v.v) : v.k === 'i' && Object.hasOwn(ICONS, v.v));
-const TB_WID = { clock: ['clock', 'Часы'], date: ['clock', 'Дата'], focus: ['clock', 'Таймер'], load: ['gauge', 'Нагрузка'], tabs: ['side', 'Сколько вкладок'], text: ['type', 'Надпись'] }; // виджеты панели, рисует deco.js
+const TB_WID = { clock: ['clock', 'Часы'], date: ['clock', 'Дата'], focus: ['clock', 'Таймер'], load: ['gauge', 'Нагрузка'], tabs: ['side', 'Сколько вкладок'], text: ['type', 'Надпись'], wx: ['cloudsun', 'Погода'], rank: ['spark', 'Ранг'] }; // виджеты панели, рисует deco.js
 const tbStkOk = x => !!x && (x.k === 'e' || x.k === 'p') && tbIco(x) && [[x.x, 0, 100], [x.y, -30, 130], [x.s, 12, 140], [x.r, -180, 180]].every(([n, a, z]) => Number.isFinite(n) && n >= a && n <= z);
 const tbOwnOk = o => o && typeof o.id === 'string' && TB_ID.test(o.id) && o.id.startsWith('o') && typeof o.v === 'string' && tbStr(30)(o.n) && (o.k === 'site' ? !!fixUrl(o.v) : o.k === 'theme' ? !!(THEMES[o.v] || GAMES[o.v]) : o.k === 'world' ? TB_ID.test(o.v) : o.k === 'wid' ? Object.hasOwn(TB_WID, o.v) : o.k === 'do' && Object.hasOwn(TB_ACTS, o.v));
 // Числу нужны границы, списку варианты, остальное проверяет функция. Чужие данные (код, синхронизация) проходят тот же отбор

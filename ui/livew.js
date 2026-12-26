@@ -18,9 +18,11 @@ function born(p, first) {
   else if (k === 'dust') { p.y = R() * H; if (!first) p.x = -10; }
   return p;
 }
+// Общий такт с другим потоком: снег и фон меняются в одном и том же кадре, а не по очереди
+const beat = (now, ms) => (Math.floor((performance.timeOrigin + now) / ms + .2) + 1) * ms - performance.timeOrigin;
 function step(now) {
   if (!run) return; const wait = due - now; if (wait > 3) { timer = requestAnimationFrame(step); return; }
-  due = Math.max(due + 1000 / fps, now); nap = setTimeout(() => { timer = requestAnimationFrame(step); }, Math.max(0, due - now - 9)); // между кадрами спим: на мониторах быстрее 60 Гц видеокарта не просыпается зря
+  due = beat(now, 1000 / fps); nap = setTimeout(() => { timer = requestAnimationFrame(step); }, Math.max(0, due - now - 9)); // между кадрами спим: на мониторах быстрее 60 Гц видеокарта не просыпается зря
   const dt = Math.max(0, Math.min(.06, (now - last) / 1000)) * S.speed; last = now; t += dt; if (g) draw(dt);
 }
 // Вода: полоски самой картинки чуть сдвигаются волной

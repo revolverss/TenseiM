@@ -12,7 +12,7 @@ const DEF = {
   saver: 'max', memLimit: 512, warm: true, shield: true, vpnBtn: true, httpsOnly: true, tracking: 'balanced', popups: true, popOk: [], askPw: true, fillPw: true, trOk: false, lang: LANG, autofill: true, scheme: 'dark', base: '#0d2031',
   wallCols: true, lineKind: 'auto', lineBy: {}, line: 'auto', lineAng: 118, lineStyle: 'flow', lineTime: 12, lineDir: 'cw', lineLen: 30, lineCount: 1, lineBase: 20, lineEco: false, lineEase: false, lineAll: true,
   fTab: 'cut', fBtn: 'cut', fIcon: 'cut', fPanel: 'cut', nTab: 'auto', nBtn: 'auto', nIcon: 'auto', nPanel: 'auto', fTile: 'auto', nTile: 'auto', bk: 8, tabFill: false, splash: 'on', splashSpeed: 100, splashHold: 500, hello: '', lives: 0, seen: 0, updates: true, tray: true,
-  ring: true, ringDays: 30, ringPics: true, series: true, rune: 'auto', rankSeen: -1, worlds: [], btnWorld: true, guideKey: 'ctrl', crow: true, crowCols: false, accentNow: '', bar: {}, barG: {}, barSplit: false, barLooks: [], tabOn: 'auto', tabOnCol: '', tabTint: 'fill', siteLooks: {},
+  ring: true, ringDays: 30, ringPics: true, series: true, rune: 'auto', rankSeen: -1, worlds: [], btnWorld: true, guideKey: 'ctrl', crow: true, crowCols: false, accentNow: '', bar: {}, barG: {}, barSplit: false, barLooks: [], tabOn: 'auto', tabOnCol: '', tabPic: 'gold', wx: null, tabTint: 'fill', siteLooks: {},
   year: 'auto', yearGar: true, yearCol: 'mix', yearGo: true, yearSnow: true, yearHat: true, yearBang: true, yearSeen: 0, yearSaid: 0
 };
 // id: название, три цвета, фон панелей, тёмные панели?, светлая карточка?, живые детали
@@ -289,11 +289,12 @@ function keepFocus(box, draw) {
 }
 const wipeEcho = () => syn.on && syn.hist ? 'Синхронизация включена, поэтому история пропадёт на всех твоих компьютерах.' : '';
 function wipe(t, o) { if (o.perms) return twice(t, () => { send('clear', o); if (S.popOk.length) set('popOk', []); }); return twice(t, () => { send('clear', o); if (o.history) { top8 = []; wipeFavs(); } }); }
+let fineWas = ''; // точная настройка уже раскрыта: второй раз не выезжает
 // Страница и меню разделов остаются на месте, меняется только содержимое. Иначе сквозь новую страницу мелькают обои.
 const NAVS = [['Оформление', ['themes', 'live', 'walls', 'look', 'forms', 'line', 'motion']], ['Главный экран', ['home', 'tiles', 'widget']], ['Работа браузера', ['lang', 'speed', 'tools', 'ext', 'sound', 'keys']], ['Приватность и данные', ['priv', 'pass', 'who', 'import']], ['', ['about']]];
 function drawSettings(fresh) {
   const [ic, name, make] = SECT[tab] || SECT.themes, all = make().filter(Boolean), say = TAB_SAY[tab] || (all[0]?.matches('p.sub') ? all.shift().textContent : ''), fine = all.filter(e => e.fine), open = fineOpen.has(tab), kids = all.filter(e => !e.fine); let page = document.querySelector('.page.set');
-  const cards = setCards(kids, fresh); if (fine.length) cards.push(h('div', { class: 'fine' }, h('button', { type: 'button', class: 'more', 'aria-expanded': String(open), onclick: () => { open ? fineOpen.delete(tab) : fineOpen.add(tab); drawSettings(false); } }, icon('gear'), open ? 'Скрыть точную настройку' : 'Точная настройка'), open ? h('section', { class: 'grp wide' }, fine) : null));
+  const cards = setCards(kids, fresh); if (fine.length) cards.push(h('div', { class: 'fine' }, h('button', { type: 'button', class: 'more', 'aria-expanded': String(open), onclick: () => { open ? fineOpen.delete(tab) : fineOpen.add(tab); drawSettings(false); } }, icon('gear'), open ? 'Скрыть точную настройку' : 'Точная настройка'), open ? h('section', { class: 'grp wide' + (fineWas === tab ? ' calm' : '') }, fine) : null)); fineWas = open ? tab : '';
   if (!page) {
     page = h('div', { class: 'page sheet set' }, h('nav', { class: 'gb', 'aria-label': 'Разделы настроек' }, h('div', { class: 'nhead' }, brandPic('tenseim'), h('h1', {}, 'Настройки')), setFinder(), NAVS.flatMap(([t, l]) => [h('div', { class: 'ngroup' }, h('span', {}, t)), ...l.map(k => { const [ic, n] = SECT[k]; return h('button', { type: 'button', class: 'g', 'data-k': k, title: n, onclick: () => { if (tab === k) return; tab = k; drawSettings(true); } }, icon(ic), h('span', {}, n)); })])), h('div', { class: 'body' }));
     $('stage').replaceChildren(page);
