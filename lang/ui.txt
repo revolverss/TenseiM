@@ -8313,3 +8313,7 @@ episodes
 миры
 світи
 worlds
+
+у обновления неверная подпись. TenseiM его не поставит, и вручную сейчас лучше не скачивай. Попробуй позже
+в оновлення неправильний підпис. TenseiM його не встановить, і вручну зараз краще не завантажуй. Спробуй пізніше
+the update's signature is wrong. TenseiM won't install it, and it's best not to download it by hand right now. Try again later

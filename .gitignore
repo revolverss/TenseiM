@@ -10,3 +10,5 @@ profile/
 /tor/bin/
 # uBlock Origin Lite скачивает shield\get.ps1
 /shield/ublock/
+# Секретный ключ подписи обновлений: в проекте ему не место
+*.key

@@ -175,7 +175,53 @@ namespace TenseiM
         const string Repo = "1506346324", Tail = ".old~";
         // С третьей версии номер всегда из трёх чисел: большое обновление меняет среднее, маленькое последнее
         public static string Say(Version v) { return v.Major > 2 || v.Build > 0 ? v.ToString(3) : v.ToString(2); }
-        public class Found { public string Ver, Url, Sha; public long Size; }
+        public class Found { public string Ver, Url, Sha, Sign; public long Size; }
+
+        // Открытая часть ключа, которым подписаны выпуски. Секретная хранится у автора, в проекте её нет: взлом страницы на GitHub не даст подсунуть чужое обновление
+        const string Pub = "5M7SgIcxDJUspETWOGEUnt/Oh1mRNsJISRHdY1UfgFP0mitdIx1kxVkfPGTTEjZdt393VmMekQF/n3KJS4MF+IwLzzTmvgdJO1Yjtz7pFa+CyzFVWgNtvFvU9tqJ5mtOF60yqkO0ntOFZcfAX3aFmF5pso+B+BCmT9ew/viEMZJmoQWP8AhESfYEriaUVfiTZSzNC5qdFuDTA11mq+BYmzfuMs98di2Wjfn7XHCIAkFEs7EYQtT8oS/aHhk9rTpLrctjsfRy558UF/62uWlHWbIlL2/0zhjKXSTmimAq5I+kkBsJ3Ab7uTPZtXwjp6CI6rhrv7Bu21j/HJ8nDeLEciji9vqyXI5cVDbzgFdJUC1wtgL8tuCLP+qQyFBOvunw5voLLPeTioOXwr+MeS/bwwW0VZP7uWNpE1OZLcolo1MaMK2knOET7geSPgI3fUA47mKOU9Jg7zBn8Rq9usuy+QxjEEw1tDTCF8CcVx9R8Ld3tTenUcjCsUXA4lK0fDkN";
+        public class Forged : Exception { public Forged() : base("у обновления неверная подпись. TenseiM его не поставит, и вручную сейчас лучше не скачивай. Попробуй позже") { } }
+        // В подписи и номер, и отпечаток: старый подписанный выпуск не выдать за новый. То же самое пишет setup\sign.ps1
+        public static bool Signed(string ver, string sha, long size, string sign)
+        {
+            try
+            {
+                string pub = Pub;
+#if TEST
+                pub = Environment.GetEnvironmentVariable("TENSEIM_PUB") ?? Pub;
+#endif
+                using (var rsa = new RSACryptoServiceProvider())
+                {
+                    rsa.PersistKeyInCsp = false; rsa.ImportParameters(new RSAParameters { Modulus = Convert.FromBase64String(pub), Exponent = new byte[] { 1, 0, 1 } });
+                    return rsa.VerifyData(Encoding.UTF8.GetBytes("TenseiM update\n" + ver + "\n" + sha + "\n" + size), "SHA256", Convert.FromBase64String(sign.Trim()));
+                }
+            }
+            catch { return false; }
+        }
+        static string Home
+        {
+            get
+            {
+#if TEST
+                string t = Environment.GetEnvironmentVariable("TENSEIM_FEED"); if (t != null) return t;
+#endif
+                return "https://api.github.com/repositories/" + Repo + "/releases/latest";
+            }
+        }
+        // Адрес и отпечаток файла из выпуска
+        static Found Part(Dictionary<string, object> d, string name)
+        {
+            foreach (Dictionary<string, object> a in ((IEnumerable)d["assets"]).OfType<Dictionary<string, object>>())
+            {
+                if ((string)a["name"] != name) continue;
+                object h; string sha = a.TryGetValue("digest", out h) ? h as string ?? "" : "", url = (string)a["browser_download_url"]; bool ok = Regex.IsMatch(url, @"^https://github\.com/[\w.-]+/[\w.-]+/releases/download/[\w.-]+/" + Regex.Escape(name) + "$");
+#if TEST
+                ok = ok || Environment.GetEnvironmentVariable("TENSEIM_FEED") != null;
+#endif
+                if (!Regex.IsMatch(sha, "^sha256:[0-9a-f]{64}$") || !ok) throw new Exception("у архива нет отпечатка для проверки");
+                return new Found { Url = url, Sha = sha.Substring(7), Size = Convert.ToInt64(a["size"]) };
+            }
+            return null;
+        }
 
         public static Version Mine
         {
@@ -191,24 +237,20 @@ namespace TenseiM
         // null: стоит последняя версия
         public static Found Check()
         {
-            DateTime now; var d = (Dictionary<string, object>)Web.Json("https://api.github.com/repositories/" + Repo + "/releases/latest", out now);
+            DateTime now; var d = (Dictionary<string, object>)Web.Json(Home, out now);
             Match m = Regex.Match((string)d["tag_name"], @"^v?(\d+)\.(\d+)(?:\.(\d+))?$");
             if (!m.Success) throw new Exception("непонятный номер версии");
             Version v = new Version(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), m.Groups[3].Success ? int.Parse(m.Groups[3].Value) : 0);
             if (v <= Mine) return null;
-            foreach (Dictionary<string, object> a in ((IEnumerable)d["assets"]).OfType<Dictionary<string, object>>())
-            {
-                if ((string)a["name"] != "TenseiM.zip") continue;
-                object h; string sha = a.TryGetValue("digest", out h) ? h as string ?? "" : "", url = (string)a["browser_download_url"];
-                if (!Regex.IsMatch(sha, "^sha256:[0-9a-f]{64}$") || !Regex.IsMatch(url, @"^https://github\.com/[\w.-]+/[\w.-]+/releases/download/[\w.-]+/TenseiM\.zip$")) throw new Exception("у архива нет отпечатка для проверки");
-                return new Found { Ver = Say(v), Url = url, Sha = sha.Substring(7), Size = Convert.ToInt64(a["size"]) };
-            }
-            throw new Exception("в выпуске нет архива");
+            Found f = Part(d, "TenseiM.zip"), s = Part(d, "TenseiM.zip.sig"); if (f == null) throw new Exception("в выпуске нет архива");
+            f.Ver = Say(v); if (s == null || s.Size > 4096) throw new Forged();
+            f.Sign = Encoding.ASCII.GetString(Web.Load(s.Url, s.Size, s.Sha, p => { })); if (!Signed(f.Ver, f.Sha, f.Size, f.Sign)) throw new Forged();
+            return f;
         }
 
         public static void Install(Found f, string root, string work, Action<int> step)
         {
-            if (f.Size > 200L << 20) throw new Exception("архив слишком большой");
+            if (f.Size > 200L << 20) throw new Exception("архив слишком большой"); if (!Signed(f.Ver, f.Sha, f.Size, f.Sign)) throw new Forged();
             long need = f.Size * 6 + (100L << 20), free = Math.Min(Web.Free(root), Web.Free(work)); // архив, распакованные файлы и прежние рядом с ними
             if (free < need) throw new Exception("на диске мало места, освободи ещё " + ((need - free >> 20) + 1) + " МБ");
             if (Directory.Exists(work)) Directory.Delete(work, true);

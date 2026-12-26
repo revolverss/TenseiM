@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("3.6.1.0")]
+[assembly: AssemblyVersion("3.6.2.0")]
 
 namespace TenseiM
 {
@@ -481,7 +481,7 @@ namespace TenseiM
                 if (update != null) Post(new { t = "upd", state = "found", ver = update.Ver, size = update.Size, quiet = quiet });
                 else if (!quiet) Post(new { t = "upd", state = "latest" });
             }
-            catch (Exception ex) { Fault("Проверка обновления: " + ex.Message); UpdStale(); if (!quiet) Post(new { t = "upd", state = "error", text = Web.Why(ex) }); }
+            catch (Exception ex) { Fault("Проверка обновления: " + ex.Message); UpdStale(); if (!quiet) Post(new { t = "upd", state = "error", text = Web.Why(ex), forged = ex is Updater.Forged }); }
             finally { updating = false; }
         }
 
@@ -497,7 +497,7 @@ namespace TenseiM
                 installed = true; Post(new { t = "upd", state = "ready", ver = f.Ver });
             }
             catch (UnauthorizedAccessException) { Post(new { t = "upd", state = "error", text = "нет прав на запись в папку браузера" }); }
-            catch (Exception ex) { Fault("Обновление: " + ex.Message); Post(new { t = "upd", state = "error", text = Web.Full(ex) ? "на диске кончилось место" : Web.Why(ex) }); }
+            catch (Exception ex) { Fault("Обновление: " + ex.Message); Post(new { t = "upd", state = "error", text = Web.Full(ex) ? "на диске кончилось место" : Web.Why(ex), forged = ex is Updater.Forged }); }
             finally { updating = false; }
         }
 
