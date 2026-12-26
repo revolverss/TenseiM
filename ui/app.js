@@ -75,7 +75,7 @@ function openPop(key, at, width, kids, cls = '') {
   const same = popKey === key, still = key === 'sug' && !!document.querySelector('.float.sug'); closePop();
   if (same) return null;
   document.querySelectorAll('.float.bye').forEach(e => e.remove());
-  kids.forEach((k, i) => k.style.setProperty('--i', i));
+  kids = kids.filter(Boolean); kids.forEach((k, i) => k.style.setProperty('--i', i)); // у окошка могут быть строки «по случаю»: на месте ненужной приходит null
   pop = h('div', { class: 'float gb ' + cls + (key === 'sug' ? ' sug' : '') + (still ? ' still' : '') }, kids); popKey = key;
   if (width) pop.style.width = width + 'px';
   document.body.append(pop);
