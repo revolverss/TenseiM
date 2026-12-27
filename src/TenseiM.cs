@@ -21,7 +21,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("TenseiM")]
 [assembly: AssemblyProduct("TenseiM")]
-[assembly: AssemblyVersion("3.6.2.0")]
+[assembly: AssemblyVersion("3.6.3.0")]
 
 namespace TenseiM
 {
@@ -412,7 +412,7 @@ namespace TenseiM
             uiReady = true;
             if (Boots.NoGpu) SoftToast();
             ReadVpn(); ReadExt(); PostExt(); shieldTask = SetupShield(); vpnSetup = SetupVpn(); StartExt();
-            held = startUrl == null; // сайт начнёт открываться, когда приветствие уже нарисовано
+            held = startUrl == null && !greetedTask.Task.IsCompleted; // сайт начнёт открываться, когда приветствие уже нарисовано. Если оно выключено, ждать нечего
             var ses = Read<Dictionary<string, object>>("session.json"); WorldsRead(ses);
             if (ses != null && ses.ContainsKey("tabs"))
             {
